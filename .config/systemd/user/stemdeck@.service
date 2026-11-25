@@ -9,6 +9,11 @@ Description=StemDeck, one deck (%i) of the B-format engine
 # 2026-10-02: StemDeck goes and comes with the server).
 After=graphical.target pipewire.service wireplumber.service
 PartOf=a3-main.service
+# The deck brings its own AES67 sender (and through it the host's clock) and the
+# sender goes with it: which letter runs on which machine is no setting
+# (2026-11-25). The sender is PartOf this unit, so stop and restart reach it.
+Wants=a3-aes67-deck@%i.service
+After=a3-aes67-deck@%i.service
 # Either the two-deck player or one-deck instances, never both: they would
 # fight over the same JACK names and the panel. On a Core the a3-core package
 # switches the two-deck unit off (a drop-in with ExecCondition=/bin/false) and
@@ -21,6 +26,8 @@ PartOf=a3-main.service
 Environment=DISPLAY=:0
 # A variable so a laptop drop-in can empty it (STEMDECK_WINDOW=) and run windowed.
 Environment=STEMDECK_WINDOW=--fullscreen
+# Where the deck's ports go: the deck host's map. On a Core a3-core's drop-in names its own.
+Environment=STEMDECK_LINK_MAP=/usr/share/stemdeck/links-aes67.json
 # Its data folder: the fallback library (stems/, when no stemFolder is set)
 # is found here. Recordings are decided in code (Source/DataPaths.cpp). '-':
 # on the very first start the seed below makes the folder.

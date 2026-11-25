@@ -151,6 +151,25 @@ class TheTemplateUnit(unittest.TestCase):
         self.assertEqual(committed, self.TWO_DECK.read_bytes())
 
 
+class TheDeckOwnsItsStream(unittest.TestCase):
+    """Which deck runs on which machine is no setting (2026-11-25): the deck's unit
+    pulls its sender up and takes it down again, for every letter, on every host."""
+    DECK = UNITS / "stemdeck@.service"
+    SENDER = UNITS / "a3-aes67-deck@.service"
+
+    def test_the_deck_starts_its_sender(self):
+        text = self.DECK.read_text()
+        self.assertIn("Wants=a3-aes67-deck@%i.service", text)
+        self.assertIn("After=a3-aes67-deck@%i.service", text)
+
+    def test_stopping_the_deck_stops_its_sender(self):
+        self.assertIn("PartOf=stemdeck@%i.service", self.SENDER.read_text())
+
+    def test_the_deck_links_to_the_deck_host_map_unless_the_core_says_otherwise(self):
+        self.assertIn("Environment=STEMDECK_LINK_MAP=/usr/share/stemdeck/links-aes67.json",
+                      self.DECK.read_text())
+
+
 class TheDeckSenderUnit(unittest.TestCase):
     """a3-aes67-deck@.service: deck %i's AES67 sender on a deck host (R4)."""
     UNIT = UNITS / "a3-aes67-deck@.service"
