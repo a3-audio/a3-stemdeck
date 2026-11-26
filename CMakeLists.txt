@@ -131,6 +131,7 @@ target_sources(StemDeck PRIVATE
     Source/NiStemInfo.cpp
     Source/A3mkvInfo.cpp
     Source/NiStemReader.cpp
+    Source/A3mkvStemReader.cpp
     Source/StemReader.cpp
     Source/StemDeckPlayer.cpp
     Source/KeyLock.cpp

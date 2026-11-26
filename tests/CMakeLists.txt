@@ -257,6 +257,7 @@ add_executable(stemdeck-spatial-tests
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp
     spatial/NiStemReader.cpp
+    spatial/A3mkvStemReader.cpp
     spatial/StemSetA3mkv.cpp
     ${CMAKE_SOURCE_DIR}/Source/A3mkvInfo.cpp
     spatial/OnScreenKeys.cpp
@@ -289,6 +290,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/NiStems.cpp
     ${CMAKE_SOURCE_DIR}/Source/NiStemInfo.cpp
     ${CMAKE_SOURCE_DIR}/Source/NiStemReader.cpp
+    ${CMAKE_SOURCE_DIR}/Source/A3mkvStemReader.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemReader.cpp
     ${CMAKE_SOURCE_DIR}/Source/LibraryPath.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemLevels.cpp
