@@ -1,6 +1,7 @@
 find_package(GTest REQUIRED)
 add_executable(stemdeck-tests
     Smoke.cpp
+    A3tLink.cpp
     PlayMode.cpp
     ${CMAKE_SOURCE_DIR}/Source/PlayMode.cpp
     CueLight.cpp
@@ -180,7 +181,8 @@ add_custom_target(stemdeck-gtest-stamp
 add_dependencies(stemdeck-tests stemdeck-gtest-stamp)
 target_compile_options(stemdeck-tests PRIVATE -include ${gtest_stamp_header})
 target_compile_features(stemdeck-tests PRIVATE cxx_std_17)
-target_link_libraries(stemdeck-tests PRIVATE GTest::gtest GTest::gtest_main PkgConfig::RUBBERBAND stemdeck-tests-juce)
+target_link_libraries(stemdeck-tests PRIVATE GTest::gtest GTest::gtest_main PkgConfig::RUBBERBAND stemdeck-tests-juce
+    a3t)   # the full library: fixtures are written with it; the app links only a3t-read
 include(GoogleTest)
 gtest_discover_tests(stemdeck-tests)
 
