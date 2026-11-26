@@ -1,6 +1,7 @@
 #include "StemSet.h"
 #include "LibraryPath.h"
 #include "StemNames.h"
+#include "A3mkvInfo.h"
 #include "NiStemInfo.h"
 #include "StemReader.h"
 #include "NiStems.h"
@@ -59,6 +60,32 @@ namespace
 			sets.push_back (std::move (set));
 		}
 	}
+
+	// One set per five-track .a3mkv. A damaged or newer one is listed too (it
+	// plays or says why not); a file that is no five-track Matroska is not.
+	void addA3mkvSets (std::vector<StemSet>& sets, const juce::File& library)
+	{
+		// "*": JUCE's wildcard is case-sensitive here, the extension test below is not.
+		for (const auto& entry : juce::RangedDirectoryIterator (library, true, "*", juce::File::findFiles))
+		{
+			const auto file = entry.getFile();
+			if (! file.hasFileExtension ("a3mkv") || inIgnoredFolder (file, library))
+				continue;
+
+			const auto info = readA3mkvInfo (file);
+			if (info.status == a3t::Status::none || ! info.fiveTrack)
+				continue;
+
+			StemSet set;
+			set.a3mkv = true;
+			set.name = info.title;
+			set.files.fill (file);
+			set.stemNames = info.stemNames;
+			set.lengthSeconds = info.lengthSeconds;
+			placeInLibrary (set, file.getParentDirectory(), library);
+			sets.push_back (std::move (set));
+		}
+	}
 }
 
 std::vector<StemSet> StemSet::scanFolder (const juce::File& folder, juce::AudioFormatManager& formats)
@@ -106,6 +133,7 @@ std::vector<StemSet> StemSet::scanFolder (const juce::File& folder, juce::AudioF
 	}
 
 	addNiStemSets (sets, folder, formats);
+	addA3mkvSets (sets, folder);
 
 	std::sort (sets.begin(), sets.end(), [] (const StemSet& a, const StemSet& b)
 	{

@@ -27,6 +27,9 @@ struct StemSet
 	// An NI Stems set: every slot is the same .stem.mp4, slot n its track n + 1
 	// (createStemReader, StemReader.h); its first file names it, as any set's.
 	bool niStems = false;
+	// An .a3mkv track (A3mkvInfo.h): every slot is the same file, slot n its
+	// audio track n + 1 (the original is track 0); named by its a3t.json title.
+	bool a3mkv = false;
 
 	// Inline: the test targets that build the deck views do not link StemSet.cpp.
 	bool hasStem (int slot) const { return files[(size_t) slot].getFullPathName().isNotEmpty(); }
