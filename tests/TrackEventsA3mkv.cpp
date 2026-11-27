@@ -62,9 +62,13 @@ juce::MemoryBlock bytesOf (const juce::File& file)
 struct NoMotion
 {
 	std::vector<stemevents::Event> published;
+	std::vector<a3tadapter::PositionEvent> positions;
+	int positionPublishes = 0;
 	TrackEvents::Motion sink()
 	{
-		return { [this] { published.clear(); }, [this] (const std::vector<stemevents::Event>& e) { published = e; } };
+		return { [this] { published.clear(); positions.clear(); },
+				 [this] (const std::vector<stemevents::Event>& e) { published = e; },
+				 [this] (const std::vector<a3tadapter::PositionEvent>& p) { positions = p; ++positionPublishes; } };
 	}
 };
 
@@ -146,6 +150,32 @@ TEST_F (TrackEventsA3mkv, SidecarOverlaysTheFile)
 	ASSERT_EQ (events.list().events().size(), 1u) << "the rig's list replaces the file's";
 	EXPECT_EQ (events.list().events()[0].stem, 2);
 	EXPECT_DOUBLE_EQ (events.list().events()[0].beat, 32.0);
+}
+
+// Plan 2 Task 7: the positions of the file, with its sidecar over it, reach the
+// deck's motion on load, beside the shots; a recorded shot leaves them as they are.
+TEST_F (TrackEventsA3mkv, PositionsReachTheDecksMotion)
+{
+	const auto file = track ({ shot (0, 8.0), setpos (1, 16.0, 10.0, 0.0), setpos (3, 4.0, 90.0, 30.0) });
+	a3t::Sidecar sidecar;
+	sidecar.basedOnUuid = written.uuid;
+	sidecar.basedOnRevision = written.revision;
+	sidecar.events = std::vector<a3t::Event> { shot (2, 32.0), setpos (1, 16.0, -45.0, 20.0) };
+	sidecarFor (file, sidecar);
+
+	events.load (file);
+	ASSERT_EQ (motion.positions.size(), 1u) << "the sidecar's list replaces the file's";
+	EXPECT_EQ (motion.positions[0].stem, 1);
+	EXPECT_DOUBLE_EQ (motion.positions[0].beat, 16.0);
+	EXPECT_FLOAT_EQ (motion.positions[0].azimuth, -45.0f);
+	EXPECT_FLOAT_EQ (motion.positions[0].elevation, 20.0f);
+	EXPECT_EQ (motion.positionPublishes, 1);
+
+	recordAndFlush (press (0, 4.0));
+	EXPECT_EQ (motion.positions.size(), 1u) << "a shot edit keeps them";
+
+	events.unload();
+	EXPECT_TRUE (motion.positions.empty()) << "newTrack takes them with the track";
 }
 
 TEST_F (TrackEventsA3mkv, RecordedShotGoesToTheSidecarNotTheFile)

@@ -95,6 +95,7 @@ void TrackEvents::load (const juce::File& firstStemFile)
 	}
 	motion.newTrack();
 	publish();
+	motion.setPositions (positionList);
 }
 
 void TrackEvents::unload()

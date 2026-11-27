@@ -33,11 +33,14 @@ class TrackEvents
 {
 public:
 	// Where the events go: the deck's motion. newTrack always comes before the
-	// new track's setEvents (DeckMotion.h says why).
+	// new track's setEvents and setPositions (DeckMotion.h says why). The
+	// positions go once per load, an empty list for a set that is not an .a3mkv:
+	// the rig never edits them (plan 2, D5).
 	struct Motion
 	{
 		std::function<void()> newTrack;
 		std::function<void (const std::vector<stemevents::Event>&)> setEvents;
+		std::function<void (const std::vector<a3tadapter::PositionEvent>&)> setPositions;
 	};
 
 	enum class Record { added, occupied, full, notRecording, noGrid };

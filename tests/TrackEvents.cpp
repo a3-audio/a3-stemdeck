@@ -56,11 +56,13 @@ struct FakeMotion
 {
 	std::vector<std::string> calls;
 	std::vector<Event> published;
+	std::vector<a3tadapter::PositionEvent> positions { a3tadapter::PositionEvent {} };   // stale until told
 
 	TrackEvents::Motion sink()
 	{
 		return { [this] { calls.push_back ("newTrack"); published.clear(); },
-				 [this] (const std::vector<Event>& events) { calls.push_back ("setEvents"); published = events; } };
+				 [this] (const std::vector<Event>& events) { calls.push_back ("setEvents"); published = events; },
+				 [this] (const std::vector<a3tadapter::PositionEvent>& p) { calls.push_back ("setPositions"); positions = p; } };
 	}
 };
 
@@ -83,13 +85,15 @@ TEST_F (TrackEventsTest, LoadingATrackLoadsItsEvents)
 	EXPECT_DOUBLE_EQ (motion.published[1].beat, 16.0);
 }
 
-// DeckMotion::newTrack empties the bank, so it must come first, or it would
-// throw away the list just published.
+// DeckMotion::newTrack empties the banks, so it must come first, or it would
+// throw away the lists just published. A set that is not an .a3mkv has no
+// positions, and says so: the motion's are the empty list, not left over.
 TEST_F (TrackEventsTest, TheMotionHearsNewTrackBeforeTheEvents)
 {
 	const auto first = setWith (freshDir ("order"), "Song", { event (0, 8.0) });
 	track.load (first);
-	EXPECT_EQ (motion.calls, (std::vector<std::string> { "newTrack", "setEvents" }));
+	EXPECT_EQ (motion.calls, (std::vector<std::string> { "newTrack", "setEvents", "setPositions" }));
+	EXPECT_TRUE (motion.positions.empty());
 }
 
 TEST_F (TrackEventsTest, LoadingAnotherTrackReplacesThem)
