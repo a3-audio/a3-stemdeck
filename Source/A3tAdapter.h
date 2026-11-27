@@ -35,7 +35,8 @@ namespace a3tadapter
 	// `shots` as a3t shots, plus every non-shot event of `keepOthersFrom` unchanged.
 	std::vector<a3t::Event> toA3t (const stemevents::EventList& shots, const std::vector<a3t::Event>& keepOthersFrom);
 
-	// None without a grid, or with a bpm that is not > 0 or a first beat that is not finite.
+	// None without a grid, or with one outside what a track can be: a bpm outside
+	// 20..400, or a first beat not within a day of the start (NaN included).
 	std::optional<CachedGrid::Entry> gridFrom (const a3t::Analysis&);
 
 	// The earliest memory cue (hot and load cues are not it), in seconds.

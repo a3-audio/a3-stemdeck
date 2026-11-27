@@ -262,6 +262,7 @@ add_executable(stemdeck-spatial-tests
     spatial/NiStemReader.cpp
     spatial/A3mkvStemReader.cpp
     spatial/StemSetA3mkv.cpp
+    spatial/A3mkvLoad.cpp
     ${CMAKE_SOURCE_DIR}/Source/A3mkvInfo.cpp
     spatial/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeys.cpp

@@ -81,7 +81,7 @@ juce::String DeckHost::load (const StemSet& newSet)
 
 juce::String DeckHost::stageNext (const StemSet& next)
 {
-	const auto grid = analysisCache.find (next);
+	const auto grid = gridFor (next);
 	if (auto error = deckPlayer.stageNext (next, grid ? *grid : BeatGrid {}); error.isNotEmpty())
 		return error;
 	stagedSet = next;
@@ -126,6 +126,24 @@ void DeckHost::takeOn (const StemSet& newSet)
 	bars.clear();
 	events.load (newSet.firstFile());
 
+	// D4: an .a3mkv's memory cue. A session restored after this puts the DJ's own back.
+	if (const auto cue = events.memoryCue())
+		deckPlayer.restoreCuePoint (*cue);
+
+	// D2: an .a3mkv's own grid is the grid; the analysis neither runs nor is cached for it.
+	if (const auto fileGrid = events.grid())
+	{
+		const BeatGrid grid { fileGrid->bpm, fileGrid->firstBeat };
+		deckPlayer.setBeatGrid (grid);
+		setAnalysing (false);
+		features = analysisCache.findFeatures (newSet);
+		if (features)
+			rebuildSections();
+		else
+			startSectionAnalysis (grid);
+		return;
+	}
+
 	if (const auto cached = analysisCache.find (newSet))
 	{
 		deckPlayer.setBeatGrid (*cached);
@@ -144,6 +162,15 @@ void DeckHost::takeOn (const StemSet& newSet)
 	{
 		startAnalysis();
 	}
+}
+
+// The grid a set starts on: an .a3mkv's own, else the cache's.
+std::optional<BeatGrid> DeckHost::gridFor (const StemSet& next) const
+{
+	if (next.a3mkv)
+		if (const auto fileGrid = TrackEvents::gridOf (next.firstFile()))
+			return BeatGrid { fileGrid->bpm, fileGrid->firstBeat };
+	return analysisCache.find (next);
 }
 
 void DeckHost::startAnalysis()
@@ -276,6 +303,21 @@ bool DeckHost::editGrid (GridAction action, double seconds, std::optional<double
 	using Action = GridAction;
 	if (action == Action::reset)
 	{
+		// An .a3mkv's correction lives in its sidecar: RESET takes it out, and
+		// the file's own grid comes back -- or, for a file without one, the analysed.
+		if (events.resetGrid (nowSeconds()))
+		{
+			eventsSaver.startTimer (saveCheckMs);
+			const auto fileGrid = events.grid();
+			const auto back = fileGrid ? std::optional<BeatGrid> (BeatGrid { fileGrid->bpm, fileGrid->firstBeat })
+									   : analysisCache.findAnalysed (*set);
+			if (back)
+			{
+				deckPlayer.setBeatGrid (*back);
+				rebuildSections();
+			}
+			return back.has_value();
+		}
 		analysisCache.clearCorrected (*set);
 		const auto analysed = analysisCache.findAnalysed (*set);
 		if (analysed)
@@ -310,7 +352,10 @@ bool DeckHost::editGrid (GridAction action, double seconds, std::optional<double
 
 	const BeatGrid edited { grid.bpm, grid.firstBeat };
 	deckPlayer.setBeatGrid (edited);
-	analysisCache.storeCorrected (*set, edited);
+	if (events.correctGrid ({ edited.bpm, edited.firstBeat, CachedGrid::currentVersion, true }, nowSeconds()))
+		eventsSaver.startTimer (saveCheckMs);
+	else
+		analysisCache.storeCorrected (*set, edited);
 
 	// The bars follow the downbeat at once: the next preview says so (Preview.h).
 	rebuildSections();

@@ -11,6 +11,10 @@ namespace a3tadapter
 	{
 		constexpr int stemCount = 4;
 		constexpr float maxAzimuth = 180.0f, maxElevation = 90.0f;
+		// The analysis finds 70..180 bpm (TempoAnalysis.cpp), a hand double or
+		// halve reaches 35..360; a file may carry any tool's measure, hence wider.
+		constexpr double minGridBpm = 20.0, maxGridBpm = 400.0;
+		constexpr double maxFirstBeatSeconds = 24.0 * 60.0 * 60.0;
 
 		bool validStem (int stem) { return stem >= 0 && stem < stemCount; }
 
@@ -158,7 +162,7 @@ namespace a3tadapter
 		if (! analysis.grid)
 			return std::nullopt;
 		const auto& grid = *analysis.grid;
-		if (! std::isfinite (grid.bpm) || grid.bpm <= 0.0 || ! std::isfinite (grid.firstBeat))
+		if (! (grid.bpm >= minGridBpm && grid.bpm <= maxGridBpm) || ! (std::abs (grid.firstBeat) <= maxFirstBeatSeconds))
 			return std::nullopt;
 		return CachedGrid::Entry { grid.bpm, grid.firstBeat, grid.gridVersion, grid.corrected };
 	}

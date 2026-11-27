@@ -321,6 +321,31 @@ TEST (A3tAdapter, GridNeedsBpmAndFirstBeat)
 	EXPECT_FALSE (gridFrom (analysis).has_value());
 }
 
+// The analysis finds 70..180 bpm; a hand double or halve reaches 35..360. A file
+// may carry what any tool measured, so the guard is wider: 20..400 bpm, and a
+// first beat within a day of the start. Anything else is no grid, and the deck
+// analyses the set as if the file had none.
+TEST (A3tAdapter, GridPlausibleRangeGuard)
+{
+	a3t::Analysis analysis;
+	analysis.grid = a3t::Grid {};
+	auto bpm = [&] (double value) { analysis.grid->bpm = value; analysis.grid->firstBeat = 0.0; return gridFrom (analysis).has_value(); };
+	EXPECT_FALSE (bpm (19.99));
+	EXPECT_TRUE (bpm (20.0));
+	EXPECT_TRUE (bpm (35.0));
+	EXPECT_TRUE (bpm (360.0));
+	EXPECT_TRUE (bpm (400.0));
+	EXPECT_FALSE (bpm (400.01));
+	EXPECT_FALSE (bpm (1.0e300));
+
+	auto firstBeat = [&] (double value) { analysis.grid->bpm = 120.0; analysis.grid->firstBeat = value; return gridFrom (analysis).has_value(); };
+	EXPECT_TRUE (firstBeat (-0.4));
+	EXPECT_TRUE (firstBeat (86400.0));
+	EXPECT_FALSE (firstBeat (86400.5));
+	EXPECT_FALSE (firstBeat (-86400.5));
+	EXPECT_FALSE (firstBeat (1.0e300));
+}
+
 TEST (A3tAdapter, CorrectedFlagTravels)
 {
 	a3t::Analysis analysis;

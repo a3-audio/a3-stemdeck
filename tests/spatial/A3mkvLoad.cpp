@@ -1,0 +1,162 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <gtest/gtest.h>
+
+#include "A3mkvFixture.h"
+#include "DeckHost.h"
+
+#include <a3t/Sidecar.h>
+
+// An .a3mkv on a deck: its grid and memory cue come from the file (spec 4,
+// decisions D2 and D4); StemDeck's own analysis neither runs for it nor is
+// cached; a grid corrected by hand goes to the sidecar.
+namespace
+{
+template <typename Done>
+bool dispatchUntil (Done done, int timeoutMs = 60000)
+{
+	const auto end = juce::Time::getMillisecondCounter() + (juce::uint32) timeoutMs;
+	while (! done())
+	{
+		if (juce::Time::getMillisecondCounter() > end)
+			return false;
+		juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+	}
+	return true;
+}
+
+class A3mkvLoad : public ::testing::Test
+{
+protected:
+	A3mkvLoad() { formats.registerBasicFormats(); }
+
+	static a3t::A3tData withGrid (double bpm, double firstBeat)
+	{
+		a3t::A3tData data;
+		data.analysis.grid = a3t::Grid {};
+		data.analysis.grid->bpm = bpm;
+		data.analysis.grid->firstBeat = firstBeat;
+		return data;
+	}
+
+	StemSet setOf (const juce::File& file)
+	{
+		const auto sets = StemSet::scanFolder (file.getParentDirectory(), formats);
+		if (sets.size() != 1 || ! sets[0].a3mkv)
+			throw std::runtime_error ("the fixture is not listed as one .a3mkv set");
+		return sets[0];
+	}
+
+	// Lets the analysis pool's jobs report, then stops them.
+	void settle()
+	{
+		dispatchUntil ([] { return false; }, 300);
+		pool.removeAllJobs (true, 5000);
+	}
+
+	juce::ScopedJuceInitialiser_GUI juceInitialiser;
+	TempDir temp;
+	TempDir cacheDir;
+	juce::AudioFormatManager formats;
+	AnalysisCache cache { cacheDir.dir.getChildFile ("analysis.xml") };
+	juce::ThreadPool pool;
+};
+}
+
+TEST_F (A3mkvLoad, GridComesFromTheFileAndNoAnalysisIsRun)
+{
+	const auto set = setOf (makeA3mkv (temp, "Graded.a3mkv", withGrid (126.0, 0.25), 1.0));
+	{
+		DeckHost host (formats, pool, cache);
+		std::vector<bool> analysing;
+		host.onAnalysing = [&] (bool now) { analysing.push_back (now); };
+
+		ASSERT_EQ (host.load (set), juce::String());
+		EXPECT_EQ (analysing, std::vector<bool> { false }) << "the file's grid: nothing to analyse";
+		const auto grid = host.player().getBeatGrid();
+		EXPECT_DOUBLE_EQ (grid.bpm, 126.0);
+		EXPECT_DOUBLE_EQ (grid.firstBeat, 0.25);
+		EXPECT_TRUE (host.hasGrid());
+		settle();
+		EXPECT_EQ (analysing, std::vector<bool> { false });
+	}
+}
+
+TEST_F (A3mkvLoad, NoAnalysisCacheEntryIsWrittenForAnA3mkv)
+{
+	const auto set = setOf (makeA3mkv (temp, "Graded.a3mkv", withGrid (126.0, 0.25), 1.0));
+	{
+		DeckHost host (formats, pool, cache);
+		ASSERT_EQ (host.load (set), juce::String());
+		settle();
+		ASSERT_TRUE (host.editGrid (GridAction::oneForward, 0.0, std::nullopt));
+	}
+	cache.flush();
+	EXPECT_FALSE (cache.find (set).has_value()) << "neither the grid nor a correction";
+	EXPECT_FALSE (AnalysisCache (cacheDir.dir.getChildFile ("analysis.xml")).find (set).has_value());
+}
+
+TEST_F (A3mkvLoad, FileWithoutGridFallsBackToAnalysis)
+{
+	const auto set = setOf (makeA3mkv (temp, "Plain.a3mkv", {}, 1.0));
+	{
+		DeckHost host (formats, pool, cache);
+		std::vector<bool> analysing;
+		host.onAnalysing = [&] (bool now) { analysing.push_back (now); };
+		ASSERT_EQ (host.load (set), juce::String());
+		EXPECT_EQ (analysing, std::vector<bool> { true }) << "no grid in the file: analysed as any set";
+		EXPECT_TRUE (dispatchUntil ([&] { return analysing.size() == 2; })) << "and it reports back";
+		pool.removeAllJobs (true, 5000);
+	}
+}
+
+TEST_F (A3mkvLoad, CorrectedGridGoesToTheSidecar)
+{
+	const auto file = makeA3mkv (temp, "Graded.a3mkv", withGrid (126.0, 0.25), 1.0);
+	const auto set = setOf (file);
+	{
+		DeckHost host (formats, pool, cache);
+		ASSERT_EQ (host.load (set), juce::String());
+		ASSERT_TRUE (host.editGrid (GridAction::doubleTempo, 0.0, std::nullopt));
+		EXPECT_DOUBLE_EQ (host.player().getBeatGrid().bpm, 252.0);
+		settle();
+	}   // the deck going away writes what waits
+
+	const auto sidecar = a3t::loadSidecar (a3t::sidecarFileFor (file));
+	ASSERT_EQ (sidecar.status, a3t::Status::ok);
+	ASSERT_TRUE (sidecar.sidecar.analysis.has_value() && sidecar.sidecar.analysis->grid.has_value());
+	EXPECT_DOUBLE_EQ (sidecar.sidecar.analysis->grid->bpm, 252.0);
+	EXPECT_TRUE (sidecar.sidecar.analysis->grid->corrected);
+
+	DeckHost again (formats, pool, cache);
+	ASSERT_EQ (again.load (set), juce::String());
+	EXPECT_DOUBLE_EQ (again.player().getBeatGrid().bpm, 252.0) << "the correction is the grid next time";
+
+	ASSERT_TRUE (again.editGrid (GridAction::reset, 0.0, std::nullopt));
+	EXPECT_DOUBLE_EQ (again.player().getBeatGrid().bpm, 126.0) << "RESET: the file's own grid";
+	settle();
+}
+
+TEST_F (A3mkvLoad, MemoryCueBecomesTheCuePoint)
+{
+	auto data = withGrid (120.0, 0.0);
+	a3t::Cue hot, memory;
+	hot.kind = a3t::Cue::Kind::hot;
+	hot.slot = 0;
+	hot.time = 0.1;
+	memory.kind = a3t::Cue::Kind::memory;
+	memory.time = 0.75;
+	data.cues = { hot, memory };
+	const auto set = setOf (makeA3mkv (temp, "Cued.a3mkv", data, 1.0));
+
+	DeckHost host (formats, pool, cache);
+	ASSERT_EQ (host.load (set), juce::String());
+	EXPECT_DOUBLE_EQ (host.player().getCuePoint(), 0.75);
+
+	// A session restored afterwards puts the DJ's own cue back over it.
+	DeckSession saved;
+	saved.cuePoint = 0.5;
+	host.restoreTransport (saved);
+	EXPECT_DOUBLE_EQ (host.player().getCuePoint(), 0.5);
+	settle();
+}
