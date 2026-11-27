@@ -458,7 +458,8 @@ TEST_F (DeckMotionPositions, PositionsAreIndependentPerStem)
 	EXPECT_TRUE (playsAt (motion, 3, 90.0f, 45.0f, 120.0f));
 }
 
-// Spec 6: on one beat the setpos applies before the shot, so the shot starts from the new home.
+// Spec 6: a setpos and a shot on one beat both apply: the shot starts and
+// orbits the setpos home. (That the setpos comes first is not observable here.)
 TEST_F (DeckMotionPositions, SetposAndAShotOnTheSameBeatBothApply)
 {
 	motion.setEvents ({ event (2, 8.0, Shape::orbit) });

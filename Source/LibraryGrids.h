@@ -11,9 +11,11 @@
 // The grid the library's BPM column shows. An .a3mkv's own grid (with the
 // sidecar's correction) is what a deck would play (spec 4), so it comes first;
 // everything else uses the analysis cache's. Nothing is analysed or cached here.
-// Reading a file's grid opens its a3t.json (no audio), which a list that is
-// painted often must not repeat, so each result is kept until the file or its
-// sidecar changes. Message thread only.
+// Reading a file's grid opens its a3t.json, which a list that is painted often
+// must not repeat, so each result is kept until the file or its sidecar
+// changes. Normally no audio is decoded; a damaged or newer .a3mkv (or one whose
+// a3t.json length disagrees with the container) is decoded in full once, on the
+// message thread, per path and modification time. Message thread only.
 class LibraryGrids
 {
 public:

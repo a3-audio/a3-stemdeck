@@ -50,11 +50,11 @@ public:
 	// set), at most stemevents::maxEvents. In force from the block that sees them,
 	// under the same newTrack / trackReady rule as the events.
 	void setPositions (const std::vector<a3tadapter::PositionEvent>&);
-	// A new track: its events are gone and the scheduler starts afresh at the next
-	// block. Call it before the new track's setEvents.
+	// A new track: its events and positions are gone and the scheduler starts
+	// afresh at the next block. Call it before the new track's setEvents and setPositions.
 	void newTrack();
 	// The events published since newTrack are those of the player's track
-	// `track` (Clock::track). Call it after setEvents. The player can change the
+	// `track` (Clock::track). Call it after setEvents and setPositions. The player can change the
 	// track on the audio thread (CONTINUE): until the message thread has
 	// published that track's events and said so here, no event fires, so the
 	// old track's never play on the new one. What the new track played over

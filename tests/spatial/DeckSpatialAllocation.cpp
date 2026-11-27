@@ -253,8 +253,9 @@ TEST_F (DeckSpatialMotion, APressDoesNotAllocateOnTheAudioThread)
 }
 
 // Plan 2 Task 7: a full list of setpos / resetpos (the cap, all four stems) is
-// looked up in every block, forward, jumping back and across a new track's
-// publish, and no block allocates.
+// looked up in every block, forward and jumping back (a seek every 500
+// blocks), and no block allocates. The list is published before the counted
+// loop; newTrack and setPositions are message-thread calls and not counted here.
 TEST (DeckMotionAllocation, AdvanceDoesNotAllocateWithPositionsSet)
 {
 	juce::ScopedJuceInitialiser_GUI juceInitialiser;

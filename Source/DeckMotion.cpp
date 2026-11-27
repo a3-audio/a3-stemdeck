@@ -182,9 +182,10 @@ void DeckMotion::applyHomes (const motionlite::Clock& clock, const DeckSpatial::
 // After the presses, so an event takes over a press of the same block. The
 // scheduler runs with EVENTS off too, so its last beat follows the playhead and
 // switching on fires nothing that passed meanwhile.
-// `live`: the ready track matched (advance). Until it matches the scheduler holds: it follows the playhead and keeps what the new
-// track plays over for the first block with its events. That held start is the
-// new track's, so the generation counted for its list does not reset it.
+// `live`: the ready track matched (advance). Until it matches the scheduler
+// holds: it follows the playhead and keeps what the new track plays over for
+// the first block with its events. That held start is the new track's, so the
+// generation counted for its list does not reset it.
 void DeckMotion::fireEvents (const motionlite::Clock& clock, double blockSeconds, bool live)
 {
 	const auto view = eventBank.acquire();

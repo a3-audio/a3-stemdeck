@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "A3mkvInfo.h"
 #include <a3t/Reader.h>
 
