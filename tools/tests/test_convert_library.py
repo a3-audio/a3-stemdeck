@@ -501,5 +501,86 @@ class Probe(LibraryCase):
         self.assertIn("PROBE none", out.splitlines())
 
 
+class AmbiguousSets(LibraryCase):
+    """Fix round 1: what StemDeck does not group is not planned as loose sets."""
+
+    def test_FiveStemSetFailsEveryFileAndClaimsNoOriginal(self):
+        directory = self.library / FOLDER
+        for n in range(1, 6):
+            fx.write_flac(directory / f"Song - {n} - Part{n}.flac")
+        self.original("Song")
+        sets, _ = self.plan()
+        self.assertEqual(len(sets), 5)
+        for s in sets:
+            self.assertIsNotNone(s.problem, s.name)
+            self.assertIn("one of 5 files named 'Song - ...'", s.problem)
+            self.assertIn("StemDeck does not group them", s.problem)
+
+    def test_FourStemsAndAnExtraFileAllFail(self):
+        fx.make_set(self.library, FOLDER, "Track")
+        fx.write_flac(self.library / FOLDER / "Track - preview.flac")
+        sets, _ = self.plan()
+        self.assertEqual(len(sets), 5)
+        for s in sets:
+            self.assertIn("one of 5 files named 'Track - ...'", s.problem)
+
+    def test_UnrelatedOneFileSetsStillPlan(self):
+        for name in ("Alpha Song", "Beta Song", "Gamma"):
+            fx.write_flac(self.library / FOLDER / f"{name}.flac")
+        fx.make_set(self.library, FOLDER, "Delta")
+        sets, _ = self.plan()
+        self.assertEqual(len(sets), 4)
+        for s in sets:
+            self.assertIsNone(s.problem, s.name)
+
+    def test_NonWavOriginalClaimsTheSetAndFailsIt(self):
+        for extension in (".flac", ".aiff"):
+            with self.subTest(extension):
+                shutil.rmtree(self.library)
+                fx.make_set(self.library, FOLDER, "Song")
+                original = self.library / FOLDER / "originals" / f"Song{extension}"
+                fx.write_flac(original)
+                sets, unmatched = self.plan()
+                self.assertEqual(unmatched, [])
+                self.assertEqual(sets[0].original, original)
+                self.assertIn(f"the original is Song{extension}, must be WAV", sets[0].problem)
+
+    def test_NumberNotItsSlotFails(self):
+        for numbers in ((1, 2, 3, 5), (0, 1, 2, 3)):
+            with self.subTest(numbers):
+                shutil.rmtree(self.library, ignore_errors=True)
+                for n in numbers:
+                    fx.write_flac(self.library / FOLDER / f"Song - {n} - Part.flac")
+                problem = self.one().problem
+                self.assertIsNotNone(problem)
+                wrong = numbers[3] if numbers[0] == 1 else numbers[0]
+                slot = 4 if numbers[0] == 1 else 1
+                self.assertIn(f"Song - {wrong} - Part.flac", problem)
+                self.assertIn(f"numbered {wrong}", problem)
+                self.assertIn(f"slot {slot}", problem)
+
+    def test_UnicodeLineBreaksInANameStayOneLine(self):
+        fx.make_set(self.library, FOLDER, "a\u0085b c d")
+        code, out, _ = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 2, repr(out))
+        self.assertIn("a\\x85b\\u2028c\\u2029d", out)
+
+    def test_FifoOriginalFailsTheSetWithoutBlocking(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        (self.library / FOLDER / "originals").mkdir()
+        os.mkfifo(self.library / FOLDER / "originals" / "Song.wav")
+        os.mkfifo(self.library / FOLDER / "originals" / "Lone.wav")
+        sets, unmatched = self.plan()
+        self.assertIn("not a regular file", sets[0].problem)
+        self.assertEqual([p.name for p in unmatched], ["Lone.wav"])
+
+    def test_FifoEventsFileFailsTheSetWithoutBlocking(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        os.mkfifo(self.library / FOLDER / "Song - 1 - Drums.a3events.json")
+        self.assertIn("events file", self.one().problem)
+        self.assertIsNone(cl.audio_format(self.library / FOLDER / "Song - 1 - Drums.a3events.json"))
+
+
 if __name__ == "__main__":
     unittest.main()

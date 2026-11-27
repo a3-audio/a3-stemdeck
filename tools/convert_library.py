@@ -17,13 +17,23 @@ else fails with the format named. The grid comes from analysis.xml by the
 stems' cache key (a corrected grid first, marked); events go into the file
 verbatim and need a grid. The set's `.a3analysis.json` stays out of the file.
 
-Output lines are one per set, then the unmatched originals, then a count;
-control characters in names are escaped so a line stays one line."""
+Output lines are one per set, then the unmatched originals (absolute paths),
+then a count; control characters and line separators in names are escaped so
+a line stays one line. A name may hold ": ", so a line cannot be split back
+into path and detail: the build step calls plan_library, it never parses this
+output. Files that share a prefix StemDeck does not group (five stems, or four
+and an extra file) fail rather than becoming loose one-stem sets.
+
+Caveats: the grid's cache key is the stems' names, sizes and mtimes, so a
+copy of the library made without keeping mtimes fails every set with events
+("no grid"), which is safe. Names differing only in case give .a3mkv files
+that would collide on a FAT or exFAT stick; the plan does not flag that."""
 
 import argparse
 import math
 import os
 import re
+import stat
 import struct
 import sys
 import xml.etree.ElementTree as ElementTree
@@ -31,7 +41,8 @@ from collections import Counter, namedtuple
 from pathlib import Path
 
 from prepare_events import (AUDIO_EXTENSIONS, EVENTS_SUFFIX, AnalysisCache, analysis_file_for, cache_key,
-                            events_file_for, find_sets, is_ni_stem_file, natural_key, read_events)
+                            events_file_for, find_sets, is_ni_stem_file, natural_key, read_events,
+                            split_stem_name)
 
 ConvertSet = namedtuple("ConvertSet", "folder name stems labels original events_file analysis_file events grid problem")
 
@@ -115,6 +126,8 @@ def audio_format(path):
     file's header, or None for a file that is unreadable or neither FLAC nor
     WAV/RF64."""
     try:
+        if not stat.S_ISREG(os.stat(path).st_mode):
+            return None   # a FIFO or a device would block or never end
         with open(path, "rb") as handle:
             result = _flac_format(handle)
             if result is None:
@@ -137,10 +150,27 @@ def _folder_of(library, path):
     return "" if relative == "." else relative
 
 
+def _numbered(name, file):
+    """(N, label) when the file is named `<name> - N - <label>`, else None."""
+    match = re.fullmatch(re.escape(name) + r" - (\d+) - (.+)", file.stem, re.DOTALL)
+    return (int(match.group(1)), match.group(2)) if match else None
+
+
 def _label(name, slot, file):
     """`<name> - N - <label>` gives slot N its label; anything else none."""
-    match = re.fullmatch(re.escape(name) + rf" - {slot} - (.+)", file.stem, re.DOTALL)
-    return match.group(1) if match else ""
+    numbered = _numbered(name, file)
+    return numbered[1] if numbered and numbered[0] == slot else ""
+
+
+def _numbering_problems(name, slotted):
+    """A file numbered N in slot S != N: StemDeck groups four files by
+    position, so its slot and its name disagree."""
+    problems = []
+    for slot, file in slotted:
+        numbered = _numbered(name, file)
+        if numbered and numbered[0] != slot:
+            problems.append(f"{file.name} is numbered {numbered[0]} but sits in slot {slot}")
+    return problems
 
 
 def _stem_problems(slotted):
@@ -162,6 +192,14 @@ def _stem_problems(slotted):
 def _original_problem(original):
     if original.is_symlink():
         return f"the original is a symbolic link ({original.name})"
+    try:
+        regular = stat.S_ISREG(original.lstat().st_mode)
+    except OSError:
+        regular = False
+    if not regular:
+        return f"the original is not a regular file ({original.name})"
+    if original.suffix.lower() != ORIGINAL_SUFFIX:
+        return f"the original is {original.name}, must be WAV PCM 16 or 24-bit {TARGET_RATE} Hz"
     fmt = audio_format(original)
     if fmt is None:
         return f"the original is unreadable or not audio ({original.name})"
@@ -227,10 +265,20 @@ def _slots(stem_set):
     return slotted, problems
 
 
-def _convert_set(library, stem_set, cache, original_candidates, duplicate):
+def _events_of(events_file):
+    """(status, events) without opening anything but a regular file."""
+    if os.path.lexists(events_file) and not stat.S_ISREG(events_file.lstat().st_mode):
+        return "not a regular file", []
+    return read_events(events_file)
+
+
+def _convert_set(library, stem_set, cache, original_candidates, duplicate, ungrouped):
     first = stem_set.first_file
     folder = _folder_of(library, first)
     slotted, problems = _slots(stem_set)
+    if ungrouped:
+        problems.append(ungrouped)
+    problems += _numbering_problems(stem_set.name, slotted)
     problems += _stem_problems(slotted)
 
     original = None
@@ -243,8 +291,8 @@ def _convert_set(library, stem_set, cache, original_candidates, duplicate):
             problems.append(original_problem)
 
     events_file = events_file_for(first)
-    status, events = read_events(events_file)
-    if status in ("damaged", "newer"):
+    status, events = _events_of(events_file)
+    if status not in ("ok", "missing"):
         problems.append(f"{status} events file ({events_file.name})")
     grid = grid_for(cache, stem_set.files)
     if events and grid is None:
@@ -300,9 +348,38 @@ def _originals(library):
 
 
 def _matching_originals(library, folder, name, originals):
+    """Every audio file `<folder>/originals/<name>.<ext>`: a non-WAV one
+    claims the set too, and fails it, rather than being reported unmatched."""
     directory = library / folder / ORIGINALS
-    return [path for path in originals.get(folder, [])
-            if path.parent == directory and path.suffix.lower() == ORIGINAL_SUFFIX and path.stem == name]
+    return [path for path in originals.get(folder, []) if path.parent == directory and path.stem == name]
+
+
+def _prefixes(library, found):
+    """{(folder, prefix): number of files} over every file of every set, by
+    StemNames' split."""
+    counts = Counter()
+    for stem_set in found:
+        for file in {f for f in stem_set.files if f is not None}:
+            split = split_stem_name(file.stem)
+            if split is not None:
+                counts[(_folder_of(library, file), split[0])] += 1
+    return counts
+
+
+def _ungrouped_problem(library, stem_set, prefixes):
+    """A one-file set whose name splits into a prefix other files in its
+    folder share: StemDeck left a group of them loose (five stems, or four and
+    an extra file). Planning each as a one-stem set would be wrong."""
+    first = stem_set.first_file
+    if is_ni_stem_file(first.name) or sum(1 for f in stem_set.files if f is not None) != 1:
+        return None
+    split = split_stem_name(first.stem)
+    if split is None:
+        return None
+    count = prefixes[(_folder_of(library, first), split[0])]
+    if count < 2:
+        return None
+    return f"one of {count} files named '{split[0]} - ...'; StemDeck does not group them"
 
 
 def plan_library(library, analysis_xml, only=None):
@@ -314,13 +391,15 @@ def plan_library(library, analysis_xml, only=None):
     found = [s for s in find_sets(library) if folder is None or _folder_of(library, s.first_file) == folder]
     names = Counter((_folder_of(library, s.first_file), s.name) for s in found)
     originals = _originals(library)
+    prefixes = _prefixes(library, found)
 
     sets, matched = [], set()
     for stem_set in found:
         set_folder = _folder_of(library, stem_set.first_file)
         candidates = _matching_originals(library, set_folder, stem_set.name, originals)
         matched.update(candidates)
-        sets.append(_convert_set(library, stem_set, cache, candidates, names[(set_folder, stem_set.name)] > 1))
+        sets.append(_convert_set(library, stem_set, cache, candidates, names[(set_folder, stem_set.name)] > 1,
+                                 _ungrouped_problem(library, stem_set, prefixes)))
 
     unmatched = [path for owner, paths in originals.items() if folder is None or owner == folder
                  for path in paths if path not in matched]
@@ -369,8 +448,10 @@ def shown(text):
         code = ord(character)
         if character in ESCAPES:
             out.append(ESCAPES[character])
-        elif code < 0x20 or code == 0x7F:
+        elif code < 0x20 or 0x7F <= code <= 0x9F:
             out.append(f"\\x{code:02x}")
+        elif code in (0x2028, 0x2029):            # str.splitlines() breaks there too
+            out.append(f"\\u{code:04x}")
         elif 0xDC80 <= code <= 0xDCFF:            # a byte the file system name could not decode
             out.append(f"\\x{code - 0xDC00:02x}")
         else:
