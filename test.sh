@@ -4,7 +4,10 @@
 # test.sh — build the unit-test runner, then run it; prints when it was built,
 # so a green claim can be checked (ctest runs, it does not build). Then the
 # spatial runner (reader, scan and player tests; it needs an X server, so it
-# runs under xvfb-run, never on the rig's screen).
+# runs under xvfb-run, never on the rig's screen). Then the GUI runner, also
+# under xvfb-run, for the DeckMotionPositions group only (setpos/resetpos on the
+# deck's motion): the other DeckMotion groups there carry four known failures
+# that are not this runner's to fix yet. GUI_FILTER='*' runs it all.
 #   ./test.sh [gtest args]   (the args go to the first runner only)
 # JUCE is found via CMAKE_PREFIX_PATH (default ~/local/juce); JOBS sets build parallelism.
 set -e
@@ -12,6 +15,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 BUILD="${STEMDECK_BUILD:-$HERE/build}"
 RUNNER="$BUILD/tests/stemdeck-tests"
 SPATIAL_RUNNER="$BUILD/tests/stemdeck-spatial-tests"
+GUI_RUNNER="$BUILD/tests/stemdeck-gui-tests"
 
 cmake -S "$HERE" -B "$BUILD" -DSTEMDECK_TESTS=ON \
     -DCMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH:-$HOME/local/juce}"
@@ -30,5 +34,14 @@ if command -v xvfb-run >/dev/null; then
     xvfb-run -a "$SPATIAL_RUNNER" --gtest_filter="$SPATIAL_FILTER" || status=$?
 else
     echo "WARNING: xvfb-run not found, stemdeck-spatial-tests NOT RUN" >&2
+fi
+
+cmake --build "$BUILD" --target stemdeck-gui-tests -j"${JOBS:-4}"
+echo "=== stemdeck-gui-tests built $(date -r "$GUI_RUNNER" '+%F %T') ==="
+GUI_FILTER="${GUI_FILTER:-DeckMotionPositions*}"
+if command -v xvfb-run >/dev/null; then
+    xvfb-run -a "$GUI_RUNNER" --gtest_filter="$GUI_FILTER" || status=$?
+else
+    echo "WARNING: xvfb-run not found, stemdeck-gui-tests NOT RUN" >&2
 fi
 exit "$status"

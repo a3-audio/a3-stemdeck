@@ -27,7 +27,7 @@ default `~/local/juce`) with its Linux dependencies, and on Debian:
 
 ```sh
 apt install libjack-jackd2-dev libflac-dev libvorbis-dev libogg-dev librubberband-dev \
-    libavformat-dev libavcodec-dev libavutil-dev
+    libavformat-dev libavcodec-dev libavutil-dev libswresample-dev
 ```
 
 FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays straight from the library.
@@ -37,7 +37,9 @@ read through the a3-library submodule. It reads the four stems and the metadata 
 names); the file's Original track is not played. Events (shots, `setpos`/`resetpos`), the beat grid
 and the memory cue come from the file, so no analysis runs for it and the library's BPM column shows
 the file's grid. What the rig changes (recorded shots, a corrected grid) goes to
-`<name>.a3events.json` beside the file; the `.a3mkv` itself is never written.
+`<name>.a3events.json` beside the file; the `.a3mkv` itself is never written. A damaged or
+newer `.a3mkv` (or one whose a3t.json length disagrees with the container) costs one full decode
+on the message thread per path and modification time.
 
 ```sh
 ./start.sh

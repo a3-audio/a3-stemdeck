@@ -86,7 +86,9 @@ target_compile_definitions(stemdeck-juce PUBLIC
 target_compile_definitions(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,COMPILE_DEFINITIONS>)
 target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,INCLUDE_DIRECTORIES>)
 
-add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library)
+# EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
+# never the library's own CLI or tools; it has no install() rules.
+add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
 
 include(${STEMDECK_A3_CORE_DIR}/cmake/A3IemNodes.cmake)
 include(${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/Versions.cmake)   # only set()s the plug-in versions
