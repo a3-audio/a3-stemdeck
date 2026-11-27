@@ -366,3 +366,168 @@ TEST_F (DeckMotionEvents, AJumpAndPlayOntoAnEventFiresIt)
 	advance (started, quarterBeat);
 	EXPECT_EQ (motion.padState (0, Shape::orbit), PadState::running);
 }
+
+//==============================================================================
+// An .a3mkv's setpos / resetpos (spec 6, plan D3): the stem's home is the last of
+// them at or before the playhead, worked out afresh in every block.
+namespace
+{
+a3tadapter::PositionEvent setpos (int stem, double beat, float azimuth, float elevation)
+{
+	a3tadapter::PositionEvent p;
+	p.stem = stem;
+	p.beat = beat;
+	p.azimuth = azimuth;
+	p.elevation = elevation;
+	return p;
+}
+
+a3tadapter::PositionEvent resetpos (int stem, double beat)
+{
+	a3tadapter::PositionEvent p;
+	p.stem = stem;
+	p.beat = beat;
+	p.reset = true;
+	return p;
+}
+
+::testing::AssertionResult playsAt (const DeckMotion& motion, int stem, float azimuth, float elevation, float width)
+{
+	const auto pose = motion.posePlayed (stem);
+	if (std::abs (pose.azimuth - azimuth) < 1.0e-3f && std::abs (pose.elevation - elevation) < 1.0e-3f
+		&& std::abs (pose.width - width) < 1.0e-3f)
+		return ::testing::AssertionSuccess();
+	return ::testing::AssertionFailure() << "plays (" << pose.azimuth << ", " << pose.elevation << ", " << pose.width << ")";
+}
+
+class DeckMotionPositions : public DeckMotionEvents
+{
+protected:
+	DeckMotionPositions()
+	{
+		for (size_t s = 0; s < (size_t) DeckMotion::stems; ++s)
+		{
+			settings.azimuth[s] = 10.0f * (float) s;
+			settings.elevation[s] = 5.0f;
+			settings.width[s] = 120.0f;
+		}
+	}
+};
+}
+
+TEST_F (DeckMotionPositions, SetposMovesTheHomeAndResetposGivesTheSettingsBack)
+{
+	motion.setPositions ({ setpos (1, 8.0, -45.0f, 20.0f), resetpos (1, 16.0) });
+	advance (at (7.5));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
+	advance (at (8.0));
+	EXPECT_TRUE (playsAt (motion, 1, -45.0f, 20.0f, 120.0f)) << "on its beat, with the settings' width";
+	EXPECT_FLOAT_EQ (played.azimuth[1].load(), -45.0f);
+	EXPECT_FLOAT_EQ (played.elevation[1].load(), 20.0f);
+	advance (at (16.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
+}
+
+TEST_F (DeckMotionPositions, HomeAtJumpBackwardRederives)
+{
+	motion.setPositions ({ setpos (1, 8.0, -45.0f, 20.0f), setpos (1, 16.0, 90.0f, 0.0f) });
+	advance (at (17.0));
+	ASSERT_TRUE (playsAt (motion, 1, 90.0f, 0.0f, 120.0f));
+
+	auto back = at (10.0);
+	back.seeks = 1;
+	advance (back);
+	EXPECT_TRUE (playsAt (motion, 1, -45.0f, 20.0f, 120.0f)) << "the setpos in force at 10, not the last one played";
+	back.beat = 4.0;
+	back.seeks = 2;
+	advance (back);
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "before any setpos: the settings home";
+	back.beat = 20.0;
+	back.seeks = 3;
+	advance (back);
+	EXPECT_TRUE (playsAt (motion, 1, 90.0f, 0.0f, 120.0f)) << "a jump forward past both";
+}
+
+TEST_F (DeckMotionPositions, PositionsAreIndependentPerStem)
+{
+	motion.setPositions ({ setpos (0, 2.0, -90.0f, 0.0f), setpos (3, 2.0, 90.0f, 45.0f) });
+	advance (at (4.0));
+	EXPECT_TRUE (playsAt (motion, 0, -90.0f, 0.0f, 120.0f));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
+	EXPECT_TRUE (playsAt (motion, 2, 20.0f, 5.0f, 120.0f));
+	EXPECT_TRUE (playsAt (motion, 3, 90.0f, 45.0f, 120.0f));
+}
+
+// Spec 6: on one beat the setpos applies before the shot, so the shot starts from the new home.
+TEST_F (DeckMotionPositions, SetposAndAShotOnTheSameBeatBothApply)
+{
+	motion.setEvents ({ event (2, 8.0, Shape::orbit) });
+	motion.setPositions ({ setpos (2, 8.0, -90.0f, 20.0f) });
+	advance (at (7.9));
+	advance (at (8.1), oneBeatAt120);
+	EXPECT_EQ (motion.padState (2, Shape::orbit), PadState::running) << "the shot starts";
+	advance (at (9.1), oneBeatAt120);
+	EXPECT_NEAR (motion.posePlayed (2).azimuth, -90.0f - 22.5f, 1.0e-3f) << "orbiting the setpos home (clockwise), a beat in";
+}
+
+// The orbit's centre moves with a setpos mid-shot, as it does when the settings change.
+TEST_F (DeckMotionPositions, RunningShotFollowsTheNewHome)
+{
+	motion.setEvents ({ event (0, 1.0, Shape::orbit) });
+	motion.setPositions ({ setpos (0, 1.5, 90.0f, 0.0f) });
+	advance (at (0.9));
+	advance (at (1.1), oneBeatAt120);
+	ASSERT_EQ (motion.padState (0, Shape::orbit), PadState::running);
+	EXPECT_NEAR (motion.posePlayed (0).azimuth, 0.0f, 1.0e-3f) << "started round the settings home";
+	advance (at (2.1), oneBeatAt120);
+	EXPECT_EQ (motion.padState (0, Shape::orbit), PadState::running) << "the setpos does not end the shot";
+	EXPECT_NEAR (motion.posePlayed (0).azimuth, 90.0f - 22.5f, 1.0e-3f) << "a beat in, clockwise round the new home";
+}
+
+TEST_F (DeckMotionPositions, NewTrackDropsTheOldTracksPositions)
+{
+	motion.setPositions ({ setpos (0, 0.0, -45.0f, 20.0f) });
+	advance (at (1.0));
+	ASSERT_TRUE (playsAt (motion, 0, -45.0f, 20.0f, 120.0f));
+	motion.newTrack();
+	advance (at (1.5));
+	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
+
+	motion.setPositions ({ setpos (0, 0.0, 30.0f, 0.0f) });
+	advance (at (2.0));
+	EXPECT_TRUE (playsAt (motion, 0, 30.0f, 0.0f, 120.0f)) << "the new track's own";
+}
+
+// CONTINUE: the player holds the next track before its positions are in. The old
+// track's never apply to it, and the new track's only once it is ready.
+TEST_F (DeckMotionPositions, PositionsDoNotApplyBeforeTrackReady)
+{
+	motion.setPositions ({ setpos (1, 2.0, -45.0f, 20.0f) });   // the old track's
+	advance (at (300.0));
+	ASSERT_TRUE (playsAt (motion, 1, -45.0f, 20.0f, 120.0f));
+
+	const auto nextTrack = [] (double beat)
+	{
+		auto clock = at (beat);
+		clock.track = 1;
+		clock.seeks = 1;
+		return clock;
+	};
+	advance (nextTrack (2.5));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "the old track's setpos at 2 is not the new track's";
+
+	motion.newTrack();
+	motion.setPositions ({ setpos (1, 2.0, 60.0f, 10.0f) });
+	advance (nextTrack (3.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "published, but not said ready";
+	motion.trackReady (1);
+	advance (nextTrack (3.5));
+	EXPECT_TRUE (playsAt (motion, 1, 60.0f, 10.0f, 120.0f));
+}
+
+TEST_F (DeckMotionPositions, NoGridMeansSettingsHome)
+{
+	motion.setPositions ({ setpos (0, 0.0, -45.0f, 20.0f) });
+	advance (motionlite::Clock {});
+	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
+}

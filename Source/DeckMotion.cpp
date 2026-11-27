@@ -79,12 +79,19 @@ void DeckMotion::setEvents (const std::vector<stemevents::Event>& events)
 	eventBank.publish (events);
 }
 
+void DeckMotion::setPositions (const std::vector<a3tadapter::PositionEvent>& positions)
+{
+	JUCE_ASSERT_MESSAGE_THREAD   // the bank has one producer
+	positionBank.publish (positions);
+}
+
 // The bank is emptied first, then the generation counted: an audio block that
 // sees the new generation acquires the empty list or a newer one.
 void DeckMotion::newTrack()
 {
 	JUCE_ASSERT_MESSAGE_THREAD
 	eventBank.publish ({});
+	positionBank.publish ({});
 	trackGeneration.fetch_add (1);
 }
 
@@ -140,10 +147,12 @@ void DeckMotion::drain (bool presses)
 void DeckMotion::advance (const motionlite::Clock& clock, double blockSeconds, const DeckSpatial::Controls& settings,
 						  DeckSpatial::Controls& played)
 {
-	for (size_t s = 0; s < (size_t) stems; ++s)
-		motions[s].setHome (homeOf (settings, s));
+	// Read first: if it matches, everything published before trackReady (newTrack's
+	// generation, the new lists) is seen below.
+	const bool live = readyTrack.load (std::memory_order_acquire) == clock.track;
+	applyHomes (clock, settings, live);
 	drain();
-	fireEvents (clock, blockSeconds);
+	fireEvents (clock, blockSeconds, live);
 
 	for (size_t s = 0; s < (size_t) stems; ++s)
 	{
@@ -158,17 +167,26 @@ void DeckMotion::advance (const motionlite::Clock& clock, double blockSeconds, c
 	lastBeat.store (clock.beat.value_or (0.0), std::memory_order_relaxed);
 }
 
+// Before the events, so a shot on a setpos's beat starts from the new home. A
+// track not ready yet plays the settings home: an old track's positions never
+// apply to the new one. The bank is taken every block, ready or not, so it
+// follows the producer.
+void DeckMotion::applyHomes (const motionlite::Clock& clock, const DeckSpatial::Controls& settings, bool live)
+{
+	const auto positions = positionBank.acquire();
+	const int count = live ? positions.count : 0;
+	for (size_t s = 0; s < (size_t) stems; ++s)
+		motions[s].setHome (a3tadapter::homeAt (positions.events, count, (int) s, clock.beat, homeOf (settings, s)));
+}
+
 // After the presses, so an event takes over a press of the same block. The
 // scheduler runs with EVENTS off too, so its last beat follows the playhead and
 // switching on fires nothing that passed meanwhile.
-// The ready track is read first: if it matches, everything published before
-// trackReady (newTrack's generation, the new list) is seen below. Until it
-// matches the scheduler holds: it follows the playhead and keeps what the new
+// `live`: the ready track matched (advance). Until it matches the scheduler holds: it follows the playhead and keeps what the new
 // track plays over for the first block with its events. That held start is the
 // new track's, so the generation counted for its list does not reset it.
-void DeckMotion::fireEvents (const motionlite::Clock& clock, double blockSeconds)
+void DeckMotion::fireEvents (const motionlite::Clock& clock, double blockSeconds, bool live)
 {
-	const bool live = readyTrack.load (std::memory_order_acquire) == clock.track;
 	const auto view = eventBank.acquire();
 	// After the list: newTrack counts before the new list is published, so a block that sees that list sees its reset too.
 	const auto generation = trackGeneration.load();

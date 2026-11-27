@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
 
+#include "DeckMotion.h"
 #include "DeckSpatialFixture.h"
 #include "TwoDeckFixture.h"
 
@@ -249,6 +250,54 @@ TEST_F (DeckSpatialMotion, APressDoesNotAllocateOnTheAudioThread)
 	EXPECT_EQ (total.allocated, 0);
 	EXPECT_EQ (total.released, 0);
 	EXPECT_TRUE (moved) << "the counted blocks ran shots";
+}
+
+// Plan 2 Task 7: a full list of setpos / resetpos (the cap, all four stems) is
+// looked up in every block, forward, jumping back and across a new track's
+// publish, and no block allocates.
+TEST (DeckMotionAllocation, AdvanceDoesNotAllocateWithPositionsSet)
+{
+	juce::ScopedJuceInitialiser_GUI juceInitialiser;
+	auto motion = std::make_unique<DeckMotion>();
+	DeckSpatial::Controls settings, played;
+	std::vector<a3tadapter::PositionEvent> positions ((size_t) stemevents::maxEvents);
+	for (int i = 0; i < stemevents::maxEvents; ++i)
+	{
+		auto& p = positions[(size_t) i];
+		p.stem = i % DeckMotion::stems;
+		p.beat = (double) (i / DeckMotion::stems);
+		p.reset = i % 7 == 3;
+		p.azimuth = (float) (i % 360) - 180.0f;
+		p.elevation = (float) (i % 90);
+	}
+	std::vector<stemevents::Event> events;
+	for (int bar = 0; bar < 32; ++bar)
+	{
+		stemevents::Event e;
+		e.stem = (bar % 2) * 2;   // shots on stems 0 and 2, so stem 1 plays its home
+		e.beat = 4.0 * bar;
+		events.push_back (e);
+	}
+	motion->setPositions (positions);
+	motion->setEvents (events);
+
+	bool moved = false;
+	const auto count = countDuring ([&]
+	{
+		motionlite::Clock clock;
+		for (int b = 0; b < 2000; ++b)
+		{
+			clock.beat = (b % 500) * 0.25;   // jumps back to 0 every 500 blocks
+			clock.seeks = (std::uint32_t) (b / 500);
+			motion->advance (clock, 0.125, settings, played);
+			moved = moved || motion->posePlayed (1).azimuth != 0.0f;
+		}
+	});
+	EXPECT_EQ (count.allocated, 0);
+	EXPECT_EQ (count.released, 0);
+	EXPECT_TRUE (moved) << "the counted blocks played the positions";
+	// Beat 124.75: the last of stem 1 at or before it is index 497 (beat 124), a setpos.
+	EXPECT_FLOAT_EQ (motion->posePlayed (1).azimuth, (float) (497 % 360) - 180.0f);
 }
 
 // B1: the aux send moves, mutes and stops under the counter, the aux bed with it.

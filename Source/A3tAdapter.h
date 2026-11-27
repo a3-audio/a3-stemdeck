@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CachedGrid.h"
+#include "PositionEvents.h"
 #include "StemEvents.h"
 
 #include <a3t/Events.h>
@@ -15,15 +16,6 @@
 // types meet. Pure: reads and builds values, touches no file.
 namespace a3tadapter
 {
-	// A home-pose change of one stem, as the file plans it (setpos / resetpos).
-	struct PositionEvent
-	{
-		int stem = 0;
-		double beat = 0.0;
-		bool reset = false;   // resetpos: back to the stem's default; carries no pose
-		float azimuth = 0.0f, elevation = 0.0f;
-	};
-
 	// The shots among the events, as StemDeck's own; sorted by (beat, stem), at most
 	// stemevents::maxEvents. Bad values read as the stemevents file loader reads them.
 	std::vector<stemevents::Event> shotsFrom (const std::vector<a3t::Event>&);

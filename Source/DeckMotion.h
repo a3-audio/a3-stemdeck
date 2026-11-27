@@ -24,7 +24,9 @@
 // settings); what the audio thread last did is published for the viewer.
 // The track's prepared events reach the audio thread through an EventBank;
 // each block the scheduler picks those the playhead crosses and they take
-// over their stem (StemMotion::startEvent).
+// over their stem (StemMotion::startEvent). An .a3mkv's setpos / resetpos come
+// through a PositionBank and, while one is in force, set the stem's home over
+// the settings' (a3tadapter::homeAt, worked out afresh in every block).
 class DeckMotion
 {
 public:
@@ -44,6 +46,10 @@ public:
 
 	// Message thread. The track's events, sorted by beat (EventList keeps them so).
 	void setEvents (const std::vector<stemevents::Event>&);
+	// Message thread. The track's setpos / resetpos (an .a3mkv's; none for any other
+	// set), at most stemevents::maxEvents. In force from the block that sees them,
+	// under the same newTrack / trackReady rule as the events.
+	void setPositions (const std::vector<a3tadapter::PositionEvent>&);
 	// A new track: its events are gone and the scheduler starts afresh at the next
 	// block. Call it before the new track's setEvents.
 	void newTrack();
@@ -107,7 +113,8 @@ private:
 	bool push (const Command&);
 	void drain (bool presses = true);
 	void publish (int stem, const spatial::Pose& played);
-	void fireEvents (const motionlite::Clock&, double blockSeconds);
+	void applyHomes (const motionlite::Clock&, const DeckSpatial::Controls& settings, bool live);
+	void fireEvents (const motionlite::Clock&, double blockSeconds, bool live);
 
 	juce::AbstractFifo fifo { queueSize };
 	std::array<Command, queueSize> commands {};
@@ -118,6 +125,7 @@ private:
 	std::array<std::atomic<double>, stems> speedMirror { 1.0, 1.0, 1.0, 1.0 };
 
 	EventBank eventBank;
+	PositionBank positionBank;
 	std::atomic<bool> eventsOn { true };
 	std::atomic<std::uint32_t> trackGeneration { 0 };   // newTrack() counts, advance() follows
 	std::atomic<std::uint32_t> readyTrack { 0 };        // trackReady(), against Clock::track
