@@ -555,23 +555,44 @@ TEST_F (TrackEventsA3mkv, AnA3mkvSidecarIsNeverOverwrittenByANiSibling)
 	EXPECT_FALSE (events.note (true).has_value());
 }
 
-// With a sibling already there, the .a3mkv does not start a sidecar the sibling would then read as newer.
-TEST_F (TrackEventsA3mkv, ASiblingKeepsTheA3mkvFromStartingASidecar)
+// The source track beside the prepared file is the normal case: with no events
+// file on disk there is nothing to collide with, and the .a3mkv starts its v2
+// sidecar (an NI set of that name then reads it as newer and plays plain).
+TEST_F (TrackEventsA3mkv, SourceTrackBesideTheA3mkvDoesNotBlockTheFirstSidecar)
 {
-	for (const auto* siblingName : { "Song.stem.mp4", "Song.flac" })
+	for (const auto* siblingName : { "Song.mp3", "Song.flac", "Song.stem.mp4" })
 	{
 		TempDir dir;
 		const auto file = makeA3mkv (dir, "Song.a3mkv", {}, 0.2);
-		const auto sibling = dir.dir.getChildFile (siblingName);
-		sibling.replaceWithText ("audio");
+		dir.dir.getChildFile (siblingName).replaceWithText ("audio");
+		const auto before = bytesOf (file);
 
 		events.load (file);
+		EXPECT_FALSE (events.note (true).has_value()) << siblingName;
 		recordAndFlush (press (1, 16.0));
-		EXPECT_FALSE (a3t::sidecarFileFor (file).existsAsFile()) << siblingName;
-		ASSERT_TRUE (events.note (true).has_value()) << siblingName;
-		EXPECT_TRUE (events.note (true)->contains (siblingName)) << *events.note (true);
+		EXPECT_EQ (bytesOf (file), before) << siblingName;
+		const auto loaded = a3t::loadSidecar (a3t::sidecarFileFor (file));
+		ASSERT_EQ (loaded.status, a3t::Status::ok) << siblingName;
+		EXPECT_EQ (loaded.sidecar.version, a3t::sidecarVersion);
+		EXPECT_EQ (loaded.sidecar.basedOnUuid, a3t::openTrack (file).data.uuid);
+		EXPECT_FALSE (events.note (true).has_value()) << siblingName;
 		events.unload();
 	}
+}
+
+// A v1 file the sibling writes after the .a3mkv loaded is still the sibling's at save time.
+TEST_F (TrackEventsA3mkv, AV1FileOfASiblingWrittenAfterTheLoadIsNotOverwritten)
+{
+	const auto file = track ({ shot (0, 8.0) });
+	const auto ni = temp.dir.getChildFile ("Song.stem.mp4");
+	ni.replaceWithText ("audio");
+	events.load (file);
+
+	ASSERT_TRUE (stemevents::save (stemevents::fileFor (ni), v1List ({ press (2, 32.0) })));
+	const auto niBefore = bytesOf (stemevents::fileFor (ni));
+	recordAndFlush (press (1, 16.0));
+	EXPECT_EQ (bytesOf (stemevents::fileFor (ni)), niBefore);
+	ASSERT_TRUE (events.note (true).has_value()) << "not saved";
 }
 
 TEST_F (TrackEventsA3mkv, CorrectionWithoutAWritableSidecarStaysInMemory)

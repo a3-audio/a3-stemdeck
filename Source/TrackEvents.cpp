@@ -39,11 +39,12 @@ juce::File siblingOwning (const juce::File& track, const juce::File& sidecarFile
 	return {};
 }
 
-// Nothing in the sidecar names this track: absent, or a v1 file.
-bool unclaimed (const a3t::LoadedSidecar& sidecar)
+// A v1 file is on disk under the sidecar's name: nothing in it names this track.
+// Without one there is no collision: the .a3mkv starts its v2 sidecar even
+// beside its source track (an NI set of that name then reads it as newer).
+bool v1OnDisk (const a3t::LoadedSidecar& sidecar)
 {
-	return sidecar.status == a3t::Status::none
-		|| (sidecar.status == a3t::Status::ok && sidecar.sidecar.basedOnUuid.isEmpty());
+	return sidecar.status == a3t::Status::ok && sidecar.sidecar.basedOnUuid.isEmpty();
 }
 
 // A v1 file knows only shots: its shots, and every other event from the file itself.
@@ -228,7 +229,7 @@ void TrackEvents::loadA3mkv (const juce::File& track)
 
 		const auto sidecar = a3t::loadSidecar (eventsFile);
 		loaded.sidecarStatus = sidecar.status;
-		if (unclaimed (sidecar))
+		if (v1OnDisk (sidecar))
 			loaded.sibling = siblingOwning (track, eventsFile);
 
 		loaded.data = loaded.sibling != juce::File() ? own : opened.data;
@@ -318,8 +319,8 @@ bool TrackEvents::saveSidecar()
 		return false;
 	if (existing.status == a3t::Status::ok && ! a3t::belongsTo (existing.sidecar, track.data))
 		return false;
-	// A sibling set may have come into the folder since the load.
-	if (unclaimed (existing) && siblingOwning (track.file, eventsFile) != juce::File())
+	// A sibling set may have written its v1 file since the load.
+	if (v1OnDisk (existing) && siblingOwning (track.file, eventsFile) != juce::File())
 		return false;
 
 	auto sidecar = existing.status == a3t::Status::ok ? existing.sidecar : a3t::Sidecar {};
