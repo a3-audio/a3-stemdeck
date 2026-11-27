@@ -32,6 +32,13 @@ apt install libjack-jackd2-dev libflac-dev libvorbis-dev libogg-dev librubberban
 
 FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays straight from the library.
 
+StemDeck also plays `.a3mkv` tracks made by [a3-tunes](https://github.com/a3-audio/a3-tunes) (`a3t build`),
+read through the a3-library submodule. It reads the four stems and the metadata (title, artist, stem
+names); the file's Original track is not played. Events (shots, `setpos`/`resetpos`), the beat grid
+and the memory cue come from the file, so no analysis runs for it and the library's BPM column shows
+the file's grid. What the rig changes (recorded shots, a corrected grid) goes to
+`<name>.a3events.json` beside the file; the `.a3mkv` itself is never written.
+
 ```sh
 ./start.sh
 ```

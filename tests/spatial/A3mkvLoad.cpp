@@ -217,3 +217,46 @@ TEST_F (A3mkvLoad, ContinueStagesTheNextA3mkvOnItsFileGrid)
 	EXPECT_DOUBLE_EQ (deck.getBeatGrid().bpm, 126.0);
 	settle();
 }
+
+// The whole way, headless: the file's setpos reaches the motion at load and the
+// played pose of the stem changes at its beat, through the real audio path.
+// (Named after the suite this file's filter picks up; DeckInstance has no player.)
+TEST_F (A3mkvLoad, SetLoadsPlaysAndPublishesPositions)
+{
+	constexpr int block = 128;
+	constexpr double rate = 44100.0;
+	a3t::Event position;
+	position.type = a3t::EventType::setpos;
+	position.stem = 1;
+	position.beat = 4.0;   // 2 s at 120 BPM
+	position.azimuth = 60.0;
+	position.elevation = 25.0;
+	auto data = withGrid (120.0, 0.0);
+	data.events = std::vector<a3t::Event> { position };
+	const auto set = setOf (makeA3mkv (temp, "Placed.a3mkv", data, 4.0));
+
+	DeckHost host (formats, pool, cache);
+	ASSERT_EQ (host.createSpatial(), juce::String());
+	host.prepare (rate, block);
+	host.spatialPorts().settings().azimuth[1] = -10.0f;
+	host.spatialPorts().settings().elevation[1] = 5.0f;
+	ASSERT_EQ (host.load (set), juce::String());
+	ASSERT_TRUE (dispatchUntil ([&host] { return host.player().isReady(); }));
+	host.player().play();
+
+	juce::AudioBuffer<float> spatial (outputs::channelCount(), block);
+	const auto& played = host.spatialPorts().deckSpatial()->controls();
+	const auto renderSeconds = [&] (double seconds)
+	{
+		for (int i = 0; i < (int) (seconds * rate / block); ++i)
+			host.render (spatial, outputs::spatialFirstChannel (0), block);
+	};
+
+	renderSeconds (1.0);
+	EXPECT_FLOAT_EQ (played.azimuth[1].load(), -10.0f) << "before beat 4: the settings' home";
+	renderSeconds (1.5);   // 2.5 s: past beat 4
+	EXPECT_FLOAT_EQ (played.azimuth[1].load(), 60.0f);
+	EXPECT_FLOAT_EQ (played.elevation[1].load(), 25.0f);
+	EXPECT_FLOAT_EQ (played.azimuth[0].load(), host.spatialPorts().settings().azimuth[0].load()) << "other stems stay home";
+	settle();
+}
