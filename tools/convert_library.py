@@ -24,17 +24,32 @@ into path and detail: the build step calls plan_library, it never parses this
 output. Files that share a prefix StemDeck does not group (five stems, or four
 and an extra file) fail rather than becoming loose one-stem sets.
 
+`build` turns each planned set into `<OUT>/<folder>/<name>.a3mkv` with the
+a3t CLI and only reads the library. Per set: meta to `.<name>.meta.json`,
+`a3t build` to `<name>.a3mkv.partial` (a stale one is removed first), `a3t
+verify`, the uuid from `a3t info`, a check that no input changed meanwhile,
+then a rename to the final name and one fsynced ledger line. A rerun skips a
+set only when its final file is the one the ledger's last OK record names,
+built from inputs and meta with the recorded sha256, and verifies now. The
+ledger (`convert-ledger.jsonl`) is the contract with convert_place: per OK
+set `set`, `folder`, `name`, `status`, `uuid`, `a3mkv` {path relative to OUT,
+size, sha256}, `move` [{path relative to the library, size, sha256}: stems,
+events, analysis, original], `meta_sha256`; ASCII JSON, one object a line.
+
 Caveats: the grid's cache key is the stems' names, sizes and mtimes, so a
 copy of the library made without keeping mtimes fails every set with events
 ("no grid"), which is safe. Names differing only in case give .a3mkv files
 that would collide on a FAT or exFAT stick; the plan does not flag that."""
 
 import argparse
+import hashlib
+import json
 import math
 import os
 import re
 import stat
 import struct
+import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
 from collections import Counter, namedtuple
@@ -442,6 +457,281 @@ def probe_choice(sets):
     return next((s for s in qualifying if _odd_name(s.name)), qualifying[0] if qualifying else None)
 
 
+# --- build ------------------------------------------------------------------
+
+Result = namedtuple("Result", "status set detail")
+
+CONVERT = f"{TARGET_RATE}/24"
+PARTIAL_SUFFIX = ".partial"
+HASH_CHUNK = 1 << 20
+LEDGER_OK = "OK"
+
+
+def set_key(convert_set):
+    """The set's relative path, unescaped: the ledger's `set` and Result.set."""
+    return f"{convert_set.folder}/{convert_set.name}" if convert_set.folder else convert_set.name
+
+
+def build_command(a3t, convert_set, meta, out):
+    """`a3t build` for the set, every path absolute: `--original O` or
+    `--no-original`, `--stem1..k`, then `--convert --meta --out`."""
+    command = [str(a3t), "build"]
+    if convert_set.original is not None:
+        command += ["--original", os.path.abspath(convert_set.original)]
+    else:
+        command.append("--no-original")
+    for slot, stem in enumerate(convert_set.stems, start=1):
+        command += [f"--stem{slot}", os.path.abspath(stem)]
+    return command + ["--convert", CONVERT, "--meta", os.path.abspath(meta), "--out", os.path.abspath(out)]
+
+
+def run_a3t(argv):
+    """(exit code, stdout, the last non-empty stderr line); argv as a list,
+    never through a shell."""
+    done = subprocess.run(argv, stdin=subprocess.DEVNULL, capture_output=True)
+    stderr = [line for line in done.stderr.decode("utf-8", "replace").splitlines() if line.strip()]
+    return done.returncode, done.stdout.decode("utf-8", "replace"), stderr[-1] if stderr else ""
+
+
+def _a3t_failure(what, code, last_line):
+    if code < 0:
+        return f"a3t {what} killed by signal {-code}" + (f": {last_line}" if last_line else "")
+    return last_line or f"a3t {what} exited {code}"
+
+
+def uuid_from_info(stdout):
+    """The `uuid` of the document `a3t info` prints before its `status:` line;
+    None when there is none."""
+    lines = stdout.splitlines()
+    status = next((i for i, line in enumerate(lines) if line.startswith("status: ")), None)
+    if status is None:
+        return None
+    try:
+        document = json.loads("\n".join(lines[:status]))
+    except ValueError:
+        return None
+    uuid = document.get("uuid") if isinstance(document, dict) else None
+    return uuid if isinstance(uuid, str) and uuid else None
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        while chunk := handle.read(HASH_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _move_paths(convert_set):
+    """The library files the set replaces, in the ledger's order: stems,
+    events, analysis (each if present), the original."""
+    paths = list(convert_set.stems)
+    paths += [p for p in (convert_set.events_file, convert_set.analysis_file) if os.path.lexists(p)]
+    if convert_set.original is not None:
+        paths.append(convert_set.original)
+    return paths
+
+
+def _snapshot(paths):
+    """{path: (size, mtime_ns)}; ValueError for anything not a regular file."""
+    snapshot = {}
+    for path in paths:
+        info = os.lstat(path)
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f"not a regular file: {Path(path).name}")
+        snapshot[path] = (info.st_size, info.st_mtime_ns)
+    return snapshot
+
+
+def _entries(library, paths, snapshot):
+    return [{"path": Path(p).relative_to(library).as_posix(), "size": snapshot[p][0], "sha256": sha256_file(p)}
+            for p in paths]
+
+
+def _changed(snapshot):
+    for path, before in snapshot.items():
+        try:
+            info = os.lstat(path)
+        except OSError:
+            return path
+        if (info.st_size, info.st_mtime_ns) != before:
+            return path
+    return None
+
+
+def _file_entry(path, relative):
+    return {"path": relative, "size": os.stat(path).st_size, "sha256": sha256_file(path)}
+
+
+class Ledger:
+    """`convert-ledger.jsonl`: one JSON object per line, appended with an
+    fsync per set. Read once; the last OK record per (folder, name) counts.
+    A line that is not a JSON object (a truncated last line after a crash)
+    is ignored with a note on stderr."""
+
+    def __init__(self, path):
+        self.path = Path(os.path.abspath(path))
+        self._last_ok = {}
+        self._read()
+
+    def _read(self):
+        try:
+            raw = self.path.read_bytes()
+        except FileNotFoundError:
+            return
+        for number, line in enumerate(raw.split(b"\n"), start=1):
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line.decode("utf-8"))
+            except ValueError:
+                print(f"note: ledger line {number} is not a JSON record, ignored", file=sys.stderr)
+                continue
+            if isinstance(record, dict) and record.get("status") == LEDGER_OK:
+                self._last_ok[(record.get("folder"), record.get("name"))] = record
+
+    def last_ok(self, convert_set):
+        return self._last_ok.get((convert_set.folder, convert_set.name))
+
+    def append(self, record):
+        line = json.dumps(record, ensure_ascii=True).encode("ascii") + b"\n"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(self.path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o644)
+        try:
+            size = os.fstat(descriptor).st_size
+            if size and os.pread(descriptor, 1, size - 1) != b"\n":
+                line = b"\n" + line          # never glue a record onto a torn line
+            os.write(descriptor, line)
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+        self._last_ok[(record["folder"], record["name"])] = record
+
+
+def _verified(a3t, path):
+    code, _, last_line = run_a3t([str(a3t), "verify", os.path.abspath(path)])
+    return code == 0, _a3t_failure("verify", code, last_line)
+
+
+def _skippable(convert_set, record, final, inputs, meta_sha256, a3t):
+    """The final file is the one the record describes, built from these
+    inputs and this meta, and still verifies."""
+    if record is None or not os.path.isfile(final) or os.path.islink(final):
+        return False
+    if record.get("meta_sha256") != meta_sha256 or record.get("move") != inputs:
+        return False
+    a3mkv = record.get("a3mkv") or {}
+    if a3mkv.get("size") != os.stat(final).st_size or a3mkv.get("sha256") != sha256_file(final):
+        return False
+    return _verified(a3t, final)[0]
+
+
+def _cheaply_stale(record, library, paths, snapshot):
+    """True when names or sizes already differ from the record, so no hashing
+    is needed to know the set is not skippable."""
+    if record is None:
+        return True
+    moved = record.get("move") or []
+    current = [(Path(p).relative_to(library).as_posix(), snapshot[p][0]) for p in paths]
+    return [(m.get("path"), m.get("size")) for m in moved] != current
+
+
+def _meta_bytes(convert_set):
+    return (json.dumps(meta_document(convert_set), ensure_ascii=False, indent=1) + "\n").encode("utf-8")
+
+
+def _remove_own(path):
+    """Removes one of the build's own temporary files in the output folder."""
+    if os.path.lexists(path):
+        os.unlink(path)
+
+
+def _fsync_path(path):
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, meta):
+    """meta, `a3t build` to the .partial, verify, uuid, rename, ledger.
+    Returns None on success, else the reason."""
+    out_dir = out_root / convert_set.folder
+    final = out_dir / (convert_set.name + A3MKV_SUFFIX)
+    partial = out_dir / (convert_set.name + A3MKV_SUFFIX + PARTIAL_SUFFIX)
+    meta_path = out_dir / f".{convert_set.name}.meta.json"
+    os.makedirs(out_dir, exist_ok=True)
+    _remove_own(partial)                       # a crashed run's .partial is never trusted
+    try:
+        meta_path.write_bytes(meta)
+        code, _, last_line = run_a3t(build_command(a3t, convert_set, meta_path, partial))
+        if code != 0:
+            return _a3t_failure("build", code, last_line)
+        if not os.path.isfile(partial):
+            return "a3t build wrote no file"
+        ok, why = _verified(a3t, partial)
+        if not ok:
+            return why
+        code, stdout, last_line = run_a3t([str(a3t), "info", str(partial)])
+        uuid = uuid_from_info(stdout) if code == 0 else None
+        if uuid is None:
+            return _a3t_failure("info", code, last_line) if code != 0 else "a3t info printed no uuid"
+        changed = _changed(snapshot)
+        if changed is not None:
+            return f"{Path(changed).name} changed during the build"
+        _fsync_path(partial)
+        a3mkv = _file_entry(partial, (Path(convert_set.folder) / final.name).as_posix())
+        os.replace(partial, final)
+        _fsync_path(out_dir)
+        ledger.append({"set": set_key(convert_set), "folder": convert_set.folder, "name": convert_set.name,
+                       "status": LEDGER_OK, "uuid": uuid, "a3mkv": a3mkv, "move": inputs,
+                       "meta_sha256": hashlib.sha256(meta).hexdigest()})
+        return None
+    finally:
+        _remove_own(meta_path)
+        _remove_own(partial)
+
+
+def build_set(convert_set, library, out_root, a3t, ledger, dry_run):
+    """One set to `<out_root>/<folder>/<name>.a3mkv`. Reads the library,
+    writes only under out_root and the ledger; the final file appears only by
+    renaming a verified .partial."""
+    key = set_key(convert_set)
+    if convert_set.problem is not None:
+        return Result("FAILED", key, convert_set.problem)
+    library, out_root = Path(os.path.abspath(library)), Path(os.path.abspath(out_root))
+    final = out_root / convert_set.folder / (convert_set.name + A3MKV_SUFFIX)
+    try:
+        meta = _meta_bytes(convert_set)
+    except UnicodeEncodeError:
+        return Result("FAILED", key, "the name is not valid UTF-8")
+    try:
+        paths = [Path(os.path.abspath(p)) for p in _move_paths(convert_set)]
+        snapshot = _snapshot(paths)
+        record = ledger.last_ok(convert_set)
+        inputs = None
+        if os.path.isfile(final) and not _cheaply_stale(record, library, paths, snapshot):
+            inputs = _entries(library, paths, snapshot)
+            if _skippable(convert_set, record, final, inputs, hashlib.sha256(meta).hexdigest(), a3t):
+                return Result("SKIPPED", key, "verified, inputs unchanged")
+        if dry_run:
+            return Result("WOULD-BUILD", key, _facts(convert_set))
+        if inputs is None:
+            inputs = _entries(library, paths, snapshot)
+        failure = _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, meta)
+    except (OSError, ValueError) as error:
+        return Result("FAILED", key, str(error))
+    if failure is not None:
+        return Result("FAILED", key, failure)
+    return Result("OK", key, f"{(Path(convert_set.folder) / final.name).as_posix()}, "
+                             f"{final.stat().st_size} bytes, uuid {ledger.last_ok(convert_set)['uuid']}")
+
+
+def result_line(result):
+    return f"{result.status} {shown(result.set)}: {shown(result.detail)}"
+
+
 # --- the command line -------------------------------------------------------
 
 ESCAPES = {"\n": "\\n", "\r": "\\r", "\t": "\\t", "\\": "\\\\"}
@@ -515,6 +805,61 @@ def _plan(args):
     return 0
 
 
+def _inside(path, folder):
+    path, folder = Path(os.path.realpath(path)), Path(os.path.realpath(folder))
+    return path == folder or folder in path.parents
+
+
+def _build_refusal(args):
+    """Why the build must not start, checked before anything is written."""
+    a3t = os.path.abspath(args.a3t)
+    if not os.path.isfile(a3t) or not os.access(a3t, os.X_OK):
+        return f"the a3t CLI is not an executable file: {shown(a3t)}"
+    if not args.library.is_dir():
+        return f"not a folder: {shown(args.library)}"
+    if not _readable_xml(args.analysis_xml):
+        return f"not a readable analysis.xml: {shown(args.analysis_xml)}"
+    if _inside(args.out, args.library) or _inside(args.library, args.out):
+        return f"--out and the library must not contain each other: {shown(args.out)}"
+    if _inside(args.ledger, args.library):
+        return f"the ledger must not be inside the library: {shown(args.ledger)}"
+    if args.set is not None and args.only is None:
+        return "--set needs --only FOLDER"
+    return None
+
+
+def _chosen_sets(args):
+    sets, _ = plan_library(args.library, args.analysis_xml, args.only)
+    if args.set is None:
+        return sets
+    chosen = [s for s in sets if s.name == args.set]
+    if len(chosen) != 1:
+        raise ValueError(f"--set {args.set} matches {len(chosen)} sets in {args.only}, needs exactly one")
+    return chosen
+
+
+def _build(args):
+    refusal = _build_refusal(args)
+    if refusal is not None:
+        print(refusal, file=sys.stderr)
+        return 2
+    try:
+        sets = _chosen_sets(args)
+    except ValueError as error:
+        print(shown(error), file=sys.stderr)
+        return 2
+    os.nice(19)
+    ledger = Ledger(args.ledger)
+    counts = Counter()
+    for convert_set in sets:
+        result = build_set(convert_set, args.library, args.out, os.path.abspath(args.a3t), ledger, args.dry_run)
+        counts[result.status] += 1
+        print(result_line(result), flush=True)
+    print(f"sets {len(sets)}: ok {counts['OK']}, skipped {counts['SKIPPED']}, "
+          f"would build {counts['WOULD-BUILD']}, failed {counts['FAILED']}")
+    return 2 if counts["FAILED"] else 0
+
+
 def main(argv):
     parser = argparse.ArgumentParser(prog="stemdeck-convert-library",
                                      description="Convert a loose stem library to .a3mkv files.")
@@ -525,5 +870,15 @@ def main(argv):
     plan.add_argument("--analysis-xml", type=Path, required=True, help="a copy of StemDeck's analysis.xml")
     plan.add_argument("--only", metavar="FOLDER", help="only this folder, relative to the library (not below it)")
     plan.add_argument("--probe", action="store_true", help="also name the set to convert first")
+    build = commands.add_parser("build", help="build and verify each set's .a3mkv, keep a ledger; "
+                                              "the library is only read")
+    build.add_argument("--library", type=Path, required=True, help="the stem library (a mirror); never written")
+    build.add_argument("--out", type=Path, required=True, help="where <folder>/<name>.a3mkv files go")
+    build.add_argument("--analysis-xml", type=Path, required=True, help="a copy of StemDeck's analysis.xml")
+    build.add_argument("--a3t", type=Path, required=True, help="the a3t CLI")
+    build.add_argument("--ledger", type=Path, required=True, help="convert-ledger.jsonl, appended per set")
+    build.add_argument("--only", metavar="FOLDER", help="only this folder, relative to the library (not below it)")
+    build.add_argument("--set", metavar="NAME", help="only the set of this exact name (needs --only)")
+    build.add_argument("--dry-run", action="store_true", help="say what would be built; write nothing")
     args = parser.parse_args(argv)
-    return _plan(args)
+    return _plan(args) if args.command == "plan" else _build(args)

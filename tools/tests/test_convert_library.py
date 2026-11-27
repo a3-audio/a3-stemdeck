@@ -3,14 +3,19 @@
 """stemdeck-convert-library plan: which loose stem sets become .a3mkv files,
 and why the others do not. Read-only by contract (PlanTouchesNothing)."""
 
+import builtins
 import contextlib
+import hashlib
 import io
+import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
@@ -608,6 +613,526 @@ class AmbiguousSets(LibraryCase):
         os.mkfifo(self.library / FOLDER / "Song - 1 - Drums.a3events.json")
         self.assertIn("events file", self.one().problem)
         self.assertIsNone(cl.audio_format(self.library / FOLDER / "Song - 1 - Drums.a3events.json"))
+
+
+# --- build ------------------------------------------------------------------
+
+FAKE_A3T = Path(__file__).resolve().parent / "fake_a3t.py"
+FAKE_FIXED = b"fake a3mkv\n"
+FAKE_UUID = "11111111-2222-4333-8444-555555555555"
+FAIL_VARIABLES = ("FAKE_A3T_BUILD_FAIL", "FAKE_A3T_BUILD_KILL", "FAKE_A3T_VERIFY_FAIL")
+
+
+def sha256_of(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class BuildCase(LibraryCase):
+    def setUp(self):
+        super().setUp()
+        self.out = self.root / "out dir"
+        self.ledger_path = self.root / "convert ledger.jsonl"
+        self.log = self.root / "a3t calls.jsonl"
+        environment = {"FAKE_A3T_LOG": str(self.log), "FAKE_A3T_UUID": FAKE_UUID}
+        patcher = mock.patch.dict(os.environ, environment)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for variable in FAIL_VARIABLES:
+            os.environ.pop(variable, None)
+
+    def song(self, name="Song", folder=FOLDER, original=True, events=True, slots=(1, 2, 3, 4)):
+        files = fx.make_set(self.library, folder, name, slots=slots)
+        if events:
+            self.add_grid(files)
+            fx.write_events(files[1].with_name(files[1].stem + ".a3events.json"), [fx.shot()])
+        if original:
+            self.original(name, folder=folder)
+        return files
+
+    def calls(self, command=None):
+        if not self.log.exists():
+            return []
+        entries = [json.loads(line) for line in self.log.read_text(encoding="utf-8").splitlines()]
+        return [e for e in entries if command is None or e["argv"][0] == command]
+
+    def build(self, s, dry_run=False):
+        return cl.build_set(s, self.library, self.out, str(FAKE_A3T), cl.Ledger(self.ledger_path), dry_run)
+
+    def records(self):
+        if not self.ledger_path.exists():
+            return []
+        return [json.loads(line) for line in self.ledger_path.read_text(encoding="utf-8").splitlines()]
+
+    def run_build(self, *args, a3t=None, out=None, ledger=None):
+        fx.write_analysis(self.xml, self.entries)
+        argv = ["build", "--library", str(self.library), "--out", str(out or self.out),
+                "--analysis-xml", str(self.xml), "--a3t", str(a3t or FAKE_A3T),
+                "--ledger", str(ledger or self.ledger_path), *args]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr), mock.patch.object(os, "nice"):
+            try:
+                code = cl.main(argv)
+            except SystemExit as exit_:
+                code = exit_.code
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def final(self, name="Song", folder=FOLDER):
+        return self.out / folder / f"{name}.a3mkv"
+
+    def leftovers(self):
+        return sorted(p.name for p in self.out.rglob("*") if p.name.endswith((".partial", ".meta.json")))
+
+
+class BuildCommand(BuildCase):
+    def test_BuildsWithTheOriginalWhenMatched(self):
+        files = self.song()
+        s = self.one()
+        result = self.build(s)
+        self.assertEqual(result.status, "OK", result)
+        folder = self.out / FOLDER
+        expected = ["build", "--original", str(self.library / FOLDER / "originals" / "Song.wav"),
+                    "--stem1", str(files[1]), "--stem2", str(files[2]), "--stem3", str(files[3]),
+                    "--stem4", str(files[4]), "--convert", "44100/24",
+                    "--meta", str(folder / ".Song.meta.json"), "--out", str(folder / "Song.a3mkv.partial")]
+        builds = self.calls("build")
+        self.assertEqual([b["argv"] for b in builds], [expected])
+        self.assertEqual(builds[0]["meta"], cl.meta_document(s))
+        self.assertEqual(cl.build_command("/x/a3t", s, folder / ".Song.meta.json", folder / "Song.a3mkv.partial"),
+                         ["/x/a3t", *expected])
+        self.assertEqual(self.final().read_bytes(), FAKE_FIXED)
+        self.assertEqual(self.leftovers(), [])
+
+    def test_BuildsWithNoOriginalOtherwise(self):
+        self.song(original=False)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        argv = self.calls("build")[0]["argv"]
+        self.assertEqual(argv[1], "--no-original")
+        self.assertNotIn("--original", argv)
+
+    def test_BuildsATwoStemSet(self):
+        self.song(original=False, events=False, slots=(1, 2))
+        self.assertEqual(self.build(self.one()).status, "OK")
+        argv = self.calls("build")[0]["argv"]
+        self.assertEqual([a for a in argv if a.startswith("--stem")], ["--stem1", "--stem2"])
+
+    def test_PathsAreAbsoluteEvenForDashNames(self):
+        self.song(name="--dash")
+        cwd = os.getcwd()
+        self.addCleanup(os.chdir, cwd)
+        os.chdir(self.root)
+        fx.write_analysis(self.xml, self.entries)
+        sets, _ = cl.plan_library(Path("my stems"), self.xml)
+        ledger = cl.Ledger(Path("convert ledger.jsonl"))
+        result = cl.build_set(sets[0], Path("my stems"), Path("out dir"), str(FAKE_A3T), ledger, False)
+        self.assertEqual(result.status, "OK", result)
+        argv = self.calls("build")[0]["argv"]
+        paths = [argv[i + 1] for i, a in enumerate(argv) if a in ("--original", "--stem1", "--stem2", "--stem3",
+                                                                   "--stem4", "--meta", "--out")]
+        self.assertEqual(len(paths), 7)
+        for path in paths:
+            self.assertTrue(os.path.isabs(path), path)
+        self.assertTrue(self.final("--dash").exists())
+
+    def test_OutputMirrorsTheFolder(self):
+        self.song(name="Top", folder="", events=False)
+        self.song(name="Deep", folder="a/b c/d", events=False)
+        code, out, err = self.run_build()
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(self.final("Top", "").read_bytes(), FAKE_FIXED)
+        self.assertEqual(self.final("Deep", "a/b c/d").read_bytes(), FAKE_FIXED)
+
+
+class BuildFailures(BuildCase):
+    def test_VerifyFailureIsFailedAndNoFinalFile(self):
+        self.song()
+        os.environ["FAKE_A3T_VERIFY_FAIL"] = "Song"
+        result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("10 frames short", result.detail)
+        self.assertFalse(self.final().exists())
+        self.assertEqual(self.leftovers(), [])
+        self.assertEqual(self.records(), [])
+
+    def test_BuildFailureCarriesTheReason(self):
+        self.song()
+        os.environ["FAKE_A3T_BUILD_FAIL"] = "Song"
+        result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("No space left on device", result.detail)
+        self.assertNotIn("writing the stems", result.detail)
+        self.assertFalse(self.final().exists())
+        self.assertEqual(self.leftovers(), [])
+        self.assertEqual(self.calls("verify"), [])
+        self.assertEqual(self.records(), [])
+
+    def test_KilledBuildLeavesNoFinalFile(self):
+        self.song()
+        os.environ["FAKE_A3T_BUILD_KILL"] = "Song"
+        result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("signal", result.detail)
+        self.assertFalse(self.final().exists())
+        self.assertEqual(self.leftovers(), [])
+        self.assertEqual(self.records(), [])
+
+    def test_StalePartialIsReplacedNotTrusted(self):
+        self.song()
+        partial = self.out / FOLDER / "Song.a3mkv.partial"
+        partial.parent.mkdir(parents=True)
+        partial.write_bytes(FAKE_FIXED)
+        result = self.build(self.one())
+        self.assertEqual(result.status, "OK")
+        self.assertEqual(len(self.calls("build")), 1)
+        self.assertFalse(partial.exists())
+
+    def test_StalePartialIsRemovedWhenTheRebuildFails(self):
+        self.song()
+        partial = self.out / FOLDER / "Song.a3mkv.partial"
+        partial.parent.mkdir(parents=True)
+        partial.write_bytes(FAKE_FIXED)
+        os.environ["FAKE_A3T_BUILD_FAIL"] = "Song"
+        self.assertEqual(self.build(self.one()).status, "FAILED")
+        self.assertFalse(partial.exists())
+        self.assertFalse(self.final().exists())
+
+    def test_ProblemSetIsFailedAndUntouched(self):
+        fx.make_set(self.library, FOLDER, "Gap", slots=(1, 2, 4))
+        s = self.one()
+        result = self.build(s)
+        self.assertEqual(result, cl.Result("FAILED", "Artist/Album/Gap", s.problem))
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.out.exists())
+
+    def test_InputChangedDuringTheBuildIsFailed(self):
+        files = self.song(events=False)
+        real = cl.run_a3t
+
+        def build_then_touch(argv):
+            answer = real(argv)
+            if argv[1] == "build":
+                os.utime(files[3], ns=(1, 1))
+            return answer
+
+        with mock.patch.object(cl, "run_a3t", build_then_touch):
+            result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("changed during the build", result.detail)
+        self.assertFalse(self.final().exists())
+        self.assertEqual(self.records(), [])
+
+    def test_OneFailedSetDoesNotStopTheRest(self):
+        for name in ("Alpha", "Bad", "Zulu"):
+            self.song(name=name, events=False)
+        fx.make_set(self.library, FOLDER, "Gap", slots=(1, 3))
+        os.environ["FAKE_A3T_BUILD_FAIL"] = "Bad"
+        code, out, _ = self.run_build()
+        self.assertEqual(code, 2)
+        lines = out.splitlines()
+        self.assertEqual([line.split(":")[0] for line in lines[:4]],
+                         ["OK Artist/Album/Alpha", "FAILED Artist/Album/Bad", "FAILED Artist/Album/Gap",
+                          "OK Artist/Album/Zulu"])
+        self.assertIn("No space left on device", lines[1])
+        self.assertIn("sets 4: ok 2, skipped 0, would build 0, failed 2", lines[4])
+        self.assertTrue(self.final("Alpha").exists())
+        self.assertTrue(self.final("Zulu").exists())
+        self.assertFalse(self.final("Bad").exists())
+        self.assertEqual([r["name"] for r in self.records()], ["Alpha", "Zulu"])
+
+
+class Ledger(BuildCase):
+    def test_LedgerRecordListsEveryFileToMove(self):
+        files = self.song()
+        analysis = files[1].with_name(files[1].stem + ".a3analysis.json")
+        analysis.write_text("{}", encoding="utf-8")
+        self.assertEqual(self.build(self.one()).status, "OK")
+        raw = self.ledger_path.read_bytes()
+        self.assertTrue(raw.endswith(b"\n"))
+        self.assertEqual(raw.count(b"\n"), 1)
+        record = self.records()[0]
+        library_files = [files[1], files[2], files[3], files[4],
+                         files[1].with_name(files[1].stem + ".a3events.json"), analysis,
+                         self.library / FOLDER / "originals" / "Song.wav"]
+        self.assertEqual(record["set"], "Artist/Album/Song")
+        self.assertEqual((record["folder"], record["name"], record["status"], record["uuid"]),
+                         (FOLDER, "Song", "OK", FAKE_UUID))
+        self.assertEqual(record["a3mkv"], {"path": "Artist/Album/Song.a3mkv", "size": len(FAKE_FIXED),
+                                           "sha256": hashlib.sha256(FAKE_FIXED).hexdigest()})
+        self.assertEqual(record["move"], [{"path": p.relative_to(self.library).as_posix(), "size": p.stat().st_size,
+                                           "sha256": sha256_of(p)} for p in library_files])
+
+    def test_RerunSkipsAVerifiedSet(self):
+        self.song()
+        self.assertEqual(self.build(self.one()).status, "OK")
+        result = self.build(self.one())
+        self.assertEqual(result.status, "SKIPPED", result)
+        self.assertEqual(len(self.calls("build")), 1)
+        self.assertEqual(len(self.records()), 1)
+        self.assertEqual(len(self.calls("verify")), 2)
+
+    def test_RerunRebuildsWhenAnInputChanged(self):
+        files = self.song(events=False)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        fx.write_flac(files[2], channels=1)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.assertEqual(len(self.calls("build")), 2)
+        records = self.records()
+        self.assertEqual(len(records), 2)
+        self.assertEqual(records[1]["move"][1]["sha256"], sha256_of(files[2]))
+
+    def test_RerunRebuildsWhenTheGridChanged(self):
+        files = self.song()
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.entries = []
+        self.add_grid(files, bpm=127.0)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.assertEqual(len(self.calls("build")), 2)
+
+    def test_RerunRebuildsWhenTheFinalFailsVerify(self):
+        self.song()
+        self.assertEqual(self.build(self.one()).status, "OK")
+        os.environ["FAKE_A3T_VERIFY_FAIL"] = "Song.a3mkv"
+        result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED")
+        self.assertEqual(len(self.calls("build")), 2)
+        self.assertEqual(self.final().read_bytes(), FAKE_FIXED)
+
+    def test_RerunRebuildsWhenTheFinalWasReplaced(self):
+        self.song()
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.final().write_bytes(FAKE_FIXED + b"x")
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.assertEqual(self.final().read_bytes(), FAKE_FIXED)
+
+    def test_FinalWithoutARecordIsRebuilt(self):
+        self.song()
+        self.final().parent.mkdir(parents=True)
+        self.final().write_bytes(FAKE_FIXED)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        self.assertEqual(len(self.calls("build")), 1)
+
+    def test_TruncatedLastLedgerLineIsTolerated(self):
+        self.song(events=False)
+        self.assertEqual(self.run_build()[0], 0)
+        with open(self.ledger_path, "ab") as handle:
+            handle.write(b'{"set": "Artist/Album/So')
+        self.song(name="Next", events=False)
+        code, out, err = self.run_build()
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("SKIPPED Artist/Album/Song", out)
+        self.assertIn("OK Artist/Album/Next", out)
+        self.assertIn("ignored", err)
+        lines = self.ledger_path.read_bytes().split(b"\n")
+        self.assertEqual(json.loads(lines[2])["name"], "Next")
+        self.assertEqual(lines[3], b"")
+
+    def test_LedgerIgnoresRecordsThatAreNotOk(self):
+        self.song(events=False)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        record = dict(self.records()[0], status="FAILED")
+        with open(self.ledger_path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record) + "\n[1, 2]\n\"text\"\n")
+        self.assertEqual(self.build(self.one()).status, "SKIPPED")
+
+
+class BuildCli(BuildCase):
+    def test_DryRunTouchesNothing(self):
+        self.song()
+        fx.make_set(self.library, FOLDER, "Gap", slots=(1, 3))
+        before = fx.tree_state(self.root)
+        code, out, _ = self.run_build("--dry-run")
+        self.assertEqual(code, 2)
+        self.assertIn("WOULD-BUILD Artist/Album/Song: original yes, stems 4, events 1, grid yes", out)
+        self.assertIn("FAILED Artist/Album/Gap", out)
+        self.assertFalse(self.out.exists())
+        self.assertFalse(self.ledger_path.exists())
+        self.assertEqual(self.calls("build"), [])
+        after = [entry for entry in fx.tree_state(self.root) if entry[0] != self.xml.name]
+        self.assertEqual(after, [entry for entry in before if entry[0] != self.xml.name])
+
+    def test_DryRunAfterABuildSaysSkipped(self):
+        self.song()
+        self.assertEqual(self.run_build()[0], 0)
+        before = fx.tree_state(self.out), self.ledger_path.read_bytes()
+        code, out, _ = self.run_build("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertIn("SKIPPED Artist/Album/Song", out)
+        self.assertEqual((fx.tree_state(self.out), self.ledger_path.read_bytes()), before)
+
+    def test_SetNeedsOnly(self):
+        self.song()
+        self.song(name="Other", events=False)
+        code, _, err = self.run_build("--set", "Song")
+        self.assertEqual(code, 2)
+        self.assertIn("--only", err)
+        self.assertFalse(self.out.exists())
+        code, _, err = self.run_build("--only", FOLDER, "--set", "Nope")
+        self.assertEqual(code, 2)
+        self.assertIn("Nope", err)
+        self.assertFalse(self.out.exists())
+        code, out, err = self.run_build("--only", FOLDER, "--set", "Song")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.splitlines()[0].split(":")[0], "OK Artist/Album/Song")
+        self.assertFalse(self.final("Other").exists())
+
+    def test_A3tMissingOrNotExecutableIsRefused(self):
+        self.song()
+        plain = self.root / "a3t not executable"
+        plain.write_text("#!/bin/sh\n", encoding="utf-8")
+        for a3t in (self.root / "no a3t here", plain, self.root):
+            with self.subTest(str(a3t)):
+                code, _, err = self.run_build(a3t=a3t)
+                self.assertEqual(code, 2)
+                self.assertIn("a3t", err)
+                self.assertFalse(self.out.exists())
+                self.assertFalse(self.ledger_path.exists())
+
+    def test_OutOrLedgerInsideTheLibraryIsRefused(self):
+        self.song()
+        before = fx.tree_state(self.library)
+        for out, ledger in ((self.library / "out", None), (self.library / FOLDER, None), (self.root, None),
+                            (None, self.library / "ledger.jsonl")):
+            with self.subTest(out=out, ledger=ledger):
+                code, _, err = self.run_build(out=out, ledger=ledger)
+                self.assertEqual(code, 2)
+                self.assertIn("library", err)
+                self.assertEqual(fx.tree_state(self.library), before)
+        self.assertEqual(self.calls(), [])
+
+    def test_OddNamesBuildOnOneLineEach(self):
+        names = ['a\nb "q" --x', "Ünï 'it'", "-lead", ".dot"]
+        for name in names:
+            self.song(name=name, events=False)
+        code, out, err = self.run_build()
+        self.assertEqual(code, 0, out + err)
+        lines = out.splitlines()
+        self.assertEqual(len(lines), len(names) + 1, out)
+        self.assertIn('OK Artist/Album/a\\nb "q" --x: ', out)
+        for name in names:
+            self.assertEqual(self.final(name).read_bytes(), FAKE_FIXED, name)
+        self.assertEqual(self.leftovers(), [])
+        self.assertEqual(sorted(r["name"] for r in self.records()), sorted(names))
+
+    def test_LibraryIsReadOnlyDuringBuild(self):
+        self.song(name="Good")
+        self.song(name="Bad", original=False)
+        self.song(name="Unverified", events=False)
+        fx.make_set(self.library, FOLDER, "Gap", slots=(1, 3))
+        good = self.library / FOLDER / "Good - 1 - Drums.a3analysis.json"
+        good.write_text("{}", encoding="utf-8")
+        self.original("Lone")
+        os.environ["FAKE_A3T_BUILD_FAIL"] = "Bad"
+        os.environ["FAKE_A3T_VERIFY_FAIL"] = "Unverified"
+        fx.write_analysis(self.xml, self.entries)
+        before = fx.tree_state(self.library)
+        library = str(self.library)
+        writes = []
+
+        def inside(path):
+            path = os.path.abspath(os.fsdecode(path)) if isinstance(path, (str, bytes, os.PathLike)) else ""
+            return path == library or path.startswith(library + os.sep)
+
+        def guard(real, path_args, write_check):
+            def wrapper(*args, **kwargs):
+                if write_check(args, kwargs) and any(inside(args[i]) for i in path_args if i < len(args)):
+                    writes.append((real.__name__, args[:2]))
+                return real(*args, **kwargs)
+            return wrapper
+
+        def open_writes(args, kwargs):
+            mode = args[1] if len(args) > 1 else kwargs.get("mode", "r")
+            return any(c in mode for c in "wax+")
+
+        def os_open_writes(args, kwargs):
+            flags = args[1] if len(args) > 1 else kwargs.get("flags", 0)
+            return bool(flags & (os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
+
+        always = lambda args, kwargs: True  # noqa: E731
+        patches = [mock.patch.object(builtins, "open", guard(builtins.open, [0], open_writes)),
+                   mock.patch.object(io, "open", guard(io.open, [0], open_writes)),
+                   mock.patch.object(os, "open", guard(os.open, [0], os_open_writes))]
+        for name in ("rename", "replace", "remove", "unlink", "rmdir", "mkdir", "makedirs", "utime", "chmod"):
+            patches.append(mock.patch.object(os, name, guard(getattr(os, name), [0, 1], always)))
+        with contextlib.ExitStack() as stack:
+            for patch in patches:
+                stack.enter_context(patch)
+            code, out, err = self.run_build()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("OK Artist/Album/Good", out)
+        self.assertIn("FAILED Artist/Album/Bad", out)
+        self.assertIn("FAILED Artist/Album/Unverified", out)
+        self.assertIn("FAILED Artist/Album/Gap", out)
+        self.assertEqual(writes, [])
+        self.assertEqual(fx.tree_state(self.library), before)
+
+    def test_WritesNothingIntoTheLibraryEvenWhenOutIsBesideIt(self):
+        self.song(events=False)
+        sibling = self.root / "my stems out"
+        code, out, err = self.run_build(out=sibling)
+        self.assertEqual(code, 0, out + err)
+        self.assertTrue((sibling / FOLDER / "Song.a3mkv").exists())
+
+
+# --- the real a3t -----------------------------------------------------------
+
+A3T_CLI = os.environ.get("A3T_CLI")
+
+
+def ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", *args], check=True)
+
+
+@unittest.skipUnless(A3T_CLI and shutil.which("ffmpeg"), "needs A3T_CLI and ffmpeg")
+class RealA3t(BuildCase):
+    def sine(self, path, frequency, codec):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        ffmpeg("-f", "lavfi", "-i", f"sine=frequency={frequency}:duration=1:sample_rate=44100",
+               "-ac", "2", *codec, str(path))
+        return path
+
+    def stems(self, name, slots):
+        files = {}
+        for slot in slots:
+            path = self.library / FOLDER / f"{name} - {slot} - {fx.STEM_LABELS[slot - 1]}.flac"
+            files[slot] = self.sine(path, 220 * slot, ["-c:a", "flac", "-sample_fmt", "s32",
+                                                       "-bits_per_raw_sample", "24"])
+        return files
+
+    def info(self, path):
+        done = subprocess.run([A3T_CLI, "info", str(path)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def test_BuildsRealFilesTheA3tReadsBack(self):
+        name = "-Ünï 'q' set"
+        files = self.stems(name, (1, 2, 3, 4))
+        self.add_grid(files, bpm=126.0, first_beat=0.25)
+        events = [fx.shot(1, 16.0), fx.shot(3, 32.0)]
+        fx.write_events(files[1].with_name(files[1].stem + ".a3events.json"), events)
+        self.sine(self.library / FOLDER / "originals" / f"{name}.wav", 330, ["-c:a", "pcm_s16le"])
+        self.stems("Plain", (1, 2, 3, 4))
+        self.stems("Duo", (1, 2))
+        code, out, err = self.run_build(a3t=A3T_CLI)
+        print("\n--- build ---\n" + out + err, end="")
+        self.assertEqual(code, 0, out + err)
+
+        full = self.info(self.final(name))
+        self.assertIn("tracks: 5\n", full)
+        self.assertIn("original: yes\n", full)
+        document = json.loads(full[:full.index("status: ")])
+        self.assertEqual(document["track"]["title"], name)
+        self.assertEqual([e["beat"] for e in document["events"]], [16.0, 32.0])
+        self.assertEqual(document["analysis"]["grid"]["bpm"], 126.0)
+        self.assertEqual(document["analysis"]["grid"]["firstBeat"], 0.25)
+        self.assertEqual(document["uuid"], next(r["uuid"] for r in self.records() if r["name"] == name))
+        plain = self.info(self.final("Plain"))
+        self.assertIn("tracks: 5\n", plain)
+        self.assertIn("original: none\n", plain)
+        self.assertIn("tracks: 3\n", self.info(self.final("Duo")))
+
+        code, out, err = self.run_build(a3t=A3T_CLI)
+        print("--- rerun ---\n" + out + err, end="")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(out.count("SKIPPED "), 3, out)
 
 
 if __name__ == "__main__":
