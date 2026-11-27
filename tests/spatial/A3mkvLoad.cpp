@@ -160,3 +160,60 @@ TEST_F (A3mkvLoad, MemoryCueBecomesTheCuePoint)
 	EXPECT_DOUBLE_EQ (host.player().getCuePoint(), 0.5);
 	settle();
 }
+
+// D2 also when the sidecar may not be written: the correction stays in memory,
+// never in StemDeck's analysis cache.
+TEST_F (A3mkvLoad, CorrectionOnAnUnwritableA3mkvNeverReachesTheCache)
+{
+	const auto file = makeA3mkv (temp, "Graded.a3mkv", withGrid (126.0, 0.25), 1.0);
+	a3t::Sidecar foreign;
+	foreign.basedOnUuid = a3t::newUuid();
+	foreign.trackFields.set ("rating", 2);
+	ASSERT_TRUE (a3t::saveSidecar (a3t::sidecarFileFor (file), foreign));
+	juce::MemoryBlock before;
+	a3t::sidecarFileFor (file).loadFileAsData (before);
+	const auto set = setOf (file);
+	cache.store (set, { 100.0, 0.0 });   // analysed once, before the file carried a grid
+	{
+		DeckHost host (formats, pool, cache);
+		ASSERT_EQ (host.load (set), juce::String());
+		EXPECT_DOUBLE_EQ (host.player().getBeatGrid().bpm, 126.0) << "the file's grid, not the cache's";
+		ASSERT_TRUE (host.editGrid (GridAction::doubleTempo, 0.0, std::nullopt));
+		EXPECT_DOUBLE_EQ (host.player().getBeatGrid().bpm, 252.0);
+		EXPECT_TRUE (host.eventsNote().has_value());
+		settle();
+	}
+	cache.flush();
+	ASSERT_TRUE (cache.find (set).has_value());
+	EXPECT_DOUBLE_EQ (cache.find (set)->bpm, 100.0) << "the correction never reached the cache";
+	juce::MemoryBlock after;
+	a3t::sidecarFileFor (file).loadFileAsData (after);
+	EXPECT_EQ (after, before);
+}
+
+// CONTINUE: the next .a3mkv is staged on its file grid, which comes with it at the change.
+TEST_F (A3mkvLoad, ContinueStagesTheNextA3mkvOnItsFileGrid)
+{
+	constexpr int block = 512;
+	const auto first = setOf (makeA3mkv (temp, "one/First.a3mkv", withGrid (120.0, 0.0), 0.5));
+	const auto second = setOf (makeA3mkv (temp, "two/Second.a3mkv", withGrid (126.0, 0.1), 1.0));
+
+	DeckHost host (formats, pool, cache);
+	auto& deck = host.player();
+	deck.prepareToPlay (block, 44100.0);
+	ASSERT_EQ (host.load (first), juce::String());
+	ASSERT_TRUE (dispatchUntil ([&deck] { return deck.isReady(); }));
+	deck.setContinue (true);
+	ASSERT_EQ (host.stageNext (second), juce::String());
+	ASSERT_TRUE (dispatchUntil ([&deck] { return deck.isStagedReady(); }));
+
+	deck.play();
+	juce::AudioBuffer<float> out (StemDeckPlayer::numOutputChannels, block);
+	for (int i = 0; i < (int) (0.7 * 44100.0 / block); ++i)
+		deck.getNextAudioBlock (juce::AudioSourceChannelInfo (&out, 0, block));
+	ASSERT_EQ (deck.handovers(), 1);
+	EXPECT_DOUBLE_EQ (deck.getBeatGrid().bpm, 126.0) << "the file's grid came with the set, at the change";
+	EXPECT_TRUE (host.followHandover());
+	EXPECT_DOUBLE_EQ (deck.getBeatGrid().bpm, 126.0);
+	settle();
+}

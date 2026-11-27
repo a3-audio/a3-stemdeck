@@ -5,6 +5,7 @@
 #include "A3tAdapter.h"
 #include "StemEventsFile.h"
 
+#include <a3t/Json.h>   // a3t::Status
 #include <a3t/Model.h>
 #include <juce_core/juce_core.h>
 
@@ -77,8 +78,10 @@ public:
 	std::optional<CachedGrid::Entry> grid() const;
 	// The first memory cue, in seconds (D4).
 	std::optional<double> memoryCue() const;
-	// True when a hand correction of the grid is kept in the sidecar rather
-	// than StemDeck's analysis cache: a readable .a3mkv whose sidecar may be written.
+	// True when a hand correction of the grid is the .a3mkv's, never StemDeck's
+	// analysis cache's: a readable .a3mkv whose sidecar may be written, or one
+	// that brought its own grid (then, with an unwritable sidecar, the
+	// correction holds in memory for this load and the note says it is not saved).
 	bool keepsGrid() const;
 	// A hand correction, saved with the events' delay; false (nothing kept) unless keepsGrid.
 	bool correctGrid (const CachedGrid::Entry&, double nowSeconds);
@@ -95,11 +98,15 @@ private:
 	// What an .a3mkv was loaded as, and what of it the rig changed.
 	struct A3mkv
 	{
+		juce::File file;                       // the .a3mkv
 		a3t::A3tData data;                     // the file with its sidecar, as loaded
 		std::vector<a3t::Event> fileEvents;    // the file's own, sorted: a list equal to them needs no section
 		a3t::Analysis fileAnalysis;            // the file's own: RESET goes back to its grid
 		bool writable = false;                 // file ok, sidecar ours (or none), neither damaged nor newer
 		bool foreign = false;                  // the sidecar beside it belongs to another track
+		juce::File sibling;                    // a set in the folder whose v1 events file has the sidecar's name
+		a3t::Status sidecarStatus = a3t::Status::none;
+		bool ownGrid = false;                  // a usable grid came with the file (or its sidecar)
 		bool eventsChanged = false;
 		bool gridChanged = false;
 		std::optional<CachedGrid::Entry> correction;   // the hand grid; none after RESET
@@ -111,6 +118,7 @@ private:
 	void save();
 	void loadA3mkv (const juce::File& track);
 	bool saveSidecar();
+	std::optional<juce::String> a3mkvNote() const;
 
 	Motion motion;
 	juce::File eventsFile;

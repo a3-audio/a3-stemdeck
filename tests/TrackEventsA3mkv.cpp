@@ -8,6 +8,7 @@
 #include <a3t/Reader.h>
 #include <a3t/Sidecar.h>
 
+#include <algorithm>
 #include <vector>
 
 // The events, grid and memory cue of an .a3mkv come from the file and its
@@ -453,4 +454,206 @@ TEST_F (TrackEventsA3mkv, MemoryCueBecomesTheCuePoint)
 	events.load (withData (data));
 	ASSERT_TRUE (events.memoryCue().has_value());
 	EXPECT_DOUBLE_EQ (*events.memoryCue(), 0.125);
+}
+
+//==============================================================================
+// A v1 events file (no uuid) under the sidecar's name: the old StemDeck events
+// of the same stems, adopted by the .a3mkv built from them -- unless another
+// set in the folder (an NI Stems file, a loose stem) maps to the same name.
+
+namespace
+{
+stemevents::EventList v1List (std::initializer_list<stemevents::Event> list)
+{
+	stemevents::EventList out;
+	for (const auto& e : list)
+		out.add (e);
+	return out;
+}
+
+int countOf (const std::vector<a3t::Event>& list, a3t::EventType type)
+{
+	return (int) std::count_if (list.begin(), list.end(), [type] (const a3t::Event& e) { return e.type == type; });
+}
+}
+
+TEST_F (TrackEventsA3mkv, V1SidecarIsAdoptedAndKeepsTheFilePositions)
+{
+	const auto file = track ({ shot (0, 8.0), setpos (1, 16.0, -45.0, 20.0) });
+	const auto before = bytesOf (file);
+	ASSERT_TRUE (stemevents::save (a3t::sidecarFileFor (file), v1List ({ press (2, 32.0) })));
+
+	events.load (file);
+	ASSERT_EQ (events.list().events().size(), 1u) << "the old events of these stems are adopted";
+	EXPECT_EQ (events.list().events()[0].stem, 2);
+	ASSERT_EQ (events.positions().size(), 1u) << "a v1 file knows no positions: the file's stay";
+	EXPECT_FLOAT_EQ (events.positions()[0].azimuth, -45.0f);
+	EXPECT_FALSE (events.note (true).has_value());
+
+	recordAndFlush (press (3, 40.0));
+	EXPECT_EQ (bytesOf (file), before);
+	const auto after = sidecarOf (file);
+	EXPECT_EQ (after.version, a3t::sidecarVersion);
+	EXPECT_EQ (after.basedOnUuid, written.uuid);
+	ASSERT_TRUE (after.events.has_value());
+	EXPECT_EQ (countOf (*after.events, a3t::EventType::setpos), 1) << "the written v2 keeps the file's positions";
+	EXPECT_EQ (countOf (*after.events, a3t::EventType::shot), 2);
+}
+
+// Order A: the NI set's events file was there first.
+TEST_F (TrackEventsA3mkv, V1FileOfANiSiblingIsNeitherAppliedNorWritten)
+{
+	const auto file = track ({ shot (0, 8.0), setpos (1, 16.0, -45.0, 20.0) });
+	const auto ni = temp.dir.getChildFile ("Song.stem.mp4");
+	ni.replaceWithText ("audio");
+	ASSERT_EQ (stemevents::fileFor (ni), a3t::sidecarFileFor (file)) << "the collision this guards against";
+	ASSERT_TRUE (stemevents::save (stemevents::fileFor (ni), v1List ({ press (2, 32.0) })));
+	const auto niBefore = bytesOf (stemevents::fileFor (ni));
+
+	events.load (file);
+	ASSERT_EQ (events.list().events().size(), 1u);
+	EXPECT_EQ (events.list().events()[0].stem, 0) << "the NI set's events are not this track's";
+	EXPECT_EQ (events.positions().size(), 1u);
+	ASSERT_TRUE (events.note (true).has_value());
+	EXPECT_TRUE (events.note (true)->contains ("Song.stem.mp4")) << *events.note (true);
+
+	recordAndFlush (press (3, 40.0));
+	EXPECT_EQ (bytesOf (stemevents::fileFor (ni)), niBefore);
+
+	NoMotion niMotion;
+	TrackEvents niEvents { niMotion.sink() };
+	niEvents.load (ni);
+	EXPECT_EQ (niEvents.status(), stemevents::Status::ok) << "the NI set still owns and edits its file";
+	niEvents.setRecording (true);
+	ASSERT_EQ (niEvents.record (press (1, 4.0), 0.0), TrackEvents::Record::added);
+	niEvents.flush();
+	EXPECT_EQ (stemevents::load (stemevents::fileFor (ni)).list.events().size(), 2u);
+}
+
+// Order B: the .a3mkv wrote its sidecar before the NI set came into the folder.
+TEST_F (TrackEventsA3mkv, AnA3mkvSidecarIsNeverOverwrittenByANiSibling)
+{
+	const auto file = track ({ shot (0, 8.0) });
+	events.load (file);
+	recordAndFlush (press (1, 16.0));
+	const auto sidecarBefore = bytesOf (a3t::sidecarFileFor (file));
+
+	const auto ni = temp.dir.getChildFile ("Song.stem.mp4");
+	ni.replaceWithText ("audio");
+	NoMotion niMotion;
+	TrackEvents niEvents { niMotion.sink() };
+	niEvents.load (ni);
+	EXPECT_EQ (niEvents.status(), stemevents::Status::newer) << "the NI set plays plain";
+	niEvents.setRecording (true);
+	niEvents.record (press (2, 4.0), 0.0);
+	niEvents.flush();
+	EXPECT_EQ (bytesOf (a3t::sidecarFileFor (file)), sidecarBefore);
+
+	events.load (file);
+	EXPECT_EQ (events.status(), stemevents::Status::ok) << "the sidecar names this track's uuid: still its own";
+	EXPECT_EQ (events.list().events().size(), 2u);
+	EXPECT_FALSE (events.note (true).has_value());
+}
+
+// With a sibling already there, the .a3mkv does not start a sidecar the sibling would then read as newer.
+TEST_F (TrackEventsA3mkv, ASiblingKeepsTheA3mkvFromStartingASidecar)
+{
+	for (const auto* siblingName : { "Song.stem.mp4", "Song.flac" })
+	{
+		TempDir dir;
+		const auto file = makeA3mkv (dir, "Song.a3mkv", {}, 0.2);
+		const auto sibling = dir.dir.getChildFile (siblingName);
+		sibling.replaceWithText ("audio");
+
+		events.load (file);
+		recordAndFlush (press (1, 16.0));
+		EXPECT_FALSE (a3t::sidecarFileFor (file).existsAsFile()) << siblingName;
+		ASSERT_TRUE (events.note (true).has_value()) << siblingName;
+		EXPECT_TRUE (events.note (true)->contains (siblingName)) << *events.note (true);
+		events.unload();
+	}
+}
+
+TEST_F (TrackEventsA3mkv, CorrectionWithoutAWritableSidecarStaysInMemory)
+{
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = 126.0;
+	const auto file = withData (data);
+	a3t::Sidecar foreign;
+	foreign.basedOnUuid = a3t::newUuid();
+	foreign.trackFields.set ("rating", 1);
+	sidecarFor (file, foreign);
+	const auto before = bytesOf (a3t::sidecarFileFor (file));
+
+	events.load (file);
+	EXPECT_TRUE (events.keepsGrid()) << "the file's grid: never the analysis cache's business";
+	ASSERT_TRUE (events.correctGrid ({ 130.0, 0.0, 2, true }, 0.0));
+	EXPECT_DOUBLE_EQ (events.grid()->bpm, 130.0) << "the correction holds for this load";
+	events.flush();
+	EXPECT_EQ (bytesOf (a3t::sidecarFileFor (file)), before);
+	EXPECT_TRUE (events.note (true).has_value());
+
+	ASSERT_TRUE (events.resetGrid (1.0));
+	EXPECT_DOUBLE_EQ (events.grid()->bpm, 126.0);
+}
+
+TEST_F (TrackEventsA3mkv, ImplausibleSidecarGridFallsBackToTheFileGrid)
+{
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = 126.0;
+	const auto file = withData (data);
+	a3t::Sidecar sidecar;
+	sidecar.basedOnUuid = written.uuid;
+	a3t::Analysis analysis;
+	analysis.grid = a3t::Grid {};
+	analysis.grid->bpm = 1000.0;
+	analysis.grid->corrected = true;
+	sidecar.analysis = analysis;
+	sidecarFor (file, sidecar);
+
+	events.load (file);
+	ASSERT_TRUE (events.grid().has_value()) << "no grid would start an analysis";
+	EXPECT_DOUBLE_EQ (events.grid()->bpm, 126.0);
+}
+
+TEST_F (TrackEventsA3mkv, ADamagedSidecarSaysTheFileEventsPlay)
+{
+	const auto file = track ({ shot (0, 8.0) });
+	a3t::sidecarFileFor (file).replaceWithText ("{ not json");
+	events.load (file);
+	ASSERT_TRUE (events.note (true).has_value());
+	EXPECT_TRUE (events.note (true)->contains ("sidecar damaged")) << *events.note (true);
+	EXPECT_TRUE (events.note (true)->contains ("file's own events play")) << *events.note (true);
+	EXPECT_FALSE (events.note (true)->contains ("not loaded")) << *events.note (true);
+
+	a3t::sidecarFileFor (file).replaceWithText ("{\"version\": 99, \"events\": []}");
+	events.load (file);
+	ASSERT_TRUE (events.note (true).has_value());
+	EXPECT_TRUE (events.note (true)->contains ("sidecar from a newer")) << *events.note (true);
+	EXPECT_TRUE (events.note (true)->contains ("file's own events play")) << *events.note (true);
+}
+
+TEST_F (TrackEventsA3mkv, ASaveInAReadOnlyFolderFailsOnceWithANote)
+{
+	const auto file = makeA3mkv (temp, "locked/Song.a3mkv", {}, 0.2);
+	const auto folder = file.getParentDirectory();
+	ASSERT_TRUE (folder.setReadOnly (true, false));
+	const auto probe = folder.getChildFile ("probe");
+	if (probe.create().wasOk())
+	{
+		probe.deleteFile();
+		folder.setReadOnly (false, false);
+		GTEST_SKIP() << "a read-only folder is still writable here (running as root?)";
+	}
+
+	events.load (file);
+	recordAndFlush (press (1, 16.0));
+	EXPECT_FALSE (events.hasUnsaved()) << "no retry loop";
+	EXPECT_FALSE (events.saveIfDue (1.0e9));
+	ASSERT_TRUE (events.note (true).has_value());
+	EXPECT_TRUE (events.note (true)->contains ("not saved"));
+	EXPECT_FALSE (a3t::sidecarFileFor (file).existsAsFile());
+	folder.setReadOnly (false, false);
 }

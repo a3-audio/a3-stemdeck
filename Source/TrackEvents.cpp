@@ -24,6 +24,42 @@ stemevents::Status statusOf (a3t::Status status)
 	return stemevents::Status::none;
 }
 
+// A v1 events file has no uuid, so only its name ties it to a set. An NI Stems
+// file "<base>.stem.mp4" or a loose stem "<base>.flac" beside "<base>.a3mkv"
+// maps to the same "<base>.a3events.json" (stemevents::fileFor): then the file
+// is that set's, and the .a3mkv neither applies nor writes it. Only the
+// extensions StemDeck plays count, so a cover "<base>.jpg" claims nothing.
+juce::File siblingOwning (const juce::File& track, const juce::File& sidecarFile)
+{
+	const auto base = sidecarFile.getFileName().dropLastCharacters (juce::String (".a3events.json").length());
+	for (const auto& candidate : track.getParentDirectory().findChildFiles (juce::File::findFiles, false, base + ".*"))
+		if (candidate != track && candidate.hasFileExtension ("wav;flac;aif;aiff;mp3;ogg;m4a;mp4")
+			&& stemevents::fileFor (candidate) == sidecarFile)
+			return candidate;
+	return {};
+}
+
+// Nothing in the sidecar names this track: absent, or a v1 file.
+bool unclaimed (const a3t::LoadedSidecar& sidecar)
+{
+	return sidecar.status == a3t::Status::none
+		|| (sidecar.status == a3t::Status::ok && sidecar.sidecar.basedOnUuid.isEmpty());
+}
+
+// A v1 file knows only shots: its shots, and every other event from the file itself.
+std::vector<a3t::Event> v1ShotsOverFile (const std::vector<a3t::Event>& overlaid, const std::vector<a3t::Event>& own)
+{
+	std::vector<a3t::Event> merged;
+	for (const auto& e : overlaid)
+		if (e.type == a3t::EventType::shot)
+			merged.push_back (e);
+	for (const auto& e : own)
+		if (e.type != a3t::EventType::shot)
+			merged.push_back (e);
+	a3t::sortEvents (merged);
+	return merged;
+}
+
 bool emptyAnalysis (const a3t::Analysis& analysis)
 {
 	return ! analysis.bpm && ! analysis.key && ! analysis.grid && ! analysis.loudness
@@ -114,12 +150,14 @@ void TrackEvents::flush()
 std::optional<juce::String> TrackEvents::note (bool hasGrid) const
 {
 	// The file's state first: a set without a grid must not hide a file it cannot read.
+	if (a3mkv)
+		if (auto said = a3mkvNote())
+			return said;
 	if (loadedStatus == stemevents::Status::newer)
 		return juce::String ("events file from a newer StemDeck: not loaded, not saved");
 	if (loadedStatus == stemevents::Status::damaged)
 		return juce::String ("events file damaged: not loaded, not saved");
-	if (a3mkv && a3mkv->foreign)
-		return juce::String ("sidecar of another track: not loaded, not saved");
+
 	if (! hasGrid)
 		return juce::String ("no grid");
 	if (saveFailed)
@@ -173,25 +211,37 @@ void TrackEvents::save()
 void TrackEvents::loadA3mkv (const juce::File& track)
 {
 	const auto opened = a3t::openTrackWithSidecar (track);
+	const bool applied = opened.appliedSidecar != juce::File();
 	A3mkv loaded;
+	loaded.file = track;
 	loadedStatus = statusOf (opened.status);
-	eventsFile = opened.appliedSidecar != juce::File() ? opened.appliedSidecar : a3t::sidecarFileFor (track);
+	eventsFile = applied ? opened.appliedSidecar : a3t::sidecarFileFor (track);
 
 	// D1: a damaged or newer file plays plain: no events, grid or cue from it.
 	if (opened.status == a3t::Status::ok)
 	{
-		loaded.data = opened.data;
 		// The file's own, apart from the sidecar: what a list equal to them, or RESET, goes back to.
-		const auto own = opened.appliedSidecar != juce::File() ? a3t::openTrack (track).data : opened.data;
+		const auto own = applied ? a3t::openTrack (track).data : opened.data;
 		loaded.fileEvents = own.events;
 		a3t::sortEvents (loaded.fileEvents);
 		loaded.fileAnalysis = own.analysis;
 
 		const auto sidecar = a3t::loadSidecar (eventsFile);
+		loaded.sidecarStatus = sidecar.status;
+		if (unclaimed (sidecar))
+			loaded.sibling = siblingOwning (track, eventsFile);
+
+		loaded.data = loaded.sibling != juce::File() ? own : opened.data;
+		if (applied && loaded.sibling == juce::File() && sidecar.sidecar.basedOnUuid.isEmpty())
+			loaded.data.events = v1ShotsOverFile (opened.data.events, own.events);
+
 		if (sidecar.status == a3t::Status::damaged || sidecar.status == a3t::Status::newer)
 			loadedStatus = statusOf (sidecar.status);
 		loaded.foreign = sidecar.status == a3t::Status::ok && ! a3t::belongsTo (sidecar.sidecar, opened.data);
-		loaded.writable = sidecar.status != a3t::Status::damaged && sidecar.status != a3t::Status::newer && ! loaded.foreign;
+		loaded.writable = sidecar.status != a3t::Status::damaged && sidecar.status != a3t::Status::newer
+			&& ! loaded.foreign && loaded.sibling == juce::File();
+		loaded.ownGrid = a3tadapter::gridFrom (loaded.data.analysis).has_value()
+			|| a3tadapter::gridFrom (loaded.fileAnalysis).has_value();
 	}
 
 	for (const auto& shot : a3tadapter::shotsFrom (loaded.data.events))
@@ -200,14 +250,17 @@ void TrackEvents::loadA3mkv (const juce::File& track)
 	a3mkv = std::move (loaded);
 }
 
+// A correction (here or in the sidecar) that fails the plausible-range guard
+// is no grid: the file's own then, never a re-analysis.
 std::optional<CachedGrid::Entry> TrackEvents::grid() const
 {
 	if (! a3mkv)
 		return std::nullopt;
-	if (! a3mkv->gridChanged)
-		return a3tadapter::gridFrom (a3mkv->data.analysis);
-	if (a3mkv->correction)
+	if (a3mkv->gridChanged && a3mkv->correction)
 		return a3mkv->correction;
+	if (! a3mkv->gridChanged)
+		if (auto loaded = a3tadapter::gridFrom (a3mkv->data.analysis))
+			return loaded;
 	return a3tadapter::gridFrom (a3mkv->fileAnalysis);
 }
 
@@ -220,7 +273,7 @@ std::optional<double> TrackEvents::memoryCue() const
 
 bool TrackEvents::keepsGrid() const
 {
-	return a3mkv && a3mkv->writable;
+	return a3mkv && (a3mkv->writable || a3mkv->ownGrid);
 }
 
 bool TrackEvents::correctGrid (const CachedGrid::Entry& entry, double nowSeconds)
@@ -265,6 +318,9 @@ bool TrackEvents::saveSidecar()
 		return false;
 	if (existing.status == a3t::Status::ok && ! a3t::belongsTo (existing.sidecar, track.data))
 		return false;
+	// A sibling set may have come into the folder since the load.
+	if (unclaimed (existing) && siblingOwning (track.file, eventsFile) != juce::File())
+		return false;
 
 	auto sidecar = existing.status == a3t::Status::ok ? existing.sidecar : a3t::Sidecar {};
 	sidecar.version = a3t::sidecarVersion;
@@ -298,4 +354,20 @@ bool TrackEvents::saveSidecar()
 	}
 
 	return a3t::saveSidecar (eventsFile, sidecar);
+}
+
+// An .a3mkv's sidecar that is not this track's to write. The file's own events
+// play in every one of these cases (a damaged or newer file says so through the
+// status, as for any set).
+std::optional<juce::String> TrackEvents::a3mkvNote() const
+{
+	if (a3mkv->sibling != juce::File())
+		return "events file belongs to " + a3mkv->sibling.getFileName() + ": not loaded, not saved";
+	if (a3mkv->sidecarStatus == a3t::Status::newer)
+		return juce::String ("sidecar from a newer version: the file's own events play, changes not saved");
+	if (a3mkv->sidecarStatus == a3t::Status::damaged)
+		return juce::String ("sidecar damaged: the file's own events play, changes not saved");
+	if (a3mkv->foreign)
+		return juce::String ("sidecar of another track: not loaded, not saved");
+	return std::nullopt;
 }
