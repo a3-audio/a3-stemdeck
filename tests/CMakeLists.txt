@@ -39,6 +39,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
     TrackEvents.cpp
     TrackEventsA3mkv.cpp
+    LibraryGrids.cpp
+    ${CMAKE_SOURCE_DIR}/Source/LibraryGrids.cpp
     ${CMAKE_SOURCE_DIR}/Source/TrackEvents.cpp
     EventScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventScheduler.cpp

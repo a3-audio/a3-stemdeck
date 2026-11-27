@@ -85,7 +85,7 @@ MainComponent::MainComponent()
 	addAndMakeVisible (library);
 
 	library.onLoadSet = [this] (const StemSet& set, int deckIndex) { loadSet (set, deckIndex); };
-	library.lookUpBeatGrid = [this] (const StemSet& set) { return analysisCache.find (set); };
+	library.lookUpBeatGrid = [this] (const StemSet& set) { return libraryGrids.find (set.firstFile(), analysisCache.find (set)); };
 	library.onOrderChanged = [this] { findSteps(); };
 	creatorLink = std::make_unique<StemCreatorLink> (library, stemCreator, settings(), *this);
 
