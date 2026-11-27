@@ -242,10 +242,11 @@ juce::String EventStrip::note() const
 	if (secondsNow() < listFullUntil)
 		return "LIST FULL";
 	const auto status = host.trackEvents().status();
+	const auto sidecar = host.trackEvents().sidecarAtFault();   // an .a3mkv's own events still play
 	if (status == stemevents::Status::newer)
-		return "NEWER FILE";
+		return sidecar ? "NEWER SIDECAR" : "NEWER FILE";
 	if (status == stemevents::Status::damaged)
-		return "FILE DAMAGED";
+		return sidecar ? "SIDECAR DAMAGED" : "FILE DAMAGED";
 	if (! host.hasGrid())
 		return "NO GRID";
 	if (host.eventsNote())

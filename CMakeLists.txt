@@ -48,6 +48,16 @@ if(NOT EXISTS ${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/MultiEncoder/So
         "then in it (not --recursive): git submodule update --init third_party/IEMPluginSuite")
 endif()
 
+# The a3t library (a3-library submodule): the app links only the reader, the
+# tests also the writer for their fixtures. It builds on StemDeck's own JUCE.
+set(STEMDECK_A3_LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library
+    CACHE PATH "a3-library checkout (submodule) that reads and writes a3t files")
+if(NOT EXISTS ${STEMDECK_A3_LIBRARY_DIR}/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-library is not initialised: git submodule update --init third_party/a3-library")
+endif()
+set(A3T_LIBRARY_ONLY ON)
+set(A3T_JUCE_TARGET stemdeck-juce)
+
 # JUCE's way for module code outside an app: a library of its own that carries
 # the modules and their definitions -- the one JUCE of the app, the IEM nodes
 # and the spatial tests. The modules are PRIVATE: a juce:: target hands its
@@ -75,6 +85,10 @@ target_compile_definitions(stemdeck-juce PUBLIC
     JUCE_MODAL_LOOPS_PERMITTED=1)
 target_compile_definitions(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,COMPILE_DEFINITIONS>)
 target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,INCLUDE_DIRECTORIES>)
+
+# EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
+# never the library's own CLI or tools; it has no install() rules.
+add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
 
 include(${STEMDECK_A3_CORE_DIR}/cmake/A3IemNodes.cmake)
 include(${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/Versions.cmake)   # only set()s the plug-in versions
@@ -117,7 +131,9 @@ target_sources(StemDeck PRIVATE
     Source/StemSet.cpp
     Source/NiStems.cpp
     Source/NiStemInfo.cpp
+    Source/A3mkvInfo.cpp
     Source/NiStemReader.cpp
+    Source/A3mkvStemReader.cpp
     Source/StemReader.cpp
     Source/StemDeckPlayer.cpp
     Source/KeyLock.cpp
@@ -181,6 +197,8 @@ target_sources(StemDeck PRIVATE
     Source/StemEventsFile.cpp
     Source/EventRecorder.cpp
     Source/TrackEvents.cpp
+    Source/A3tAdapter.cpp
+    Source/LibraryGrids.cpp
     Source/EventScheduler.cpp
     Source/EventBank.cpp
     Source/StemHandover.cpp
@@ -243,6 +261,7 @@ target_link_libraries(StemDeck
         PkgConfig::JACK
         PkgConfig::RUBBERBAND
         PkgConfig::LIBAV
+        a3t-read
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

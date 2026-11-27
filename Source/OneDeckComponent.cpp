@@ -107,7 +107,7 @@ OneDeckComponent::OneDeckComponent (DeckInstance deck, double pathLatencySeconds
 	library.setOneDeck (deckColour);
 	library.onLoadSet = [this] (const StemSet& set, int) { loadSet (set); };
 	library.onOrderChanged = [this] { findSteps(); };
-	library.lookUpBeatGrid = [this] (const StemSet& set) { return analysisCache.find (set); };
+	library.lookUpBeatGrid = [this] (const StemSet& set) { return libraryGrids.find (set.firstFile(), analysisCache.find (set)); };
 	creatorLink = std::make_unique<StemCreatorLink> (library, stemCreator, settings(), *this);
 
 	juce::StringArray portNames;

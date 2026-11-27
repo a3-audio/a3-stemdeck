@@ -8,6 +8,7 @@
 #include "CoreTruth.h"
 #include "DeckInstance.h"
 #include "DeckLink.h"
+#include "LibraryGrids.h"
 #include "OneDeckAudio.h"
 #include "OneDeckSync.h"
 #include "OneDeckView.h"
@@ -104,6 +105,7 @@ private:
 	juce::AudioFormatManager formatManager;
 	juce::ThreadPool analysisPool { juce::ThreadPoolOptions{}.withThreadName ("Tempo analysis").withNumberOfThreads (2) };
 	AnalysisCache analysisCache { appsettings::analysisCacheFile() };
+	LibraryGrids libraryGrids;   // the library's BPM column: an .a3mkv's own grid, else the cache's
 	const outputs::OutputMode outputMode;   // read at start: a change restarts the instance
 	OneDeckAudio deckAudio { formatManager, analysisPool, analysisCache, outputMode };
 	juce::String spatialError;

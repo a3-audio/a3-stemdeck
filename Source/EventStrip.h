@@ -64,7 +64,8 @@ public:
 
 	// Empty when all is well; short and in capitals, to be seen, not read. One
 	// at a time, the most pressing first: SLOT TAKEN, LIST FULL, NEWER FILE,
-	// FILE DAMAGED, NO GRID, NOT SAVED.
+	// FILE DAMAGED (an .a3mkv's sidecar: NEWER SIDECAR, SIDECAR DAMAGED), NO GRID,
+	// NOT SAVED.
 	juce::String note() const;
 
 	juce::TextButton& recKey() { return rec; }

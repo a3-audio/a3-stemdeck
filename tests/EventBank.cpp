@@ -186,3 +186,27 @@ TEST (EventBank, ReaderNeverSeesATornListUnderAWriter)
 	EXPECT_EQ (lastGeneration, listCount);
 	EXPECT_GT (viewsChecked, 0);
 }
+
+// An .a3mkv's setpos / resetpos travel the way the shots do, with the same cap.
+TEST (EventBank, PositionsTravelLikeTheShots)
+{
+	auto bank = std::make_unique<PositionBank>();
+	std::vector<a3tadapter::PositionEvent> positions ((size_t) maxEvents + 5);
+	for (int i = 0; i < (int) positions.size(); ++i)
+	{
+		positions[(size_t) i].stem = i % 4;
+		positions[(size_t) i].beat = (double) i;
+		positions[(size_t) i].azimuth = (float) (i % 180);
+	}
+	positions[1].reset = true;
+	bank->publish (positions);
+	const auto view = bank->acquire();
+	ASSERT_EQ (view.count, maxEvents);
+	EXPECT_EQ (view.events[1].stem, 1);
+	EXPECT_TRUE (view.events[1].reset);
+	EXPECT_FLOAT_EQ (view.events[100].azimuth, 100.0f);
+	EXPECT_EQ (view.events[maxEvents - 1].beat, (double) (maxEvents - 1));
+
+	bank->publish ({});
+	EXPECT_EQ (bank->acquire().count, 0) << "a new track empties it";
+}

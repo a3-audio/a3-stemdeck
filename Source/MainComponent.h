@@ -26,6 +26,7 @@
 #include "DeckHost.h"
 #include "EventStrip.h"
 #include "Theme.h"
+#include "LibraryGrids.h"
 #include "TempoAnalysis.h"
 #include "AppSettings.h"
 #include "Preview.h"
@@ -123,6 +124,7 @@ private:
 	juce::ThreadPool analysisPool { juce::ThreadPoolOptions{}.withThreadName ("Tempo analysis").withNumberOfThreads (2) };
 	// Beside the settings (AppSettings.h); declared before the decks that use it.
 	AnalysisCache analysisCache { appsettings::analysisCacheFile() };
+	LibraryGrids libraryGrids;   // the library's BPM column: an .a3mkv's own grid, else the cache's
 
 	// Each deck (DeckHost.h): its player, its spatial ports (built at start;
 	// if IEM refuses, the decks play on without them and the device status

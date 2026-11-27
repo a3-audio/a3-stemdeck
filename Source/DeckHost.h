@@ -55,7 +55,8 @@ public:
 	void releaseResources() { deckPlayer.releaseResources(); }
 
 	//==============================================================================
-	// Loads the set and starts on its grid: from the cache, else analysed.
+	// Loads the set and starts on its grid: an .a3mkv's own (with its memory
+	// cue), else from the cache, else analysed.
 	// An error, and nothing changed, if the player refuses it.
 	juce::String load (const StemSet& set);
 	const std::optional<StemSet>& loadedSet() const { return set; }
@@ -72,7 +73,8 @@ public:
 	bool followHandover();
 
 	// Grid Adjust (GridAction): the edit kept in the cache as a
-	// correction, RESET back to the analysed grid. SHIFT GRID needs the
+	// correction (an .a3mkv's in its sidecar), RESET back to the analysed
+	// grid (an .a3mkv's own). SHIFT GRID needs the
 	// leader's beat phase now (the other deck, or the Pioneer master);
 	// without it nothing happens. True if the grid was changed.
 	bool editGrid (GridAction action, double seconds, std::optional<double> leaderBeatPhase);
@@ -116,6 +118,7 @@ private:
 	};
 
 	void takeOn (const StemSet& newSet);
+	std::optional<BeatGrid> gridFor (const StemSet& next) const;
 	double playheadNow() const;
 	void startAnalysis();
 	void startDownbeatAnalysis();

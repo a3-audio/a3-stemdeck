@@ -4,12 +4,14 @@
 
 #include <algorithm>
 
-EventBank::EventBank() = default;
+template <typename Item, int capacity>
+TripleBank<Item, capacity>::TripleBank() = default;
 
-void EventBank::publish (const std::vector<stemevents::Event>& events)
+template <typename Item, int capacity>
+void TripleBank<Item, capacity>::publish (const std::vector<Item>& events)
 {
 	Slot& slot = slots[(size_t) producerSlot];
-	const int count = std::min ((int) events.size(), stemevents::maxEvents);
+	const int count = std::min ((int) events.size(), capacity);
 	std::copy_n (events.begin(), count, slot.events.begin());
 	slot.count = count;
 	slot.generation = ++nextGeneration;
@@ -21,7 +23,8 @@ void EventBank::publish (const std::vector<stemevents::Event>& events)
 	producerSlot = previous & indexMask;
 }
 
-EventBank::View EventBank::acquire()
+template <typename Item, int capacity>
+typename TripleBank<Item, capacity>::View TripleBank<Item, capacity>::acquire()
 {
 	// relaxed is enough here: it only decides whether to swap, and the swap itself acquires.
 	if ((middle.load (std::memory_order_relaxed) & freshFlag) == 0)
@@ -34,8 +37,12 @@ EventBank::View EventBank::acquire()
 	return viewOf (consumerSlot);
 }
 
-EventBank::View EventBank::viewOf (int slotIndex) const
+template <typename Item, int capacity>
+typename TripleBank<Item, capacity>::View TripleBank<Item, capacity>::viewOf (int slotIndex) const
 {
 	const Slot& slot = slots[(size_t) slotIndex];
 	return { slot.events.data(), slot.count, slot.generation };
 }
+
+template class TripleBank<stemevents::Event, stemevents::maxEvents>;
+template class TripleBank<a3tadapter::PositionEvent, stemevents::maxEvents>;
