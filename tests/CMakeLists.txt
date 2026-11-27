@@ -38,6 +38,7 @@ add_executable(stemdeck-tests
     EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
     TrackEvents.cpp
+    TrackEventsA3mkv.cpp
     ${CMAKE_SOURCE_DIR}/Source/TrackEvents.cpp
     EventScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventScheduler.cpp
@@ -278,6 +279,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckSpatialPorts.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckHost.cpp
     ${CMAKE_SOURCE_DIR}/Source/TrackEvents.cpp
+    ${CMAKE_SOURCE_DIR}/Source/A3tAdapter.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemEvents.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemEventsFile.cpp

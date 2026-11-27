@@ -195,6 +195,7 @@ target_sources(StemDeck PRIVATE
     Source/StemEventsFile.cpp
     Source/EventRecorder.cpp
     Source/TrackEvents.cpp
+    Source/A3tAdapter.cpp
     Source/EventScheduler.cpp
     Source/EventBank.cpp
     Source/StemHandover.cpp

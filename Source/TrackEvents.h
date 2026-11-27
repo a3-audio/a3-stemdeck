@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include "A3tAdapter.h"
 #include "StemEventsFile.h"
 
+#include <a3t/Model.h>
 #include <juce_core/juce_core.h>
 
 #include <functional>
@@ -20,6 +22,12 @@
 // kept. The DJ (or the preparation tool) mends the file and reloads. Saving waits a
 // second after the last change and is forced on a track change and on quit
 // (the destructor), so a burst of presses writes once.
+//
+// An .a3mkv (spec 4, 7) carries its events, grid and cues in the file; the
+// rig's changes go to the sidecar beside it (a3t::sidecarFileFor), never into
+// the file. Saving rewrites only the sections that changed and keeps every
+// other one, and unknown keys, as the sidecar had them. A damaged or newer
+// file or sidecar, or a sidecar of another track, is never written.
 class TrackEvents
 {
 public:
@@ -59,15 +67,50 @@ public:
 
 	const stemevents::EventList& list() const { return events; }
 	stemevents::Status status() const { return loadedStatus; }
+	// The events file: beside the first stem, or an .a3mkv's sidecar.
 	const juce::File& file() const { return eventsFile; }
+
+	// What only an .a3mkv carries; empty for any other set.
+	// The home-pose changes (setpos / resetpos), played by the deck's motion.
+	const std::vector<a3tadapter::PositionEvent>& positions() const { return positionList; }
+	// The file's grid (the sidecar's correction over it); none without a usable one.
+	std::optional<CachedGrid::Entry> grid() const;
+	// The first memory cue, in seconds (D4).
+	std::optional<double> memoryCue() const;
+	// True when a hand correction of the grid is kept in the sidecar rather
+	// than StemDeck's analysis cache: a readable .a3mkv whose sidecar may be written.
+	bool keepsGrid() const;
+	// A hand correction, saved with the events' delay; false (nothing kept) unless keepsGrid.
+	bool correctGrid (const CachedGrid::Entry&, double nowSeconds);
+	// RESET: the correction leaves the sidecar, grid() is the file's own again.
+	bool resetGrid (double nowSeconds);
+	// The grid of the .a3mkv `firstStemFile` with its sidecar, without loading it
+	// (CONTINUE stages the next set); none for any other set.
+	static std::optional<CachedGrid::Entry> gridOf (const juce::File& firstStemFile);
 
 	// A short line for the event strip: why events are off or not kept; none if all is well.
 	std::optional<juce::String> note (bool hasGrid) const;
 
 private:
+	// What an .a3mkv was loaded as, and what of it the rig changed.
+	struct A3mkv
+	{
+		a3t::A3tData data;                     // the file with its sidecar, as loaded
+		std::vector<a3t::Event> fileEvents;    // the file's own, sorted: a list equal to them needs no section
+		a3t::Analysis fileAnalysis;            // the file's own: RESET goes back to its grid
+		bool writable = false;                 // file ok, sidecar ours (or none), neither damaged nor newer
+		bool foreign = false;                  // the sidecar beside it belongs to another track
+		bool eventsChanged = false;
+		bool gridChanged = false;
+		std::optional<CachedGrid::Entry> correction;   // the hand grid; none after RESET
+	};
+
 	void publish();
 	void changed (double nowSeconds);
+	void markDirty (double nowSeconds);
 	void save();
+	void loadA3mkv (const juce::File& track);
+	bool saveSidecar();
 
 	Motion motion;
 	juce::File eventsFile;
@@ -77,4 +120,6 @@ private:
 	bool dirty = false;
 	bool saveFailed = false;
 	double changedAt = 0.0;
+	std::optional<A3mkv> a3mkv;
+	std::vector<a3tadapter::PositionEvent> positionList;
 };
