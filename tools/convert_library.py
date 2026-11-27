@@ -41,8 +41,8 @@ from collections import Counter, namedtuple
 from pathlib import Path
 
 from prepare_events import (AUDIO_EXTENSIONS, EVENTS_SUFFIX, AnalysisCache, analysis_file_for, cache_key,
-                            events_file_for, find_sets, is_ni_stem_file, natural_key, read_events,
-                            split_stem_name)
+                            events_file_for, find_sets, is_ni_stem_file, natural_key, numbered_slot,
+                            read_events, split_stem_name)
 
 ConvertSet = namedtuple("ConvertSet", "folder name stems labels original events_file analysis_file events grid problem")
 
@@ -354,30 +354,37 @@ def _matching_originals(library, folder, name, originals):
     return [path for path in originals.get(folder, []) if path.parent == directory and path.stem == name]
 
 
+UNGROUPED_MIN_FILES = 4   # StemDeck groups exactly four by position; four or more left loose are stems
+
+
 def _prefixes(library, found):
-    """{(folder, prefix): number of files} over every file of every set, by
+    """{(folder, prefix): [suffix, ...]} over every file of every set, by
     StemNames' split."""
-    counts = Counter()
+    suffixes = {}
     for stem_set in found:
         for file in {f for f in stem_set.files if f is not None}:
             split = split_stem_name(file.stem)
             if split is not None:
-                counts[(_folder_of(library, file), split[0])] += 1
-    return counts
+                suffixes.setdefault((_folder_of(library, file), split[0]), []).append(split[1])
+    return suffixes
 
 
 def _ungrouped_problem(library, stem_set, prefixes):
     """A one-file set whose name splits into a prefix other files in its
-    folder share: StemDeck left a group of them loose (five stems, or four and
-    an extra file). Planning each as a one-stem set would be wrong."""
+    folder share, when that looks like stems StemDeck left loose: four or more
+    files (five stems, or four and an extra), or any of them with a stem
+    number (`1 - Drums`, numbered_slot). A pair or triple of plain names
+    (`Song - Live`, `Song - Studio`) are loose tracks and plan."""
     first = stem_set.first_file
     if is_ni_stem_file(first.name) or sum(1 for f in stem_set.files if f is not None) != 1:
         return None
     split = split_stem_name(first.stem)
     if split is None:
         return None
-    count = prefixes[(_folder_of(library, first), split[0])]
-    if count < 2:
+    suffixes = prefixes.get((_folder_of(library, first), split[0]), [])
+    count = len(suffixes)
+    looks_like_stems = count >= UNGROUPED_MIN_FILES or any(numbered_slot(s) is not None for s in suffixes)
+    if count < 2 or not looks_like_stems:
         return None
     return f"one of {count} files named '{split[0]} - ...'; StemDeck does not group them"
 

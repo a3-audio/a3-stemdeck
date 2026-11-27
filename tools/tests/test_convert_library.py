@@ -533,6 +533,34 @@ class AmbiguousSets(LibraryCase):
         for s in sets:
             self.assertIsNone(s.problem, s.name)
 
+    def assert_all_plan(self, names):
+        for name in names:
+            fx.write_flac(self.library / FOLDER / f"{name}.flac")
+        sets, _ = self.plan()
+        self.assertEqual(sorted(s.name for s in sets), sorted(names))
+        for s in sets:
+            self.assertIsNone(s.problem, s.name)
+
+    def test_LooseLiveAndStudioPairPlans(self):
+        self.assert_all_plan(["Song - Live", "Song - Studio"])
+        code, out, _ = self.run_cli()
+        self.assertEqual(sum(line.startswith("WOULD-BUILD") for line in out.splitlines()), 2)
+
+    def test_LooseTripleOfNonNumericNamesPlans(self):
+        self.assert_all_plan(["Song - Live", "Song - Studio", "Song - Demo"])
+
+    def test_ArtistTitlePairWithDigitsInTheTitlePlans(self):
+        # numbered_slot("Title1") is None: a digit only counts as a stem number first, before a separator
+        self.assert_all_plan(["Artist - Title1", "Artist - Title2"])
+
+    def test_TwoNumberedStemsAndALiveFileFail(self):
+        fx.make_set(self.library, FOLDER, "Song", slots=(1, 2))
+        fx.write_flac(self.library / FOLDER / "Song - Live.flac")
+        sets, _ = self.plan()
+        self.assertEqual(len(sets), 3)
+        for s in sets:
+            self.assertIn("one of 3 files named 'Song - ...'", s.problem)
+
     def test_NonWavOriginalClaimsTheSetAndFailsIt(self):
         for extension in (".flac", ".aiff"):
             with self.subTest(extension):
