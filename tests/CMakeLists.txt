@@ -2,6 +2,8 @@ find_package(GTest REQUIRED)
 add_executable(stemdeck-tests
     Smoke.cpp
     A3tLink.cpp
+    A3tAdapter.cpp
+    ${CMAKE_SOURCE_DIR}/Source/A3tAdapter.cpp
     A3mkvInfo.cpp
     ${CMAKE_SOURCE_DIR}/Source/A3mkvInfo.cpp
     PlayMode.cpp
