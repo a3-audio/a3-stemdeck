@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
 
+#include "A3mkvFixture.h"
 #include "EventMarkerLayout.h"
 #include "EventStrip.h"
 #include "OneDeckAudio.h"
@@ -10,6 +11,8 @@
 #include "Theme.h"
 #include "TwoDeckFixture.h"
 #include "Waveforms.h"
+
+#include <a3t/Sidecar.h>
 
 #include <string>
 #include <utility>
@@ -693,4 +696,34 @@ TEST_F (EventStripTest, AClipSettingInPauseChangesTheEventSavesItAndRedrawsTheMa
 	EXPECT_EQ (motion.padState (1, motionlite::Shape::rise), motionlite::PadState::running);
 	ASSERT_TRUE (motion.progress (1).has_value());
 	EXPECT_EQ (motion.progress (1)->second, 2);
+}
+
+// An .a3mkv whose sidecar is damaged or newer still plays the file's own
+// events: the strip names the sidecar, not the file.
+TEST_F (EventStripTest, ASidecarAtFaultIsNamedAsTheSidecar)
+{
+	TempDir dir;
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = bpm;
+	const auto file = makeA3mkv (dir, "Song.a3mkv", data, 1.0);
+	const auto sets = StemSet::scanFolder (dir.dir, formats);
+	ASSERT_EQ (sets.size(), 1u);
+	const auto sidecar = a3t::sidecarFileFor (file);
+	const auto shown = [&] (const juce::String& sidecarText)
+	{
+		sidecar.replaceWithText (sidecarText);
+		EXPECT_EQ (host().load (sets[0]), juce::String());
+		strip.refresh();
+		return strip.note();
+	};
+
+	EXPECT_EQ (shown ("not json"), juce::String ("SIDECAR DAMAGED"));
+	EXPECT_EQ (shown ("{\"version\":99,\"events\":[]}"), juce::String ("NEWER SIDECAR"));
+
+	sidecar.deleteFile();
+	patchBytes (file, "\"version\": 1", "\"version\": x");
+	ASSERT_EQ (host().load (sets[0]), juce::String());
+	strip.refresh();
+	EXPECT_EQ (strip.note(), juce::String ("FILE DAMAGED")) << "the file itself keeps the file's words";
 }

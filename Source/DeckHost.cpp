@@ -117,7 +117,8 @@ bool DeckHost::followHandover()
 	return true;
 }
 
-// The set the player holds now, and its grid: from the cache, else analysed.
+// The set the player holds now, and its grid: an .a3mkv's own, else from the
+// cache, else analysed (the tempo analysis; the sections are measured for every set).
 void DeckHost::takeOn (const StemSet& newSet)
 {
 	setId = newSet.firstFile().getFullPathName();
@@ -127,11 +128,14 @@ void DeckHost::takeOn (const StemSet& newSet)
 	bars.clear();
 	events.load (newSet.firstFile());
 
-	// D4: an .a3mkv's memory cue. A session restored after this puts the DJ's own back.
-	if (const auto cue = events.memoryCue())
+	// D4: an .a3mkv's memory cue, if it lies within the set (a cue past the end,
+	// 1e300 included, is no cue). A session restored after this puts the DJ's own back.
+	if (const auto cue = events.memoryCue(); cue && *cue <= deckPlayer.getLength())
 		deckPlayer.restoreCuePoint (*cue);
 
-	// D2: an .a3mkv's own grid is the grid; the analysis neither runs nor is cached for it.
+	// D2: an .a3mkv's own grid is the grid; the tempo analysis neither runs nor
+	// is cached for it. The section analysis still runs and its features are
+	// cached as for any set: they are no grid, and a3t.json has no place for them.
 	if (const auto fileGrid = events.grid())
 	{
 		const BeatGrid grid { fileGrid->bpm, fileGrid->firstBeat };

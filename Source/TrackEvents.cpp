@@ -307,7 +307,17 @@ std::optional<CachedGrid::Entry> TrackEvents::gridOf (const juce::File& firstSte
 	const auto opened = a3t::openTrackWithSidecar (firstStemFile);
 	if (opened.status != a3t::Status::ok)
 		return std::nullopt;
-	return a3tadapter::gridFrom (opened.data.analysis);
+	if (auto grid = a3tadapter::gridFrom (opened.data.analysis))
+		return grid;
+	// As grid(): an implausible correction gives way to the file's own grid.
+	if (opened.appliedSidecar == juce::File())
+		return std::nullopt;
+	return a3tadapter::gridFrom (a3t::openTrack (firstStemFile).data.analysis);
+}
+
+bool TrackEvents::sidecarAtFault() const
+{
+	return a3mkv && (a3mkv->sidecarStatus == a3t::Status::damaged || a3mkv->sidecarStatus == a3t::Status::newer);
 }
 
 // The sidecar as it is on disk now, with only what changed here replaced: the
@@ -333,7 +343,9 @@ bool TrackEvents::saveSidecar()
 		sidecar.basedOnRevision = track.data.revision;
 	}
 
-	if (track.eventsChanged)
+	// Over a v1 file the events are always written: its shots-only list would
+	// otherwise hide the file's positions on the next load.
+	if (track.eventsChanged || v1OnDisk (existing))
 	{
 		const auto list = a3tadapter::toA3t (events, track.data.events);
 		if (list == track.fileEvents)

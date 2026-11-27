@@ -79,6 +79,9 @@ public:
 	const std::vector<a3tadapter::PositionEvent>& positions() const { return positionList; }
 	// The file's grid (the sidecar's correction over it); none without a usable one.
 	std::optional<CachedGrid::Entry> grid() const;
+	// An .a3mkv's damaged or newer sidecar is what status() reports, while the
+	// file's own events play: the strip names the sidecar, not the file.
+	bool sidecarAtFault() const;
 	// The first memory cue, in seconds (D4).
 	std::optional<double> memoryCue() const;
 	// True when a hand correction of the grid is the .a3mkv's, never StemDeck's

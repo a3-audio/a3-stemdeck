@@ -260,3 +260,23 @@ TEST_F (A3mkvLoad, SetLoadsPlaysAndPublishesPositions)
 	EXPECT_FLOAT_EQ (played.azimuth[0].load(), host.spatialPorts().settings().azimuth[0].load()) << "other stems stay home";
 	settle();
 }
+
+// A memory cue past the set's end is no cue: never handed to the player (1e300 included).
+TEST_F (A3mkvLoad, AMemoryCueBeyondTheSetIsIgnored)
+{
+	for (const double beyond : { 5.0, 1.0e300 })
+	{
+		TempDir dir;
+		auto data = withGrid (120.0, 0.0);
+		a3t::Cue memory;
+		memory.kind = a3t::Cue::Kind::memory;
+		memory.time = beyond;
+		data.cues = { memory };
+		const auto set = setOf (makeA3mkv (dir, "Far.a3mkv", data, 1.0));
+
+		DeckHost host (formats, pool, cache);
+		ASSERT_EQ (host.load (set), juce::String());
+		EXPECT_DOUBLE_EQ (host.player().getCuePoint(), 0.0) << beyond;
+		settle();
+	}
+}

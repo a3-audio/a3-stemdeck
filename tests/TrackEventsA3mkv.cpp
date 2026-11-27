@@ -708,3 +708,51 @@ TEST_F (TrackEventsA3mkv, ASaveInAReadOnlyFolderFailsOnceWithANote)
 	EXPECT_FALSE (a3t::sidecarFileFor (file).existsAsFile());
 	folder.setReadOnly (false, false);
 }
+
+// A grid-only save over an adopted v1 sidecar must not leave a v2 whose
+// shots-only events would hide the file's positions on the next load.
+TEST_F (TrackEventsA3mkv, CorrectingTheGridOverAV1SidecarKeepsTheFilePositions)
+{
+	a3t::A3tData data;
+	data.events = { shot (0, 8.0), setpos (1, 16.0, -45.0, 20.0) };
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = 126.0;
+	const auto file = withData (data);
+	ASSERT_TRUE (stemevents::save (a3t::sidecarFileFor (file), v1List ({ press (2, 32.0) })));
+
+	events.load (file);
+	ASSERT_TRUE (events.correctGrid ({ 128.0, 0.0, 2, true }, 0.0));
+	events.flush();
+
+	NoMotion fresh;
+	TrackEvents again { fresh.sink() };
+	again.load (file);
+	ASSERT_EQ (again.positions().size(), 1u) << "the file's setpos survives the grid-only save";
+	EXPECT_FLOAT_EQ (again.positions()[0].azimuth, -45.0f);
+	ASSERT_EQ (again.list().events().size(), 1u);
+	EXPECT_EQ (again.list().events()[0].stem, 2) << "the v1 file's shots stay";
+	EXPECT_DOUBLE_EQ (again.grid()->bpm, 128.0);
+}
+
+// CONTINUE staging and the library's BPM column take what the deck takes.
+TEST_F (TrackEventsA3mkv, GridOfFallsBackToTheFileGridOverAnImplausibleSidecarGrid)
+{
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = 126.0;
+	const auto file = withData (data);
+	a3t::Sidecar sidecar;
+	sidecar.basedOnUuid = written.uuid;
+	a3t::Analysis analysis;
+	analysis.grid = a3t::Grid {};
+	analysis.grid->bpm = 1000.0;
+	analysis.grid->corrected = true;
+	sidecar.analysis = analysis;
+	sidecarFor (file, sidecar);
+
+	const auto staged = TrackEvents::gridOf (file);
+	ASSERT_TRUE (staged.has_value());
+	EXPECT_DOUBLE_EQ (staged->bpm, 126.0);
+	events.load (file);
+	EXPECT_DOUBLE_EQ (events.grid()->bpm, staged->bpm);
+}
