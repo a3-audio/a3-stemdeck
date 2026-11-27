@@ -9,6 +9,10 @@
 
 #include <a3t/Audio.h>
 
+#include <algorithm>
+#include <limits>
+#include <utility>
+
 #include <vector>
 
 // The fixture's stem s is a stereo sine at 220 + 110 s Hz, 2 s at 44.1 kHz.
@@ -187,4 +191,22 @@ TEST (A3mkvCreateStemReader, ReturnsAnA3mkvReader)
 	ASSERT_NE (reader, nullptr);
 	EXPECT_NE (dynamic_cast<A3mkvStemReader*> (reader.get()), nullptr);
 	EXPECT_EQ (reader->lengthInSamples, (juce::int64) 2 * rate);
+}
+
+// A count of zero or below reads nothing and writes nothing; a start of
+// INT64_MIN (whose negation overflows) reads only silence.
+TEST_F (A3mkvStemReaderTest, NonPositiveCountsAndTheLowestStartAreSafe)
+{
+	auto reader = A3mkvStemReader::open (file, 0);
+	ASSERT_NE (reader, nullptr);
+	std::vector<int> left (16, 0), right (16, 0);
+	int* dest[2] = { left.data(), right.data() };
+	const auto lowest = std::numeric_limits<juce::int64>::min();
+	for (const auto& [start, count] : { std::pair<juce::int64, int> { 500, 0 }, { 500, -5 }, { lowest, 0 }, { lowest, -5 }, { lowest, 8 } })
+	{
+		reader->readSamples (dest, 2, 0, start, count);
+		EXPECT_TRUE (std::all_of (left.begin(), left.end(), [] (int v) { return v == 0; })) << start << " " << count;
+		EXPECT_TRUE (std::all_of (right.begin(), right.end(), [] (int v) { return v == 0; })) << start << " " << count;
+	}
+	EXPECT_EQ (readAll (*reader, 0, 100), direct (1, 0, 100)) << "and it still reads";
 }

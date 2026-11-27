@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "A3mkvStemReader.h"
 
 #include <algorithm>
@@ -38,15 +40,21 @@ bool A3mkvStemReader::positionAt (juce::int64 frame)
 bool A3mkvStemReader::readSamples (int* const* destChannels, int numDestChannels, int startOffsetInDestBuffer,
 								   juce::int64 startSampleInFile, int numSamples)
 {
+	if (numSamples <= 0)
+		return true;   // nothing asked, nothing written
+
 	const auto fileChannels = (int) numChannels;
 	scratch.resize ((size_t) fileChannels);
 	for (auto& channel : scratch)
-		channel.assign ((size_t) std::max (0, numSamples), 0.0f);
+		channel.assign ((size_t) numSamples, 0.0f);
 
 	// What lies inside the file; before its start and past its end stays zero.
-	const juce::int64 lead = std::clamp<juce::int64> (-startSampleInFile, 0, numSamples);
+	// Compared, not negated: -INT64_MIN overflows.
+	const juce::int64 lead = startSampleInFile >= 0 ? 0
+		: startSampleInFile <= -(juce::int64) numSamples ? (juce::int64) numSamples
+		: -startSampleInFile;
 	const juce::int64 from = startSampleInFile + lead;
-	const juce::int64 inside = std::min<juce::int64> (numSamples - lead, lengthInSamples - from);
+	const juce::int64 inside = lead >= numSamples ? 0 : std::min<juce::int64> (numSamples - lead, lengthInSamples - from);
 	const auto wanted = (int) std::max<juce::int64> (0, inside);
 	bool ok = true;
 
