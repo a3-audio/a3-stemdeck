@@ -4,11 +4,7 @@ add_executable(stemdeck-spatial-timing
     main.cpp
     ${CMAKE_SOURCE_DIR}/Source/SteadyBed.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckSpatial.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SpatialLaw.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/Laws.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/PurestGain.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/SpatialConfig.cpp)
-target_include_directories(stemdeck-spatial-timing PRIVATE
-    ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/third_party/a3-core/src)
+    ${CMAKE_SOURCE_DIR}/Source/SpatialLaw.cpp)
+target_include_directories(stemdeck-spatial-timing PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 target_compile_features(stemdeck-spatial-timing PRIVATE cxx_std_17)
-target_link_libraries(stemdeck-spatial-timing PRIVATE a3-iem-sd)
+target_link_libraries(stemdeck-spatial-timing PRIVATE a3-engine-core a3-iem)

@@ -39,13 +39,17 @@ pkg_check_modules(RUBBERBAND REQUIRED IMPORTED_TARGET rubberband)
 # (libavformat-dev, libavcodec-dev; at run time the package names them through shlibs).
 pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
 
-# The engine's IEM nodes (spatial audio), compiled into this binary by its own
-# recipe from a pinned submodule. IEM is built against the same JUCE as the app.
-set(STEMDECK_A3_CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-core
-    CACHE PATH "a3-core checkout (submodule) whose IEM nodes StemDeck compiles")
-if(NOT EXISTS ${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/MultiEncoder/Source/PluginProcessor.cpp)
-    message(FATAL_ERROR "third_party/a3-core is not initialised: git submodule update --init third_party/a3-core, "
-        "then in it (not --recursive): git submodule update --init third_party/IEMPluginSuite")
+# The code StemDeck shares with the Core (a3-library submodule): the gain laws,
+# the link planning and the IEM nodes (spatial audio), built on StemDeck's own
+# JUCE. IEM is a3-library's own submodule; neither is recursive.
+set(STEMDECK_A3_LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library
+    CACHE PATH "a3-library checkout (submodule): gain laws, link planning, IEM nodes")
+set(STEMDECK_A3_LIBRARY_INIT "git submodule update --init third_party/a3-library && git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite (not --recursive)")
+if(NOT EXISTS ${STEMDECK_A3_LIBRARY_DIR}/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-library is not initialised: ${STEMDECK_A3_LIBRARY_INIT}")
+endif()
+if(NOT EXISTS ${STEMDECK_A3_LIBRARY_DIR}/third_party/IEMPluginSuite/MultiEncoder/Source/PluginProcessor.cpp)
+    message(FATAL_ERROR "third_party/a3-library/third_party/IEMPluginSuite is not initialised: ${STEMDECK_A3_LIBRARY_INIT}")
 endif()
 
 # The a3t library (a3-mkv-format submodule): the app links only the reader, the
@@ -90,9 +94,16 @@ target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-ju
 # never the library's own CLI or tools; it has no install() rules.
 add_subdirectory(${STEMDECK_A3_MKV_FORMAT_DIR} a3-mkv-format EXCLUDE_FROM_ALL)
 
-include(${STEMDECK_A3_CORE_DIR}/cmake/A3IemNodes.cmake)
-include(${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/Versions.cmake)   # only set()s the plug-in versions
-a3_add_iem_nodes("-sd" stemdeck-juce)
+# a3-engine-core (Laws, PurestGain), a3-links (LinkMap, LinkPlan, JackLinker)
+# and a3-iem, all on stemdeck-juce: one JUCE in the binary. EXCLUDE_FROM_ALL:
+# only what is linked is built.
+set(A3_LIBRARY_ONLY ON)
+set(A3_LIBRARY_JUCE_TARGET stemdeck-juce)
+add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
+# These five files were StemDeck's own sources until 2026-11-28: the same
+# optimisation as the app's in every build type (JUCE's -O3 unless Debug).
+target_link_libraries(a3-engine-core PRIVATE juce::juce_recommended_config_flags)
+target_link_libraries(a3-links PRIVATE juce::juce_recommended_config_flags)
 
 juce_add_gui_app(StemDeck
     PRODUCT_NAME "StemDeck")
@@ -241,13 +252,7 @@ target_sources(StemDeck PRIVATE
     Source/LevelMeter.cpp
     Source/DeckMotion.cpp
     Source/StemViewer.cpp
-    third_party/a3-core/src/a3-engine/Laws.cpp
-    third_party/a3-core/src/a3-engine/PurestGain.cpp
-    Source/DeckLinks.cpp
-    third_party/a3-core/src/a3-links/LinkMap.cpp
-    third_party/a3-core/src/a3-links/LinkPlan.cpp
-    third_party/a3-core/src/a3-links/JackLinker.cpp)
-target_include_directories(StemDeck PRIVATE third_party/a3-core/src)
+    Source/DeckLinks.cpp)
 
 target_compile_definitions(StemDeck PRIVATE
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:StemDeck,JUCE_PRODUCT_NAME>"
@@ -256,7 +261,9 @@ target_compile_definitions(StemDeck PRIVATE
 target_link_libraries(StemDeck
     PRIVATE
         stemdeck-juce
-        a3-iem-sd
+        a3-engine-core
+        a3-links
+        a3-iem
         PkgConfig::AUDIO_CODECS
         PkgConfig::JACK
         PkgConfig::RUBBERBAND
