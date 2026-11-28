@@ -115,9 +115,9 @@ class TheCables(unittest.TestCase):
 class TheNamesAreTheProgramsOwn(unittest.TestCase):
     def test_stemdeck_registers_these_ports(self):
         """Outputs.h: buses::portName(channel / 2) + _L/_R, then cue_L/cue_R
-        after the ten bus ports; Buses.h: deck1..4 for buses 0..3, aux for
+        after the ten bus ports; Buses.h (a3-analysis): deck1..4 for buses 0..3, aux for
         bus 4; the client is "StemDeck"."""
-        buses = (REPO / "Source/Buses.h").read_text()
+        buses = (REPO / "third_party/a3-analysis/src/Buses.h").read_text()
         outputs = (REPO / "Source/Outputs.h").read_text()
         main = (REPO / "Source/MainComponent.cpp").read_text()
         self.assertIn("constexpr int aux = 4;", buses)
@@ -135,7 +135,7 @@ class TheNamesAreTheProgramsOwn(unittest.TestCase):
         """Five stereo buses and the cue pair are what StemDeck puts out; no
         phones ports since 2026-10-07 (the cue is the desk channel, in
         REAPER)."""
-        buses = (REPO / "Source/Buses.h").read_text()
+        buses = (REPO / "third_party/a3-analysis/src/Buses.h").read_text()
         self.assertIn("constexpr int count = 5;", buses)
         self.assertNotIn("phones", buses)
         outputs = [o for c, o, *_ in connections()

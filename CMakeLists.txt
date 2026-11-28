@@ -90,10 +90,6 @@ target_compile_definitions(stemdeck-juce PUBLIC
 target_compile_definitions(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,COMPILE_DEFINITIONS>)
 target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,INCLUDE_DIRECTORIES>)
 
-# EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
-# never the library's own CLI or tools; it has no install() rules.
-add_subdirectory(${STEMDECK_A3_MKV_FORMAT_DIR} a3-mkv-format EXCLUDE_FROM_ALL)
-
 # a3-engine-core (Laws, PurestGain), a3-links (LinkMap, LinkPlan, JackLinker)
 # and a3-iem, all on stemdeck-juce: one JUCE in the binary. EXCLUDE_FROM_ALL:
 # only what is linked is built.
@@ -104,6 +100,24 @@ add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
 # optimisation as the app's in every build type (JUCE's -O3 unless Debug).
 target_link_libraries(a3-engine-core PRIVATE juce::juce_recommended_config_flags)
 target_link_libraries(a3-links PRIVATE juce::juce_recommended_config_flags)
+
+# EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
+# never the library's own CLI or tools; it has no install() rules.
+add_subdirectory(${STEMDECK_A3_MKV_FORMAT_DIR} a3-mkv-format EXCLUDE_FROM_ALL)
+
+# The analysis StemDeck shares with A³ Tunes (a3-analysis submodule): finding and
+# decoding a stem set, tempo, bar phase, sections, the waveform columns and the
+# events file. Added after a3-library and a3-mkv-format, so it links their
+# a3-engine-core and a3t-read instead of building its own; its own submodules
+# stay uninitialised. On stemdeck-juce: one JUCE in the binary.
+set(STEMDECK_A3_ANALYSIS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-analysis
+    CACHE PATH "a3-analysis checkout (submodule): stem sets, tempo, sections, events file")
+if(NOT EXISTS ${STEMDECK_A3_ANALYSIS_DIR}/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-analysis is not initialised: git submodule update --init third_party/a3-analysis (not --recursive)")
+endif()
+set(A3_ANALYSIS_ONLY ON)
+set(A3_ANALYSIS_JUCE_TARGET stemdeck-juce)
+add_subdirectory(${STEMDECK_A3_ANALYSIS_DIR} a3-analysis EXCLUDE_FROM_ALL)
 
 juce_add_gui_app(StemDeck
     PRODUCT_NAME "StemDeck")
@@ -139,13 +153,6 @@ target_sources(StemDeck PRIVATE
     Source/PointerInjector.cpp
     Source/TruthKeeperLink.cpp
     Source/Theme.cpp
-    Source/StemSet.cpp
-    Source/NiStems.cpp
-    Source/NiStemInfo.cpp
-    Source/A3mkvInfo.cpp
-    Source/NiStemReader.cpp
-    Source/A3mkvStemReader.cpp
-    Source/StemReader.cpp
     Source/StemDeckPlayer.cpp
     Source/KeyLock.cpp
     Source/KeyLockStretcher.cpp
@@ -156,15 +163,10 @@ target_sources(StemDeck PRIVATE
     Source/EventStrip.cpp
     Source/DeckPanel.cpp
     Source/JogWheel.cpp
-    Source/TempoAnalysis.cpp
-    Source/Sections.cpp
     Source/Preview.cpp
     Source/CueLight.cpp
     Source/CuePlay.cpp
     Source/DeckLoop.cpp
-    Source/SectionAnalysis.cpp
-    Source/BarPhase.cpp
-    Source/CachedGrid.cpp
     Source/MixerPanel.cpp
     Source/StemLibrary.cpp
     Source/SettingsPanel.cpp
@@ -192,25 +194,14 @@ target_sources(StemDeck PRIVATE
     Source/SyncLabels.cpp
     Source/ProLinkSender.cpp
     Source/BeatScheduler.cpp
-    Source/LibraryPath.cpp
-    Source/StemNames.cpp
     Source/StemJob.cpp
     Source/StemCreator.cpp
     Source/StemCreatorLock.cpp
-    Source/FileLock.cpp
     Source/ProcessGroup.cpp
     Source/MeterBallistics.cpp
     Source/Session.cpp
-    Source/GridEdit.cpp
     Source/AutoDj.cpp
-    Source/MotionLite.cpp
-    Source/StemEvents.cpp
-    Source/StemEventsFile.cpp
     Source/EventRecorder.cpp
-    Source/TrackEvents.cpp
-    Source/A3tAdapter.cpp
-    Source/LibraryGrids.cpp
-    Source/EventScheduler.cpp
     Source/EventBank.cpp
     Source/StemHandover.cpp
     Source/StemLevels.cpp
@@ -232,7 +223,6 @@ target_sources(StemDeck PRIVATE
     Source/PanelWorkspacePoller.cpp
     Source/PanelLink.cpp
     Source/PanelDevice.cpp
-    Source/SpatialLaw.cpp
     Source/SteadyBed.cpp
     Source/DeckSpatial.cpp
     Source/DeckSpatialPorts.cpp
@@ -264,6 +254,7 @@ target_link_libraries(StemDeck
         a3-engine-core
         a3-links
         a3-iem
+        a3-analysis
         PkgConfig::AUDIO_CODECS
         PkgConfig::JACK
         PkgConfig::RUBBERBAND
