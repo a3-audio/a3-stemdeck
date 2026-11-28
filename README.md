@@ -32,6 +32,15 @@ apt install libjack-jackd2-dev libflac-dev libvorbis-dev libogg-dev librubberban
 
 FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays straight from the library.
 
+The code StemDeck shares with the A³ Core (gain laws, JACK link planning, the IEM spatial nodes) comes from
+[a3-library](https://github.com/a3-audio/a3-library), the submodule `third_party/a3-library`, which carries
+IEMPluginSuite as its own submodule. None of them is initialised recursively:
+
+```sh
+git submodule update --init third_party/a3-library third_party/a3-mkv-format
+git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite
+```
+
 StemDeck also plays `.a3mkv` tracks made by [a3-tunes](https://github.com/a3-audio/a3-tunes) (`a3t build`),
 read through the a3-mkv-format submodule. It reads the four stems and the metadata (title, artist, stem
 names); the file's Original track is not played. Events (shots, `setpos`/`resetpos`), the beat grid
@@ -78,7 +87,9 @@ cmake --build build --target stemdeck-tests
 ctest --test-dir build
 ```
 
-`ctest` runs what was built; it does not build. The Python tools have their own tests:
+`ctest` runs what was built; it does not build. `SteadyBed.MatchesTheEnginesBed` compares the deck's bed
+with the Core's own and needs an a3-core checkout beside this one (`../a3-core`, as in a3-system;
+`-DSTEMDECK_A3_CORE_CHECKOUT=<path>` elsewhere); without it the test is left out. The Python tools have their own tests:
 `python3 -m unittest discover -s tools/tests`.
 
 How often the analysis finds the bar's one where a DJ put it by hand: with the tests configured,
