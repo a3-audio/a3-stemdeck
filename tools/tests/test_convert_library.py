@@ -637,8 +637,8 @@ class AmbiguousSets(LibraryCase):
         for s in sets:
             self.assertIn("one of 3 files named 'Song - ...'", s.problem)
 
-    def test_NonWavOriginalClaimsTheSetAndFailsIt(self):
-        for extension in (".flac", ".aiff"):
+    def test_NonWavOrFlacOriginalClaimsTheSetAndFailsIt(self):
+        for extension in (".aiff", ".mp3"):
             with self.subTest(extension):
                 shutil.rmtree(self.library)
                 fx.make_set(self.library, FOLDER, "Song")
@@ -648,6 +648,7 @@ class AmbiguousSets(LibraryCase):
                 self.assertEqual(unmatched, [])
                 self.assertEqual(sets[0].original, original)
                 self.assertIn(f"the original is Song{extension}, must be WAV", sets[0].problem)
+                self.assertIn("or FLAC", sets[0].problem)
 
     def test_NumberNotItsSlotFails(self):
         for numbers in ((1, 2, 3, 5), (0, 1, 2, 3)):
@@ -1146,6 +1147,65 @@ class BuildCli(BuildCase):
         self.assertTrue((sibling / FOLDER / "Song.a3mkv").exists())
 
 
+class FlacOriginals(BuildCase):
+    """Ruling 2026-11-28: a FLAC original at 44100 Hz converts like a WAV
+    one; a3t writes it as 24-bit FLAC (--convert 44100/24)."""
+
+    def flac_original(self, name="Song", extension=".flac", **kwargs):
+        return fx.write_flac(self.library / FOLDER / "originals" / f"{name}{extension}", **kwargs)
+
+    def test_FlacOriginal24And16BitPlanWithTheNote(self):
+        for bits in (24, 16):
+            with self.subTest(bits):
+                shutil.rmtree(self.library)
+                fx.make_set(self.library, FOLDER, "Song")
+                original = self.flac_original(bits=bits)
+                s = self.one()
+                self.assertEqual(s.original, original)
+                self.assertIsNone(s.problem)
+                code, out, _ = self.run_cli()
+                self.assertEqual(code, 0)
+                self.assertIn("WOULD-BUILD Artist/Album/Song: original yes (flac), stems 4, events 0, grid no", out)
+
+    def test_FlacOriginalExtensionCaseInsensitive(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        original = self.flac_original(extension=".FLAC")
+        s = self.one()
+        self.assertEqual(s.original, original)
+        self.assertIsNone(s.problem)
+
+    def test_FlacOriginalAt48kFailsNamingTheFormat(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        self.flac_original(rate=48000, bits=24)
+        self.assertIn("the original is FLAC PCM 24-bit 48000 Hz", self.one().problem)
+
+    def test_FlacNamedOriginalHoldingWavFails(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        fx.write_pcm_wav(self.library / FOLDER / "originals" / "Song.flac")
+        self.assertIn("the original is WAV PCM 16-bit 44100 Hz", self.one().problem)
+
+    def test_FlacOriginalLengthMustMatchTheStems(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        self.flac_original(frames=fx.FRAMES + 1)
+        self.assertIn("track lengths differ", self.one().problem)
+
+    def test_WavOriginalFactsUnchanged(self):
+        fx.make_set(self.library, FOLDER, "Song")
+        self.original("Song")
+        code, out, _ = self.run_cli()
+        self.assertIn("WOULD-BUILD Artist/Album/Song: original yes, stems 4, events 0, grid no", out)
+
+    def test_FlacOriginalIsBuiltAndMoved(self):
+        files = fx.make_set(self.library, FOLDER, "Song")
+        original = self.flac_original(bits=24)
+        self.assertEqual(self.build(self.one()).status, "OK")
+        argv = self.calls("build")[0]["argv"]
+        self.assertEqual(argv[1:3], ["--original", str(original)])
+        moved = [entry["path"] for entry in self.records()[0]["move"]]
+        self.assertEqual(moved, [f.relative_to(self.library).as_posix() for f in files.values()]
+                         + ["Artist/Album/originals/Song.flac"])
+
+
 class ChangedSincePlan(BuildCase):
     def assertChangedAndUnbuilt(self, result, what):
         self.assertEqual(result.status, "FAILED", result)
@@ -1350,6 +1410,30 @@ class RealA3t(BuildCase):
               f"md5 {hashlib.md5(source).hexdigest()} / {hashlib.md5(built).hexdigest()}")
         self.assertGreater(len(source), 0)
         self.assertEqual(hashlib.md5(built).hexdigest(), hashlib.md5(source).hexdigest())
+
+    def test_BuildsWithAFlacOriginalBitExact(self):
+        files = self.stems("Flacky", (1, 2))
+        original = self.sine(self.library / FOLDER / "originals" / "Flacky.flac", 330,
+                             ["-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24"])
+        code, out, err = self.run_build(a3t=A3T_CLI)
+        print("\n--- flac original build ---\n" + out + err, end="")
+        self.assertEqual(code, 0, out + err)
+        info = self.info(self.final("Flacky"))
+        self.assertIn("tracks: 3\n", info)
+        self.assertIn("stems: 2\n", info)
+        self.assertIn("original: yes\n", info)
+
+        def samples(path, stream):
+            done = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path), "-map", stream,
+                                   "-f", "s24le", "-c:a", "pcm_s24le", "-"], capture_output=True, check=True)
+            return done.stdout
+
+        source, built = samples(original, "0:a:0"), samples(self.final("Flacky"), "0:a:0")
+        print(f"original: {len(source)} bytes source, {len(built)} bytes decoded, "
+              f"md5 {hashlib.md5(source).hexdigest()} / {hashlib.md5(built).hexdigest()}")
+        self.assertGreater(len(source), 0)
+        self.assertEqual(hashlib.md5(built).hexdigest(), hashlib.md5(source).hexdigest())
+        self.assertTrue(files)
 
     def test_BuildsRealFilesTheA3tReadsBack(self):
         name = "-Ünï 'q' set"

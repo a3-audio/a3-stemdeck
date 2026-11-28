@@ -7,14 +7,15 @@ set, whether it would become `<folder>/<name>.a3mkv` (WOULD-BUILD) or why not
 (FAILED). It writes nothing and touches nothing.
 
 A set is found the way StemDeck finds it (prepare_events.find_sets; folders
-called `originals` hold no sets). Its original is `<folder>/originals/<name>.wav`,
-the name exact, the extension in any case; an original no set claims is
+called `originals` hold no sets). Its original is `<folder>/originals/<name>.wav`
+or `.flac`, the name exact, the extension in any case; an original no set claims is
 reported (UNMATCHED-ORIGINAL), never guessed. Without an original the file
 gets a silent track 0. Stems are slots 1..k without a gap, each FLAC at
 44100 Hz or WAV PCM integer 16 or 24 bit (plain or EXTENSIBLE) at 44100 Hz,
-mixed freely; the original is such a WAV. The build converts every track to
-44100/24, so nothing is resampled: WAV stems become 24-bit FLAC (16-bit
-padded, lossless), and the plan says `stems K (wav→flac N)`. Anything else
+mixed freely; the original is such a WAV, or (`.flac`) FLAC at 44100 Hz, the
+content matching the extension. The build converts every track to 44100/24,
+so nothing is resampled: WAV stems become 24-bit FLAC (16-bit padded,
+lossless), and the plan says `stems K (wav→flac N)` and `original yes (flac)`. Anything else
 fails with the format named. The grid comes from analysis.xml by the
 stems' cache key (a corrected grid first, marked); events go into the file
 verbatim and need a grid. The set's `.a3analysis.json` stays out of the file.
@@ -72,7 +73,6 @@ ConvertSet = namedtuple("ConvertSet", "folder name stems labels original events_
 TARGET_RATE = 44100
 ORIGINAL_DEPTHS = (16, 24)
 ORIGINALS = "originals"
-ORIGINAL_SUFFIX = ".wav"
 A3MKV_SUFFIX = ".a3mkv"
 BEATS_PER_BAR = 4
 
@@ -205,7 +205,7 @@ def _stem_problems(slotted):
         fmt = audio_format(file)
         if fmt is None:
             problems.append(f"stem {slot} is not FLAC or WAV, or unreadable ({file.name})")
-        elif fmt["codec"] == "flac" and fmt["sampleRate"] != TARGET_RATE:
+        elif fmt["codec"] == "flac" and not _convertible_flac(fmt):
             problems.append(f"stem {slot} is {describe(fmt)}, needs {TARGET_RATE} Hz")
         elif fmt["codec"] == "wav" and not _convertible_wav(fmt):
             problems.append(f"stem {slot} is {describe(fmt)}, needs FLAC {TARGET_RATE} Hz or {WAV_RULE}")
@@ -213,6 +213,16 @@ def _stem_problems(slotted):
 
 
 WAV_RULE = f"WAV PCM 16 or 24-bit {TARGET_RATE} Hz"
+
+
+FLAC_RULE = f"FLAC {TARGET_RATE} Hz"
+ORIGINAL_RULE = f"{WAV_RULE} or {FLAC_RULE}"
+
+
+def _convertible_flac(fmt):
+    """FLAC at 44100 Hz, any depth the header holds: the build re-encodes it
+    as 24-bit FLAC without resampling."""
+    return fmt["codec"] == "flac" and fmt["sampleRate"] == TARGET_RATE
 
 
 def _convertible_wav(fmt):
@@ -231,14 +241,19 @@ def _original_problem(original):
         regular = False
     if not regular:
         return f"the original is not a regular file ({original.name})"
-    if original.suffix.lower() != ORIGINAL_SUFFIX:
-        return f"the original is {original.name}, must be {WAV_RULE}"
+    rule = ORIGINAL_RULES.get(original.suffix.lower())
+    if rule is None:
+        return f"the original is {original.name}, must be {ORIGINAL_RULE}"
     fmt = audio_format(original)
     if fmt is None:
         return f"the original is unreadable or not audio ({original.name})"
-    if not _convertible_wav(fmt):
-        return f"the original is {describe(fmt)}, needs {WAV_RULE}"
+    if not rule(fmt):
+        return f"the original is {describe(fmt)}, needs {ORIGINAL_RULE} (by its extension)"
     return None
+
+
+# The extension decides which format the content must have, so a name never lies about it.
+ORIGINAL_RULES = {".wav": _convertible_wav, ".flac": _convertible_flac}
 
 
 def _length_problem(slotted, original):
@@ -858,7 +873,9 @@ def _facts(convert_set):
     grid = "no" if convert_set.grid is None else "yes (corrected)" if convert_set.grid["corrected"] else "yes"
     wav = sum(1 for stem in convert_set.stems if (audio_format(stem) or {}).get("codec") == "wav")
     stems = f"{len(convert_set.stems)} (wav→flac {wav})" if wav else f"{len(convert_set.stems)}"
-    return (f"original {'yes' if convert_set.original is not None else 'no'}, stems {stems}, "
+    original = "no" if convert_set.original is None else \
+        "yes (flac)" if convert_set.original.suffix.lower() == ".flac" else "yes"
+    return (f"original {original}, stems {stems}, "
             f"events {len(convert_set.events)}, grid {grid}")
 
 
