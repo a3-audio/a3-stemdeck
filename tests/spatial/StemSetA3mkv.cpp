@@ -4,7 +4,7 @@
 
 #include "A3mkvFixture.h"
 #include "StemSet.h"
-#include "MkvMuxer.h"   // a3-library internals: a file the writer would never make
+#include "MkvMuxer.h"   // a3-mkv-format internals: a file the writer would never make
 #include "TrackSource.h"
 #include "TwoDeckFixture.h"
 

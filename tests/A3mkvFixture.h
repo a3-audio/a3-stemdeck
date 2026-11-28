@@ -3,7 +3,7 @@
 #pragma once
 
 #include <a3t/Writer.h>
-#include <TestAudio.h>   // a3-library's: TempDir and writeTestWav
+#include <TestAudio.h>   // a3-mkv-format's: TempDir and writeTestWav
 
 // A small .a3mkv (original + four stems, synthetic sines) for the library scan
 // tests; `name` may sit in a sub-folder of the temp dir, which is created.

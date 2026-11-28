@@ -48,12 +48,12 @@ if(NOT EXISTS ${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/MultiEncoder/So
         "then in it (not --recursive): git submodule update --init third_party/IEMPluginSuite")
 endif()
 
-# The a3t library (a3-library submodule): the app links only the reader, the
+# The a3t library (a3-mkv-format submodule): the app links only the reader, the
 # tests also the writer for their fixtures. It builds on StemDeck's own JUCE.
-set(STEMDECK_A3_LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library
-    CACHE PATH "a3-library checkout (submodule) that reads and writes a3t files")
-if(NOT EXISTS ${STEMDECK_A3_LIBRARY_DIR}/CMakeLists.txt)
-    message(FATAL_ERROR "third_party/a3-library is not initialised: git submodule update --init third_party/a3-library")
+set(STEMDECK_A3_MKV_FORMAT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-mkv-format
+    CACHE PATH "a3-mkv-format checkout (submodule) that reads and writes a3t files")
+if(NOT EXISTS ${STEMDECK_A3_MKV_FORMAT_DIR}/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-mkv-format is not initialised: git submodule update --init third_party/a3-mkv-format")
 endif()
 set(A3T_LIBRARY_ONLY ON)
 set(A3T_JUCE_TARGET stemdeck-juce)
@@ -88,7 +88,7 @@ target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-ju
 
 # EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
 # never the library's own CLI or tools; it has no install() rules.
-add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
+add_subdirectory(${STEMDECK_A3_MKV_FORMAT_DIR} a3-mkv-format EXCLUDE_FROM_ALL)
 
 include(${STEMDECK_A3_CORE_DIR}/cmake/A3IemNodes.cmake)
 include(${STEMDECK_A3_CORE_DIR}/third_party/IEMPluginSuite/Versions.cmake)   # only set()s the plug-in versions

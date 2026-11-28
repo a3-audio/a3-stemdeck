@@ -161,7 +161,7 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-links/LinkMap.cpp
     ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-links/LinkPlan.cpp)
 target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/third_party/a3-core/src
-    ${STEMDECK_A3_LIBRARY_DIR}/a3t/tests)   # TestAudio.h: TempDir and writeTestWav
+    ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests)   # TestAudio.h: TempDir and writeTestWav
 target_compile_definitions(stemdeck-tests PRIVATE STEMDECK_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 
 # The session is XML: juce_core, and nothing else of JUCE, comes into the
@@ -360,8 +360,8 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/PurestGain.cpp
     ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/SpatialConfig.cpp)
 target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/third_party/a3-core/src
-    ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_LIBRARY_DIR}/a3t/tests
-    ${STEMDECK_A3_LIBRARY_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
+    ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests
+    ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
 target_compile_definitions(stemdeck-spatial-tests PRIVATE
     STEMDECK_SPATIAL_DATA="${CMAKE_SOURCE_DIR}/third_party/a3-core/data/spatial")
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
