@@ -29,7 +29,8 @@ EEE = "etc/systemd/network/99-default.link.d/stemdeck-eee.conf"
 USB_RULE = "usr/lib/udev/rules.d/90-stemdeck-usb.rules"
 EEE_RULE = "usr/lib/udev/rules.d/80-stemdeck-eee-off.rules"
 RATE_DROP_IN = "usr/share/stemdeck/10-stemdeck-rate.conf"
-A3_CORE_RATE = (REPO / "third_party/a3-core/platform-config/debian-x86_64/a3-core/home/aaa/.local/share"
+# a3-core is no submodule (a3-library carries what both compile): its checkout beside this one, in the umbrella.
+A3_CORE_RATE = (REPO.parent / "a3-core/platform-config/debian-x86_64/a3-core/home/aaa/.local/share"
                 "/a3-core/config/pipewire/pipewire.conf.d/10-a3-rate.conf")
 
 
@@ -360,7 +361,7 @@ class TheStagedTree(unittest.TestCase):
             "default.clock.min-quantum": "64",
         }, clock_settings((stage / RATE_DROP_IN).read_text()))
 
-    @unittest.skipUnless(A3_CORE_RATE.is_file(), "third_party/a3-core is not checked out")
+    @unittest.skipUnless(A3_CORE_RATE.is_file(), "no a3-core checkout beside this one")
     def test_server_rate_is_the_cores(self):
         """One rig, one rate: the deck host runs what a3-core sets on the Core."""
         self.assertEqual(clock_settings(A3_CORE_RATE.read_text()),

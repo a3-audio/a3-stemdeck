@@ -1,10 +1,9 @@
-[submodule "third_party/a3-core"]
-	path = third_party/a3-core
-	url = https://github.com/a3-audio/a3-core
-
 [submodule "a3-stem-separator"]
 	path = a3-stem-separator
 	url = ../a3-stem-separator.git
 [submodule "third_party/a3-mkv-format"]
 	path = third_party/a3-mkv-format
 	url = https://github.com/a3-audio/a3-mkv-format
+[submodule "third_party/a3-library"]
+	path = third_party/a3-library
+	url = https://github.com/a3-audio/a3-library.git

@@ -154,13 +154,13 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
     SpatialLaw.cpp
     ${CMAKE_SOURCE_DIR}/Source/SpatialLaw.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/Laws.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/PurestGain.cpp
     DeckLinks.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLinks.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-links/LinkMap.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-links/LinkPlan.cpp)
-target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/third_party/a3-core/src
+    # a3-library's link planning without its JackLinker: the target a3-links
+    # would bring libjack and stemdeck-juce, a second JUCE beside juce_core here.
+    ${STEMDECK_A3_LIBRARY_DIR}/src/a3-links/LinkMap.cpp
+    ${STEMDECK_A3_LIBRARY_DIR}/src/a3-links/LinkPlan.cpp)
+target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${STEMDECK_A3_LIBRARY_DIR}/src
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests)   # TestAudio.h: TempDir and writeTestWav
 target_compile_definitions(stemdeck-tests PRIVATE STEMDECK_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
 
@@ -191,6 +191,7 @@ add_dependencies(stemdeck-tests stemdeck-gtest-stamp)
 target_compile_options(stemdeck-tests PRIVATE -include ${gtest_stamp_header})
 target_compile_features(stemdeck-tests PRIVATE cxx_std_17)
 target_link_libraries(stemdeck-tests PRIVATE GTest::gtest GTest::gtest_main PkgConfig::RUBBERBAND stemdeck-tests-juce
+    a3-engine-core   # Laws, PurestGain: plain C++
     a3t)   # the full library: fixtures are written with it; the app links only a3t-read
 include(GoogleTest)
 gtest_discover_tests(stemdeck-tests)
@@ -236,12 +237,10 @@ if(XVFB_RUN)
 endif()
 gtest_discover_tests(stemdeck-gui-tests)
 
-# The engine's IEM nodes, compiled into StemDeck's own JUCE (stemdeck-juce).
-# One deck's spatial engine beside them; the engine's SpatialConfig reads the
-# engine's own bed files for the SteadyBed reference.
+# The engine's IEM nodes (a3-library's a3-iem), compiled into StemDeck's own
+# JUCE (stemdeck-juce). One deck's spatial engine beside them.
 add_executable(stemdeck-spatial-tests
     spatial/IemInStemDeck.cpp
-    spatial/SteadyBed.cpp
     spatial/DeckSpatial.cpp
     spatial/DeckSpatialAllocation.cpp
     spatial/DeckSpatialTiming.cpp
@@ -355,17 +354,13 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckLoop.cpp
     ${CMAKE_SOURCE_DIR}/Source/SyncLabels.cpp
     ${CMAKE_SOURCE_DIR}/Source/SurfaceLayout.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Theme.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/Laws.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/PurestGain.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/a3-core/src/a3-engine/SpatialConfig.cpp)
-target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/third_party/a3-core/src
+    ${CMAKE_SOURCE_DIR}/Source/Theme.cpp)
+target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
-target_compile_definitions(stemdeck-spatial-tests PRIVATE
-    STEMDECK_SPATIAL_DATA="${CMAKE_SOURCE_DIR}/third_party/a3-core/data/spatial")
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
-target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-iem-sd PkgConfig::RUBBERBAND PkgConfig::LIBAV
+target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
+    PkgConfig::RUBBERBAND PkgConfig::LIBAV
     a3t)   # the scan tests write .a3mkv fixtures
 # The player (Stage S2) includes the app's JuceHeader.h: StemDeck generates it.
 get_target_property(stemdeck_juce_header_dir StemDeck JUCE_GENERATED_SOURCES_DIRECTORY)
@@ -373,6 +368,21 @@ target_include_directories(stemdeck-spatial-tests PRIVATE ${stemdeck_juce_header
 add_dependencies(stemdeck-spatial-tests StemDeck)
 add_dependencies(stemdeck-spatial-tests stemdeck-gtest-stamp)
 target_compile_options(stemdeck-spatial-tests PRIVATE -include ${gtest_stamp_header})
+# SteadyBed against the engine's own bed: the Core's SpatialConfig reading the
+# Core's bed files. Neither is in a3-library, so the test needs an a3-core
+# checkout beside this one (the umbrella's layout); without it, it is left out.
+set(STEMDECK_A3_CORE_CHECKOUT ${CMAKE_SOURCE_DIR}/../a3-core
+    CACHE PATH "a3-core checkout for the SteadyBed parity test (optional)")
+if(EXISTS ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine/SpatialConfig.cpp
+        AND EXISTS ${STEMDECK_A3_CORE_CHECKOUT}/data/spatial/encoder.parameters.json)
+    target_sources(stemdeck-spatial-tests PRIVATE spatial/SteadyBed.cpp
+        ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine/SpatialConfig.cpp)
+    target_include_directories(stemdeck-spatial-tests PRIVATE ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine)
+    target_compile_definitions(stemdeck-spatial-tests PRIVATE
+        STEMDECK_SPATIAL_DATA="${STEMDECK_A3_CORE_CHECKOUT}/data/spatial")
+else()
+    message(STATUS "No a3-core checkout at ${STEMDECK_A3_CORE_CHECKOUT}: SteadyBed.MatchesTheEnginesBed left out")
+endif()
 # The one-deck screen's tests (S4.4b) build components: under xvfb-run too,
 # never on the display the rig's screen is.
 if(XVFB_RUN)
