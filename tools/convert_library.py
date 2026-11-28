@@ -35,6 +35,11 @@ ledger (`convert-ledger.jsonl`) is the contract with convert_place: per OK
 set `set`, `folder`, `name`, `status`, `uuid`, `a3mkv` {path relative to OUT,
 size, sha256}, `move` [{path relative to the library, size, sha256}: stems,
 events, analysis, original], `meta_sha256`; ASCII JSON, one object a line.
+Each set is planned again right before its build; a set that changed since
+the plan (files, formats, events, grid) fails. Paths are resolved through
+links once; nothing is written through a link. A hung a3t is not timed out:
+supervise the run (SIGTERM or Ctrl-C ends it and removes the set's own
+temporary files).
 
 Caveats: the grid's cache key is the stems' names, sizes and mtimes, so a
 copy of the library made without keeping mtimes fails every set with events
@@ -47,6 +52,7 @@ import json
 import math
 import os
 import re
+import signal
 import stat
 import struct
 import subprocess
@@ -322,8 +328,14 @@ def _convert_set(library, stem_set, cache, original_candidates, duplicate, ungro
 
     return ConvertSet(folder=folder, name=stem_set.name, stems=[file for _, file in slotted],
                       labels=[_label(stem_set.name, slot, file) for slot, file in slotted],
-                      original=original, events_file=events_file, analysis_file=analysis_file_for(first),
+                      original=original, events_file=_present(events_file),
+                      analysis_file=_present(analysis_file_for(first)),
                       events=events, grid=grid, problem="; ".join(problems) or None)
+
+
+def _present(path):
+    """The path when something is there (a link or a FIFO too), else None."""
+    return path if os.path.lexists(path) else None
 
 
 # --- the library ------------------------------------------------------------
@@ -526,7 +538,7 @@ def _move_paths(convert_set):
     """The library files the set replaces, in the ledger's order: stems,
     events, analysis (each if present), the original."""
     paths = list(convert_set.stems)
-    paths += [p for p in (convert_set.events_file, convert_set.analysis_file) if os.path.lexists(p)]
+    paths += [p for p in (convert_set.events_file, convert_set.analysis_file) if p is not None]
     if convert_set.original is not None:
         paths.append(convert_set.original)
     return paths
@@ -543,12 +555,38 @@ def _snapshot(paths):
     return snapshot
 
 
-def _entries(library, paths, snapshot):
-    return [{"path": Path(p).relative_to(library).as_posix(), "size": snapshot[p][0], "sha256": sha256_file(p)}
-            for p in paths]
+def _entries(library, paths, snapshot, known):
+    """The ledger's `move` list; `known` holds hashes taken earlier."""
+    return [{"path": Path(p).relative_to(library).as_posix(), "size": snapshot[p][0],
+             "sha256": known[p] if p in known else sha256_file(p)} for p in paths]
 
 
-def _changed(snapshot):
+def _small_hashes(convert_set):
+    """sha256 of the events and analysis files, taken before the set is
+    planned again, so a change after that read shows in the re-hash."""
+    return {p: sha256_file(p) for p in (convert_set.events_file, convert_set.analysis_file) if p is not None}
+
+
+PLAN_FIELDS = ("stems", "labels", "original", "events_file", "analysis_file", "events", "grid")
+
+
+def change_since_plan(convert_set, library, analysis_xml):
+    """What differs when the set's folder is planned again now, else None:
+    the build must use exactly what the plan saw (its meta comes from it)."""
+    try:
+        sets, _ = plan_library(library, analysis_xml, convert_set.folder)
+    except ValueError:
+        return "the folder is gone"
+    now = [s for s in sets if s.name == convert_set.name]
+    if len(now) != 1:
+        return "the set is gone" if not now else "the set is not unique"
+    if now[0].problem is not None:
+        return now[0].problem
+    differing = [field for field in PLAN_FIELDS if getattr(now[0], field) != getattr(convert_set, field)]
+    return ", ".join(field.replace("_", " ") for field in differing) or None
+
+
+def _changed(snapshot, small):
     for path, before in snapshot.items():
         try:
             info = os.lstat(path)
@@ -556,7 +594,7 @@ def _changed(snapshot):
             return path
         if (info.st_size, info.st_mtime_ns) != before:
             return path
-    return None
+    return next((path for path, digest in small.items() if sha256_file(path) != digest), None)
 
 
 def _file_entry(path, relative):
@@ -587,8 +625,9 @@ class Ledger:
             except ValueError:
                 print(f"note: ledger line {number} is not a JSON record, ignored", file=sys.stderr)
                 continue
-            if isinstance(record, dict) and record.get("status") == LEDGER_OK:
-                self._last_ok[(record.get("folder"), record.get("name"))] = record
+            if isinstance(record, dict) and record.get("status") == LEDGER_OK \
+                    and isinstance(record.get("folder"), str) and isinstance(record.get("name"), str):
+                self._last_ok[(record["folder"], record["name"])] = record
 
     def last_ok(self, convert_set):
         return self._last_ok.get((convert_set.folder, convert_set.name))
@@ -596,6 +635,7 @@ class Ledger:
     def append(self, record):
         line = json.dumps(record, ensure_ascii=True).encode("ascii") + b"\n"
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        created = not os.path.lexists(self.path)
         descriptor = os.open(self.path, os.O_RDWR | os.O_APPEND | os.O_CREAT, 0o644)
         try:
             size = os.fstat(descriptor).st_size
@@ -605,6 +645,8 @@ class Ledger:
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
+        if created:
+            _fsync_path(self.path.parent)
         self._last_ok[(record["folder"], record["name"])] = record
 
 
@@ -654,21 +696,52 @@ def _fsync_path(path):
         os.close(descriptor)
 
 
-def _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, meta):
+def _write_new(path, data):
+    """Creates `path` with `data`; never through a link, never over a file."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+    try:
+        view = memoryview(data)
+        while view:
+            view = view[os.write(descriptor, view):]
+    finally:
+        os.close(descriptor)
+
+
+def _output_folder(out_root, folder, library):
+    """OUT/<folder>, made one folder at a time; refuses a symbolic link on the
+    way and anything that really lies in the library or outside OUT."""
+    real_library = os.path.realpath(library)
+    if _inside(out_root, real_library) or _inside(real_library, out_root):
+        raise ValueError("the output folder and the library contain each other")
+    os.makedirs(out_root, exist_ok=True)
+    out_dir = out_root
+    for part in Path(folder).parts:
+        out_dir = out_dir / part
+        if os.path.islink(out_dir):
+            raise ValueError(f"symbolic link in the output folder: {out_dir}")
+        if not os.path.isdir(out_dir):
+            os.mkdir(out_dir)
+    real = os.path.realpath(out_dir)
+    if not _inside(real, out_root) or _inside(real, real_library):
+        raise ValueError(f"the output folder leads out of OUT or into the library: {out_dir}")
+    return out_dir
+
+
+def _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, small, meta):
     """meta, `a3t build` to the .partial, verify, uuid, rename, ledger.
     Returns None on success, else the reason."""
-    out_dir = out_root / convert_set.folder
+    out_dir = _output_folder(out_root, convert_set.folder, library)
     final = out_dir / (convert_set.name + A3MKV_SUFFIX)
     partial = out_dir / (convert_set.name + A3MKV_SUFFIX + PARTIAL_SUFFIX)
     meta_path = out_dir / f".{convert_set.name}.meta.json"
-    os.makedirs(out_dir, exist_ok=True)
     _remove_own(partial)                       # a crashed run's .partial is never trusted
+    _remove_own(meta_path)
     try:
-        meta_path.write_bytes(meta)
+        _write_new(meta_path, meta)
         code, _, last_line = run_a3t(build_command(a3t, convert_set, meta_path, partial))
         if code != 0:
             return _a3t_failure("build", code, last_line)
-        if not os.path.isfile(partial):
+        if os.path.islink(partial) or not os.path.isfile(partial):
             return "a3t build wrote no file"
         ok, why = _verified(a3t, partial)
         if not ok:
@@ -677,7 +750,7 @@ def _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snaps
         uuid = uuid_from_info(stdout) if code == 0 else None
         if uuid is None:
             return _a3t_failure("info", code, last_line) if code != 0 else "a3t info printed no uuid"
-        changed = _changed(snapshot)
+        changed = _changed(snapshot, small)
         if changed is not None:
             return f"{Path(changed).name} changed during the build"
         _fsync_path(partial)
@@ -693,33 +766,43 @@ def _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snaps
         _remove_own(partial)
 
 
-def build_set(convert_set, library, out_root, a3t, ledger, dry_run):
+def build_set(convert_set, library, out_root, a3t, ledger, dry_run, analysis_xml):
     """One set to `<out_root>/<folder>/<name>.a3mkv`. Reads the library,
     writes only under out_root and the ledger; the final file appears only by
-    renaming a verified .partial."""
+    renaming a verified .partial. `library` and `analysis_xml` are the ones
+    the set was planned with: the set is planned again first, and anything
+    that differs fails it."""
     key = set_key(convert_set)
     if convert_set.problem is not None:
         return Result("FAILED", key, convert_set.problem)
-    library, out_root = Path(os.path.abspath(library)), Path(os.path.abspath(out_root))
+    out_root = Path(os.path.realpath(out_root))
     final = out_root / convert_set.folder / (convert_set.name + A3MKV_SUFFIX)
     try:
         meta = _meta_bytes(convert_set)
     except UnicodeEncodeError:
         return Result("FAILED", key, "the name is not valid UTF-8")
+    paths = _move_paths(convert_set)
     try:
-        paths = [Path(os.path.abspath(p)) for p in _move_paths(convert_set)]
         snapshot = _snapshot(paths)
+        small = _small_hashes(convert_set)
+    except (OSError, ValueError) as error:
+        change = change_since_plan(convert_set, library, analysis_xml)
+        return Result("FAILED", key, f"changed since the plan: {change}" if change else str(error))
+    try:
+        change = change_since_plan(convert_set, library, analysis_xml)
+        if change is not None:
+            return Result("FAILED", key, f"changed since the plan: {change}")
         record = ledger.last_ok(convert_set)
         inputs = None
         if os.path.isfile(final) and not _cheaply_stale(record, library, paths, snapshot):
-            inputs = _entries(library, paths, snapshot)
+            inputs = _entries(library, paths, snapshot, small)
             if _skippable(convert_set, record, final, inputs, hashlib.sha256(meta).hexdigest(), a3t):
                 return Result("SKIPPED", key, "verified, inputs unchanged")
         if dry_run:
             return Result("WOULD-BUILD", key, _facts(convert_set))
         if inputs is None:
-            inputs = _entries(library, paths, snapshot)
-        failure = _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, meta)
+            inputs = _entries(library, paths, snapshot, small)
+        failure = _build_and_record(convert_set, library, out_root, a3t, ledger, inputs, snapshot, small, meta)
     except (OSError, ValueError) as error:
         return Result("FAILED", key, str(error))
     if failure is not None:
@@ -810,11 +893,18 @@ def _inside(path, folder):
     return path == folder or folder in path.parents
 
 
+def _resolved(args):
+    """library, out, ledger, a3t and analysis.xml through every link, once:
+    the checks and the writes use exactly these paths."""
+    for name in ("library", "out", "ledger", "a3t", "analysis_xml"):
+        setattr(args, name, Path(os.path.realpath(getattr(args, name))))
+    return args
+
+
 def _build_refusal(args):
     """Why the build must not start, checked before anything is written."""
-    a3t = os.path.abspath(args.a3t)
-    if not os.path.isfile(a3t) or not os.access(a3t, os.X_OK):
-        return f"the a3t CLI is not an executable file: {shown(a3t)}"
+    if not os.path.isfile(args.a3t) or not os.access(args.a3t, os.X_OK):
+        return f"the a3t CLI is not an executable file: {shown(args.a3t)}"
     if not args.library.is_dir():
         return f"not a folder: {shown(args.library)}"
     if not _readable_xml(args.analysis_xml):
@@ -838,7 +928,24 @@ def _chosen_sets(args):
     return chosen
 
 
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
+def _build_all(args, sets):
+    ledger = Ledger(args.ledger)
+    counts = Counter()
+    for convert_set in sets:
+        result = build_set(convert_set, args.library, args.out, args.a3t, ledger, args.dry_run, args.analysis_xml)
+        counts[result.status] += 1
+        print(result_line(result), flush=True)
+    print(f"sets {len(sets)}: ok {counts['OK']}, skipped {counts['SKIPPED']}, "
+          f"would build {counts['WOULD-BUILD']}, failed {counts['FAILED']}")
+    return 2 if counts["FAILED"] else 0
+
+
 def _build(args):
+    args = _resolved(args)
     refusal = _build_refusal(args)
     if refusal is not None:
         print(refusal, file=sys.stderr)
@@ -849,15 +956,15 @@ def _build(args):
         print(shown(error), file=sys.stderr)
         return 2
     os.nice(19)
-    ledger = Ledger(args.ledger)
-    counts = Counter()
-    for convert_set in sets:
-        result = build_set(convert_set, args.library, args.out, os.path.abspath(args.a3t), ledger, args.dry_run)
-        counts[result.status] += 1
-        print(result_line(result), flush=True)
-    print(f"sets {len(sets)}: ok {counts['OK']}, skipped {counts['SKIPPED']}, "
-          f"would build {counts['WOULD-BUILD']}, failed {counts['FAILED']}")
-    return 2 if counts["FAILED"] else 0
+    # SIGTERM unwinds like Ctrl-C, so a running a3t is killed and the set's own temporary files go.
+    previous = signal.signal(signal.SIGTERM, _interrupt)
+    try:
+        return _build_all(args, sets)
+    except KeyboardInterrupt:
+        print("interrupted; the set in progress was not built", file=sys.stderr)
+        return 2
+    finally:
+        signal.signal(signal.SIGTERM, previous)
 
 
 def main(argv):

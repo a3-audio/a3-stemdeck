@@ -10,6 +10,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -656,7 +657,9 @@ class BuildCase(LibraryCase):
         return [e for e in entries if command is None or e["argv"][0] == command]
 
     def build(self, s, dry_run=False):
-        return cl.build_set(s, self.library, self.out, str(FAKE_A3T), cl.Ledger(self.ledger_path), dry_run)
+        fx.write_analysis(self.xml, self.entries)
+        return cl.build_set(s, self.library, self.out, str(FAKE_A3T), cl.Ledger(self.ledger_path), dry_run,
+                            self.xml)
 
     def records(self):
         if not self.ledger_path.exists():
@@ -723,7 +726,8 @@ class BuildCommand(BuildCase):
         fx.write_analysis(self.xml, self.entries)
         sets, _ = cl.plan_library(Path("my stems"), self.xml)
         ledger = cl.Ledger(Path("convert ledger.jsonl"))
-        result = cl.build_set(sets[0], Path("my stems"), Path("out dir"), str(FAKE_A3T), ledger, False)
+        result = cl.build_set(sets[0], Path("my stems"), Path("out dir"), str(FAKE_A3T), ledger, False,
+                              Path("analysis copy.xml"))
         self.assertEqual(result.status, "OK", result)
         argv = self.calls("build")[0]["argv"]
         paths = [argv[i + 1] for i, a in enumerate(argv) if a in ("--original", "--stem1", "--stem2", "--stem3",
@@ -1070,6 +1074,157 @@ class BuildCli(BuildCase):
         code, out, err = self.run_build(out=sibling)
         self.assertEqual(code, 0, out + err)
         self.assertTrue((sibling / FOLDER / "Song.a3mkv").exists())
+
+
+class ChangedSincePlan(BuildCase):
+    def assertChangedAndUnbuilt(self, result, what):
+        self.assertEqual(result.status, "FAILED", result)
+        self.assertIn("changed since the plan", result.detail)
+        self.assertIn(what, result.detail)
+        self.assertEqual(self.calls(), [])
+        self.assertFalse(self.out.exists())
+        self.assertEqual(self.records(), [])
+
+    def test_UnchangedSinceThePlanBuilds(self):
+        self.song()
+        self.assertEqual(self.build(self.one()).status, "OK")
+
+    def test_EventsFileCreatedAfterThePlanIsFailed(self):
+        files = self.song(events=False)
+        self.add_grid(files)
+        s = self.one()
+        fx.write_events(files[1].with_name(files[1].stem + ".a3events.json"), [fx.shot()])
+        self.assertChangedAndUnbuilt(self.build(s), "events")
+
+    def test_EventsChangedAfterThePlanIsFailed(self):
+        files = self.song()
+        s = self.one()
+        fx.write_events(files[1].with_name(files[1].stem + ".a3events.json"), [fx.shot(2, 48.0)])
+        self.assertChangedAndUnbuilt(self.build(s), "events")
+
+    def test_AnalysisFileCreatedAfterThePlanIsFailed(self):
+        files = self.song(events=False)
+        s = self.one()
+        files[1].with_name(files[1].stem + ".a3analysis.json").write_text("{}", encoding="utf-8")
+        self.assertChangedAndUnbuilt(self.build(s), "analysis file")
+
+    def test_StemReplacedBy48kAfterThePlanIsFailed(self):
+        files = self.song(events=False)
+        s = self.one()
+        fx.write_flac(files[2], rate=48000)
+        self.assertChangedAndUnbuilt(self.build(s), "48000 Hz")
+
+    def test_OriginalRemovedAfterThePlanIsFailed(self):
+        self.song(events=False)
+        s = self.one()
+        (self.library / FOLDER / "originals" / "Song.wav").rename(self.root / "Song.wav")
+        self.assertChangedAndUnbuilt(self.build(s), "original")
+
+    def test_EventsEditedDuringTheBuildIsFailed(self):
+        files = self.song()
+        events = files[1].with_name(files[1].stem + ".a3events.json")
+        real = cl.run_a3t
+
+        def build_then_edit(argv):
+            answer = real(argv)
+            if argv[1] == "build":
+                before = events.stat()
+                events.write_bytes(events.read_bytes().replace(b'"123"', b'"456"'))
+                os.utime(events, ns=(before.st_atime_ns, before.st_mtime_ns))
+            return answer
+
+        with mock.patch.object(cl, "run_a3t", build_then_edit):
+            result = self.build(self.one())
+        self.assertEqual(result.status, "FAILED", result)
+        self.assertIn("changed during the build", result.detail)
+        self.assertFalse(self.final().exists())
+        self.assertEqual(self.records(), [])
+
+
+class OutputSafety(BuildCase):
+    def test_OutThroughALinkInTheLibraryBuildsAtTheRealPlace(self):
+        self.song(events=False)
+        elsewhere = self.root / "elsewhere" / "deep"
+        elsewhere.mkdir(parents=True)
+        (self.library / "link").symlink_to(elsewhere, target_is_directory=True)
+        before = fx.tree_state(self.library)
+        code, out, err = self.run_build(out=f"{self.library}/link/../x")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(fx.tree_state(self.library), before)
+        self.assertFalse((self.library / "x").exists())
+        self.assertEqual((self.root / "elsewhere" / "x" / FOLDER / "Song.a3mkv").read_bytes(), FAKE_FIXED)
+
+    def test_OutThroughALinkBackIntoTheLibraryIsRefused(self):
+        self.song(events=False)
+        (self.root / "door").symlink_to(self.library, target_is_directory=True)
+        before = fx.tree_state(self.library)
+        code, _, err = self.run_build(out=self.root / "door" / "out")
+        self.assertEqual(code, 2)
+        self.assertIn("library", err)
+        self.assertEqual(fx.tree_state(self.library), before)
+
+    def test_MetaLinkIsReplacedNotFollowed(self):
+        files = self.song()
+        s = self.one()
+        (self.out / FOLDER).mkdir(parents=True)
+        link = self.out / FOLDER / ".Song.meta.json"
+        link.symlink_to(files[1])
+        before = fx.tree_state(self.library)
+        self.assertEqual(self.build(s).status, "OK")
+        self.assertEqual(fx.tree_state(self.library), before)
+        self.assertFalse(os.path.lexists(link))
+
+    def test_OutFolderLinkIntoTheLibraryIsRefused(self):
+        self.song()
+        s = self.one()
+        self.out.mkdir()
+        (self.out / "Artist").symlink_to(self.library / "Artist", target_is_directory=True)
+        before = fx.tree_state(self.library)
+        result = self.build(s)
+        self.assertEqual(result.status, "FAILED", result)
+        self.assertIn("symbolic link", result.detail)
+        self.assertEqual(self.calls("build"), [])
+        self.assertEqual(fx.tree_state(self.library), before)
+
+    def test_LedgerIgnoresRecordsWithoutStringNames(self):
+        self.song(events=False)
+        self.ledger_path.write_text('{"status": "OK", "folder": 1, "name": ["x"]}\n'
+                                    '{"status": "OK", "folder": null, "name": "Song"}\n', encoding="utf-8")
+        self.assertEqual(self.build(self.one()).status, "OK")
+
+    def test_CreatingTheLedgerSyncsItsFolder(self):
+        self.song(events=False)
+        synced = []
+        real = cl._fsync_path
+        with mock.patch.object(cl, "_fsync_path", lambda p: (synced.append(Path(p)), real(p))):
+            self.assertEqual(self.build(self.one()).status, "OK")
+        self.assertIn(self.ledger_path.parent, synced)
+
+    def test_SigtermRemovesTheBuildsOwnFiles(self):
+        self.song(events=False)
+        fx.write_analysis(self.xml, self.entries)
+        environment = dict(os.environ, FAKE_A3T_BUILD_SLEEP="Song")
+        process = subprocess.Popen([sys.executable, str(REPO / "tools" / "stemdeck-convert-library"), "build",
+                                    "--library", str(self.library), "--out", str(self.out),
+                                    "--analysis-xml", str(self.xml), "--a3t", str(FAKE_A3T),
+                                    "--ledger", str(self.ledger_path)],
+                                   env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.addCleanup(lambda: process.poll() is None and process.kill())
+        partial = self.out / FOLDER / "Song.a3mkv.partial"
+        for _ in range(400):
+            if partial.exists() or process.poll() is not None:
+                break
+            try:
+                process.wait(timeout=0.05)
+            except subprocess.TimeoutExpired:
+                pass
+        self.assertTrue(partial.exists())
+        process.send_signal(signal.SIGTERM)
+        _, err = process.communicate(timeout=20)
+        self.assertEqual(process.returncode, 2, err)
+        self.assertIn(b"interrupted", err)
+        self.assertEqual(self.leftovers(), [])
+        self.assertFalse(self.final().exists())
 
 
 # --- the real a3t -----------------------------------------------------------

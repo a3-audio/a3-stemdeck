@@ -9,12 +9,14 @@ Every call appends one JSON line to $FAKE_A3T_LOG: its argv and, for
 $FAKE_A3T_UUID and the status lines. The env makes a call fail when its
 value occurs in the --out (build) or FILE (verify) path:
 FAKE_A3T_BUILD_FAIL writes half a file and exits 2, FAKE_A3T_BUILD_KILL
-writes half a file and dies of SIGKILL, FAKE_A3T_VERIFY_FAIL exits 2."""
+writes half a file and dies of SIGKILL, FAKE_A3T_BUILD_SLEEP writes half a
+file and sleeps a minute, FAKE_A3T_VERIFY_FAIL exits 2."""
 
 import json
 import os
 import signal
 import sys
+import time
 
 FIXED = b"fake a3mkv\n"
 DEFAULT_UUID = "00000000-0000-4000-8000-00000000fake"
@@ -50,6 +52,10 @@ def _build(argv):
             os.kill(os.getpid(), signal.SIGKILL)
         sys.stderr.write("a3t: writing the stems\na3t: No space left on device\n")
         return 2
+    if _matches("FAKE_A3T_BUILD_SLEEP", out):
+        with open(out, "wb") as handle:
+            handle.write(FIXED[:4])
+        time.sleep(60)
     with open(out, "wb") as handle:
         handle.write(FIXED)
     print(out)
