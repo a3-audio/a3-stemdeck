@@ -217,13 +217,13 @@ class Originals(LibraryCase):
 
 
 class Formats(LibraryCase):
-    def test_NonFlacStemHasAProblem(self):
+    def test_NonFlacOrWavStemHasAProblem(self):
         files = fx.make_set(self.library, FOLDER, "Song", slots=(1, 2))
         files[2].unlink()
-        fx.write_pcm_wav(self.library / FOLDER / "Song - 2 - Bass.wav")
+        (self.library / FOLDER / "Song - 2 - Bass.mp3").write_bytes(b"ID3\x04\x00" + b"\x00" * 64)
         problem = self.one().problem
         self.assertIn("stem 2", problem)
-        self.assertIn("not FLAC", problem)
+        self.assertIn("not FLAC or WAV", problem)
 
     def test_StemAt48kHasAProblem(self):
         files = fx.make_set(self.library, FOLDER, "Song")
@@ -255,6 +255,76 @@ class Formats(LibraryCase):
         junk.write_bytes(b"not audio at all")
         self.assertIsNone(cl.audio_format(junk))
         self.assertIsNone(cl.audio_format(self.root / "missing.flac"))
+
+
+class WavStems(LibraryCase):
+    """Ruling 2026-11-28: WAV PCM 16/24-bit 44100 Hz stems convert; a3t
+    writes them as 24-bit FLAC (--convert 44100/24)."""
+
+    def wav_stems(self, name="Song", slots=(1, 2, 3, 4), writer=None, **kwargs):
+        writer = writer or (lambda path: fx.write_raw_wav(path, fx.WAVE_FORMAT_PCM, **kwargs))
+        return {slot: writer(self.library / FOLDER / f"{name} - {slot} - {fx.STEM_LABELS[slot - 1]}.wav")
+                for slot in slots}
+
+    def test_Wav24StemsPlanWithTheNote(self):
+        files = self.wav_stems(bits=24)
+        s = self.one()
+        self.assertIsNone(s.problem)
+        self.assertEqual(s.stems, [files[n] for n in (1, 2, 3, 4)])
+        self.assertEqual(s.labels, ["Drums", "Bass", "Other", "Vocals"])
+        code, out, _ = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertIn("WOULD-BUILD Artist/Album/Song: original no, stems 4 (wav→flac 4), events 0, grid no", out)
+
+    def test_Wav16StemsPlan(self):
+        self.wav_stems(writer=lambda path: fx.write_pcm_wav(path, bits=16), slots=(1, 2))
+        self.assertIsNone(self.one().problem)
+
+    def test_ExtensibleWav24StemPlans(self):
+        self.wav_stems(writer=lambda path: fx.write_raw_wav(path, fx.WAVE_FORMAT_EXTENSIBLE, bits=24), slots=(1, 2))
+        self.assertIsNone(self.one().problem)
+
+    def test_WavFloat32BitOr48kStemFailsNamingTheFormat(self):
+        cases = (("WAV float 32-bit 44100 Hz", lambda p: fx.write_raw_wav(p, fx.WAVE_FORMAT_IEEE_FLOAT, bits=32)),
+                 ("WAV PCM 32-bit 44100 Hz", lambda p: fx.write_raw_wav(p, fx.WAVE_FORMAT_PCM, bits=32)),
+                 ("WAV PCM 24-bit 48000 Hz", lambda p: fx.write_raw_wav(p, fx.WAVE_FORMAT_PCM, bits=24, rate=48000)),
+                 ("WAV float 32-bit 44100 Hz", lambda p: fx.write_raw_wav(p, fx.WAVE_FORMAT_EXTENSIBLE, bits=32,
+                                                                          sub_tag=fx.WAVE_FORMAT_IEEE_FLOAT)))
+        for described, writer in cases:
+            with self.subTest(described):
+                self.wav_stems(slots=(1,), bits=24)
+                writer(self.library / FOLDER / "Song - 2 - Bass.wav")
+                problem = self.one().problem
+                self.assertIn(f"stem 2 is {described}", problem)
+                shutil.rmtree(self.library / FOLDER)
+
+    def test_MixedFlacAndWavSetPlans(self):
+        fx.make_set(self.library, FOLDER, "Song", slots=(1, 2))
+        self.wav_stems(slots=(3, 4), bits=24)
+        s = self.one()
+        self.assertIsNone(s.problem)
+        self.assertEqual(len(s.stems), 4)
+        code, out, _ = self.run_cli()
+        self.assertIn("stems 4 (wav→flac 2)", out)
+
+    def test_WavStemLengthMustMatch(self):
+        self.wav_stems(slots=(1,), bits=24)
+        fx.write_raw_wav(self.library / FOLDER / "Song - 2 - Bass.wav", fx.WAVE_FORMAT_PCM, bits=24,
+                         frames=fx.FRAMES - 1)
+        self.assertIn("track lengths differ", self.one().problem)
+
+    def test_WavStemsAndAWavOriginalLengthMustMatch(self):
+        self.wav_stems(slots=(1, 2), bits=24)
+        self.original("Song", frames=fx.FRAMES + 10)
+        self.assertIn("track lengths differ", self.one().problem)
+
+    def test_WavStemSetBuildsWithTheSameCommand(self):
+        files = self.wav_stems(slots=(1, 2), bits=24)
+        s = self.one()
+        command = cl.build_command("/x/a3t", s, Path("/o/m.json"), Path("/o/S.a3mkv.partial"))
+        self.assertEqual(command, ["/x/a3t", "build", "--no-original", "--stem1", str(files[1]),
+                                   "--stem2", str(files[2]), "--convert", "44100/24",
+                                   "--meta", "/o/m.json", "--out", "/o/S.a3mkv.partial"])
 
 
 class Grids(LibraryCase):
@@ -1256,6 +1326,30 @@ class RealA3t(BuildCase):
         done = subprocess.run([A3T_CLI, "info", str(path)], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout
+
+    def test_BuildsFromWav24StemsBitExact(self):
+        files = {}
+        for slot in (1, 2):
+            path = self.library / FOLDER / f"Wavy - {slot} - {fx.STEM_LABELS[slot - 1]}.wav"
+            files[slot] = self.sine(path, 220 * slot, ["-c:a", "pcm_s24le"])
+        code, out, err = self.run_build(a3t=A3T_CLI)
+        print("\n--- wav build ---\n" + out + err, end="")
+        self.assertEqual(code, 0, out + err)
+        info = self.info(self.final("Wavy"))
+        self.assertIn("tracks: 3\n", info)
+        self.assertIn("stems: 2\n", info)
+        self.assertIn("original: none\n", info)
+
+        def samples(path, stream):
+            done = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path), "-map", stream,
+                                   "-f", "s24le", "-c:a", "pcm_s24le", "-"], capture_output=True, check=True)
+            return done.stdout
+
+        source, built = samples(files[1], "0:a:0"), samples(self.final("Wavy"), "0:a:1")
+        print(f"stem 1: {len(source)} bytes source, {len(built)} bytes decoded, "
+              f"md5 {hashlib.md5(source).hexdigest()} / {hashlib.md5(built).hexdigest()}")
+        self.assertGreater(len(source), 0)
+        self.assertEqual(hashlib.md5(built).hexdigest(), hashlib.md5(source).hexdigest())
 
     def test_BuildsRealFilesTheA3tReadsBack(self):
         name = "-Ünï 'q' set"

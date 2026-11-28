@@ -10,10 +10,12 @@ A set is found the way StemDeck finds it (prepare_events.find_sets; folders
 called `originals` hold no sets). Its original is `<folder>/originals/<name>.wav`,
 the name exact, the extension in any case; an original no set claims is
 reported (UNMATCHED-ORIGINAL), never guessed. Without an original the file
-gets a silent track 0. Stems are slots 1..k without a gap, FLAC at 44100 Hz;
-the original is WAV, PCM integer 16 or 24 bit (plain or EXTENSIBLE) at
-44100 Hz: the build converts to 44100/24, so nothing is resampled. Anything
-else fails with the format named. The grid comes from analysis.xml by the
+gets a silent track 0. Stems are slots 1..k without a gap, each FLAC at
+44100 Hz or WAV PCM integer 16 or 24 bit (plain or EXTENSIBLE) at 44100 Hz,
+mixed freely; the original is such a WAV. The build converts every track to
+44100/24, so nothing is resampled: WAV stems become 24-bit FLAC (16-bit
+padded, lossless), and the plan says `stems K (wav→flac N)`. Anything else
+fails with the format named. The grid comes from analysis.xml by the
 stems' cache key (a corrected grid first, marked); events go into the file
 verbatim and need a grid. The set's `.a3analysis.json` stays out of the file.
 
@@ -202,12 +204,22 @@ def _stem_problems(slotted):
             continue
         fmt = audio_format(file)
         if fmt is None:
-            problems.append(f"stem {slot} unreadable or not audio ({file.name})")
-        elif fmt["codec"] != "flac":
-            problems.append(f"stem {slot} is {describe(fmt)}, not FLAC")
-        elif fmt["sampleRate"] != TARGET_RATE:
+            problems.append(f"stem {slot} is not FLAC or WAV, or unreadable ({file.name})")
+        elif fmt["codec"] == "flac" and fmt["sampleRate"] != TARGET_RATE:
             problems.append(f"stem {slot} is {describe(fmt)}, needs {TARGET_RATE} Hz")
+        elif fmt["codec"] == "wav" and not _convertible_wav(fmt):
+            problems.append(f"stem {slot} is {describe(fmt)}, needs FLAC {TARGET_RATE} Hz or {WAV_RULE}")
     return problems
+
+
+WAV_RULE = f"WAV PCM 16 or 24-bit {TARGET_RATE} Hz"
+
+
+def _convertible_wav(fmt):
+    """WAV that `--convert 44100/24` turns into 24-bit FLAC without
+    resampling or losing bits: PCM integer 16 or 24 bit at 44100 Hz."""
+    return fmt["codec"] == "wav" and fmt["encoding"] == "pcm" and fmt["bitDepth"] in ORIGINAL_DEPTHS \
+        and fmt["sampleRate"] == TARGET_RATE
 
 
 def _original_problem(original):
@@ -220,13 +232,12 @@ def _original_problem(original):
     if not regular:
         return f"the original is not a regular file ({original.name})"
     if original.suffix.lower() != ORIGINAL_SUFFIX:
-        return f"the original is {original.name}, must be WAV PCM 16 or 24-bit {TARGET_RATE} Hz"
+        return f"the original is {original.name}, must be {WAV_RULE}"
     fmt = audio_format(original)
     if fmt is None:
         return f"the original is unreadable or not audio ({original.name})"
-    if fmt["codec"] != "wav" or fmt["encoding"] != "pcm" or fmt["bitDepth"] not in ORIGINAL_DEPTHS \
-            or fmt["sampleRate"] != TARGET_RATE:
-        return f"the original is {describe(fmt)}, needs WAV PCM 16 or 24-bit {TARGET_RATE} Hz"
+    if not _convertible_wav(fmt):
+        return f"the original is {describe(fmt)}, needs {WAV_RULE}"
     return None
 
 
@@ -845,7 +856,9 @@ def set_path(convert_set):
 
 def _facts(convert_set):
     grid = "no" if convert_set.grid is None else "yes (corrected)" if convert_set.grid["corrected"] else "yes"
-    return (f"original {'yes' if convert_set.original is not None else 'no'}, stems {len(convert_set.stems)}, "
+    wav = sum(1 for stem in convert_set.stems if (audio_format(stem) or {}).get("codec") == "wav")
+    stems = f"{len(convert_set.stems)} (wav→flac {wav})" if wav else f"{len(convert_set.stems)}"
+    return (f"original {'yes' if convert_set.original is not None else 'no'}, stems {stems}, "
             f"events {len(convert_set.events)}, grid {grid}")
 
 
