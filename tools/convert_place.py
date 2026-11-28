@@ -24,8 +24,10 @@ Never deleted, never overwritten: the only file this script removes is its own
 fails (EXDEV or anything else) stops the set as PARTIAL naming the file. The
 ledger is untrusted: absolute paths, `..`, empty or `.` components, a move
 path outside `<folder>` or `<folder>/originals`, an a3mkv path other than
-`<folder>/<name>.a3mkv`, and symbolic links anywhere below the three roots
-fail the set. Records with fields of the wrong type are ignored with a note.
+`<folder>/<name>.a3mkv`, a move file named `*.a3mkv` or `*.a3tmp`, a name
+that cannot be a file name (a lone surrogate), and symbolic links anywhere
+below the three roots fail the set. Records with fields of the wrong type are
+ignored with a note. `--only` naming a folder no record has exits 2.
 
 States of a set, read from the disk on every run (no state file):
 
@@ -42,10 +44,14 @@ States of a set, read from the disk on every run (no state file):
     -> FAILED with nothing changed. Then:
       1. target absent: copy incoming to `.<name>.a3mkv.a3tmp` beside it
          (a stale one from a killed run is replaced), fsync, check the copy's
-         sha256, rename to `<name>.a3mkv`, fsync the folder; on failure only
-         the temporary goes -> FAILED
+         sha256, hard-link it to `<name>.a3mkv` (fails if that name exists,
+         so nothing is overwritten) and remove the temporary; where hard
+         links are not supported, rename after checking the name is free.
+         On failure only the temporary goes -> FAILED. Then fsync the
+         folder; if that fails -> PARTIAL before any move
       2. each file still in the library: create alt's folders, rename;
-         a failure -> PARTIAL
+         a failure -> PARTIAL. (Between the "alt target is free" check and
+         the rename a file created by someone else would be replaced.)
       3. fsync the folders -> OK
     A rerun after a stop anywhere resumes: after 1 the target is "same" and
     the files are in the library; after part of 2 some are in alt with the
@@ -57,12 +63,14 @@ the checks and the renames are not one atomic step). Run it supervised; it
 calls os.nice(19)."""
 
 import argparse
+import errno
 import hashlib
 import json
 import os
 import stat
 import sys
 from collections import namedtuple
+from pathlib import PurePosixPath
 
 Result = namedtuple("Result", "status set detail")
 
@@ -72,6 +80,7 @@ ORIGINALS = "originals"
 LEDGER_OK = "OK"
 LEDGER_VERSION = 1
 CHUNK = 1 << 20
+NO_HARD_LINKS = frozenset((errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EXDEV, errno.EMLINK))
 HEX = frozenset("0123456789abcdef")
 
 
@@ -108,6 +117,8 @@ def shown(text):
             out.append(f"\\u{code:04x}")
         elif 0xDC80 <= code <= 0xDCFF:
             out.append(f"\\x{code - 0xDC00:02x}")
+        elif 0xD800 <= code <= 0xDFFF:            # a lone surrogate no file name can hold
+            out.append(f"\\u{code:04x}")
         else:
             out.append(character)
     return "".join(out)
@@ -217,6 +228,17 @@ def checked_name(name):
     return name
 
 
+def unencodable(record):
+    """The first ledger string that is no file name (os.fsencode refuses it), or None."""
+    texts = [record["folder"], record["name"], record["a3mkv"]["path"]] + [entry["path"] for entry in record["move"]]
+    for text in texts:
+        try:
+            os.fsencode(text)
+        except UnicodeError:
+            return text
+    return None
+
+
 def set_key(record):
     folder, name = record.get("folder"), record.get("name")
     if not isinstance(folder, str) or not isinstance(name, str):
@@ -311,17 +333,17 @@ def copy_hashed(source, descriptor):
                 view = view[os.write(descriptor, view):]
 
 
-def fsync_folder(path):
+def fsync_folder(path, strict=False):
+    """Make a rename in the folder durable; errors raise only when strict."""
     try:
         descriptor = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
     except OSError:
-        return
-    try:
-        os.fsync(descriptor)
-    except OSError:
-        pass
-    finally:
-        os.close(descriptor)
+        if strict:
+            raise
 
 
 def existing_ancestor(path):
@@ -382,9 +404,8 @@ class SetPlan:
         parts = relative_parts(entry["path"], "move")
         if parts[:-1] not in (self.folder, self.folder + [ORIGINALS]):
             raise refused(f"move path outside the set's folder: {entry['path']}")
-        if parts[:-1] == self.folder and parts[-1] in (self.name + A3MKV_SUFFIX,
-                                                       "." + self.name + A3MKV_SUFFIX + TMP_SUFFIX):
-            raise refused(f"move path is the set's own .a3mkv: {entry['path']}")
+        if parts[-1].endswith((A3MKV_SUFFIX, TMP_SUFFIX)):
+            raise refused(f"move path names an .a3mkv or a temporary: {entry['path']}")
         return entry, parts
 
 
@@ -430,6 +451,22 @@ def _remove_own_tmp(path):
         os.unlink(path)
 
 
+def _publish(plan):
+    """The temporary under the final name, never over an existing file."""
+    appeared = refused(f"{plan.name}{A3MKV_SUFFIX} appeared in the library meanwhile")
+    try:
+        os.link(plan.tmp, plan.target)
+        return
+    except FileExistsError:
+        raise appeared
+    except OSError as error:
+        if error.errno not in NO_HARD_LINKS:
+            raise
+    if os.path.lexists(plan.target):
+        raise appeared
+    os.rename(plan.tmp, plan.target)
+
+
 def _place_a3mkv(plan):
     """Step 1: copy beside the target, check, rename. Only the temporary is ever removed."""
     try:
@@ -443,9 +480,7 @@ def _place_a3mkv(plan):
                 os.close(descriptor)
             if written != (plan.record["a3mkv"]["size"], plan.record["a3mkv"]["sha256"]):
                 raise refused("incoming file changed during the copy")
-            if os.path.lexists(plan.target):
-                raise refused(f"{plan.name}{A3MKV_SUFFIX} appeared in the library meanwhile")
-            os.rename(plan.tmp, plan.target)
+            _publish(plan)
         except BaseException:
             try:
                 _remove_own_tmp(plan.tmp)
@@ -454,7 +489,15 @@ def _place_a3mkv(plan):
             raise
     except OSError as error:
         raise refused(f"could not place {plan.name}{A3MKV_SUFFIX}: {error.strerror or error}")
-    fsync_folder(joined(plan.library, plan.folder))
+    try:
+        _remove_own_tmp(plan.tmp)
+    except OSError:
+        pass                                   # a stale temporary; the next run replaces it
+    try:
+        fsync_folder(joined(plan.library, plan.folder), strict=True)
+    except OSError as error:
+        raise Stop("PARTIAL", f"{plan.name}{A3MKV_SUFFIX} is in place but its folder could not be synced "
+                              f"({error.strerror or error}); nothing moved, rerun to resume")
 
 
 def _move_old_files(plan, in_library):
@@ -509,6 +552,9 @@ def place_set(record, library, alt, incoming, dry_run):
     problem = record_problem(record)
     if problem:
         return Result("FAILED", key, f"unusable ledger record: {problem}")
+    bad = unencodable(record)
+    if bad is not None:
+        return Result("FAILED", key, f"unusable ledger record: not a file name: {bad}")
     roots = [os.path.realpath(os.fspath(root)) for root in (library, alt, incoming)]
     try:
         status, detail = _place(record, *roots, dry_run)
@@ -516,6 +562,8 @@ def place_set(record, library, alt, incoming, dry_run):
         return Result(stop.status, key, stop.detail)
     except OSError as error:
         return Result("FAILED", key, f"{error.strerror or error}: {error.filename or ''}")
+    except ValueError as error:
+        return Result("FAILED", key, f"unusable ledger record: {error}")
     return Result(status, key, detail)
 
 
@@ -539,10 +587,15 @@ def _root_refusal(library, alt, incoming, ledger):
 
 
 def _only(value):
+    """`--only` as the folder records carry (as convert_library normalises it);
+    ValueError for an absolute path or `..`."""
     if value is None:
         return None
-    value = value.rstrip("/")
-    return "" if value in ("", ".") else value
+    relative = PurePosixPath(value)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError(f"--only takes a folder relative to the library: {value}")
+    posix = relative.as_posix()
+    return "" if posix == "." else posix
 
 
 def main(argv):
@@ -558,15 +611,20 @@ def main(argv):
     library, alt, incoming, ledger = (os.path.realpath(os.path.expanduser(path))
                                       for path in (args.library, args.alt, args.incoming, args.ledger))
     refusal = _root_refusal(library, alt, incoming, ledger)
+    try:
+        only = _only(args.only)
+    except ValueError as error:
+        refusal = refusal or str(error)
     if refusal:
         print("convert_place: " + shown(refusal), file=sys.stderr)
         return 2
+    records = [record for record in read_ledger(ledger) if only is None or record["folder"] == only]
+    if only is not None and not records:
+        print("convert_place: " + shown(f"no ledger record in folder {only or '.'}"), file=sys.stderr)
+        return 2
     os.nice(19)
-    only = _only(args.only)
     counts = dict.fromkeys(("OK", "SKIPPED", "WOULD-PLACE", "FAILED", "PARTIAL"), 0)
-    for record in read_ledger(ledger):
-        if only is not None and record["folder"] != only:
-            continue
+    for record in records:
         result = place_set(record, library, alt, incoming, args.dry_run)
         counts[result.status] += 1
         print(result_line(result), flush=True)

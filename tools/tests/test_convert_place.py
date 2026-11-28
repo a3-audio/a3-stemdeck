@@ -11,6 +11,7 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -62,16 +63,18 @@ class PlaceCase(unittest.TestCase):
         self.incoming.mkdir()
         self.records = []
 
-    def make_set(self, name, folder=FOLDER, stems=4, events=True, analysis=True, original=True, a3mkv=None):
+    def make_set(self, name, folder=FOLDER, stems=4, events=True, analysis=True, original=True, a3mkv=None,
+                 sidecar=None):
         """Old files in the library, the built file in incoming, the record."""
         base = self.library / folder
         moves = []
         for slot in range(1, stems + 1):
             moves.append(f"{name} - {slot} - Stem{slot}.flac")
+        sidecar = name if sidecar is None else sidecar
         if events:
-            moves.append(f"{name}.a3events.json")
+            moves.append(f"{sidecar}.a3events.json")
         if analysis:
-            moves.append(f"{name}.a3analysis.json")
+            moves.append(f"{sidecar}.a3analysis.json")
         if original:
             moves.append(f"originals/{name}.wav")
         move = []
@@ -479,10 +482,14 @@ class Resuming(PlaceCase):
                 raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
             return real_rename(source, destination)
 
-        with mock.patch.object(cp.os, "rename", side_effect=rename):
-            result = self.place(record)
-        self.assertEqual(result.status, "FAILED")
-        self.assert_untouched(record)
+        no_space = OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+        no_links = OSError(errno.EPERM, os.strerror(errno.EPERM))
+        for link_error in (no_space, no_links):
+            with self.subTest(link=link_error.errno), mock.patch.object(cp.os, "link", side_effect=link_error), \
+                    mock.patch.object(cp.os, "rename", side_effect=rename):
+                result = self.place(record)
+            self.assertEqual(result.status, "FAILED")
+            self.assert_untouched(record)
 
     def test_IncomingChangedDuringTheCopyIsFailed(self):
         record = self.make_set("Racing")
@@ -669,6 +676,128 @@ class CommandLine(PlaceCase):
 
     def test_ShownKeepsALineOneLine(self):
         self.assertEqual(cp.shown("a\nb\r\x1b \\"), "a\\nb\\r\\x1b\\u2028\\\\")
+
+
+class FixRound1(PlaceCase):
+    def test_UnencodableNameFailsThatSetOnly(self):
+        good = self.make_set("Good")
+        bad = json.loads(json.dumps(self.make_set("Bad")))
+        bad["name"] = "x\ud800y"
+        bad["set"] = FOLDER + "/x\ud800y"
+        self.write_ledger([json.dumps(bad), json.dumps(good)])
+        code, out, _ = self.run_cli(ledger=False)
+        self.assertEqual(code, 2, out)
+        self.assert_placed(good)
+        self.assertIn("FAILED Artist/Album/x\\ud800y: ", out)
+        out.encode("utf-8")
+
+    def test_UnencodableMovePathFails(self):
+        record = self.make_set("Path")
+        broken = json.loads(json.dumps(record))
+        broken["move"][0]["path"] = FOLDER + "/a\udfffb.flac"
+        result = self.place(broken)
+        self.assertEqual(result.status, "FAILED")
+        self.assert_untouched(record)
+
+    def test_PlaceSetCatchesValueError(self):
+        record = self.make_set("Value")
+        with mock.patch.object(cp, "_place", side_effect=ValueError("boom")):
+            result = self.place(record)
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("boom", result.detail)
+
+    def test_ShownEscapesEverySurrogate(self):
+        self.assertEqual(cp.shown("a\ud800b\udcffc"), "a\\ud800b\\xffc")
+
+    def test_OnlyIsNormalised(self):
+        record = self.make_set("C1", folder="C")
+        code, out, _ = self.run_cli("--only", "./C")
+        self.assertEqual(code, 0, out)
+        self.assert_placed(record)
+        record = self.make_set("AB", folder="a/b")
+        code, out, _ = self.run_cli("--only", "a//b")
+        self.assertEqual(code, 0, out)
+        self.assert_placed(record)
+
+    def test_OnlyRefusesAbsoluteAndDotDot(self):
+        self.make_set("C1", folder="C")
+        before_alt = tree(self.alt)
+        for only in ("/", "/C", "../C", "C/../C"):
+            with self.subTest(only=only):
+                code, out, err = self.run_cli("--only", only)
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+                self.assertIn("--only", err)
+        self.assertEqual(tree(self.alt), before_alt)
+
+    def test_OnlyWithoutAMatchingRecordExitsTwo(self):
+        record = self.make_set("C1", folder="Artist/Album")
+        code, out, err = self.run_cli("--only", "Artist/Albun")
+        self.assertEqual(code, 2)
+        self.assertIn("no ledger record in folder Artist/Albun", err)
+        self.assert_untouched(record)
+
+    def test_TargetCreatedBeforeTheLinkIsNotOverwritten(self):
+        record = self.make_set("Intruder")
+        real_link = os.link
+
+        def link(source, destination, *args, **kwargs):
+            Path(destination).write_bytes(b"someone else")
+            return real_link(source, destination, *args, **kwargs)
+
+        with mock.patch.object(cp.os, "link", side_effect=link):
+            result = self.place(record)
+        self.assertEqual(result.status, "FAILED")
+        self.assertIn("meanwhile", result.detail)
+        self.assertEqual(self.target(record).read_bytes(), b"someone else")
+        self.assertEqual(self.leftover_tmps(), [])
+        for entry in record["move"]:
+            self.assertTrue((self.library / entry["path"]).exists())
+
+    def test_LinkNotSupportedFallsBackToRename(self):
+        record = self.make_set("NoLinks")
+        with mock.patch.object(cp.os, "link", side_effect=OSError(errno.EPERM, os.strerror(errno.EPERM))):
+            result = self.place(record)
+        self.assertEqual(result.status, "OK", result)
+        self.assert_placed(record)
+
+    def test_MoveEntryNamedLikeAnA3mkvOrTmpIsRefused(self):
+        for bad in ("Other.a3mkv", ".x.a3mkv.a3tmp", "originals/y.a3mkv"):
+            with self.subTest(bad=bad):
+                record = self.make_set("Guard")
+                path = self.library / FOLDER / bad
+                path.write_bytes(b"z")
+                record["move"].append({"path": f"{FOLDER}/{bad}", "size": 1, "sha256": digest(b"z")})
+                before = tree(self.root)
+                self.assertEqual(self.place(record).status, "FAILED")
+                self.assertEqual(tree(self.root), before)
+                path.unlink()
+
+    def test_RealSidecarNamesAreMovedAway(self):
+        record = self.make_set("Real", sidecar="Real - 1 - Stem1")
+        self.assertEqual(self.place(record).status, "OK")
+        self.assert_placed(record)
+        for suffix in (".a3events.json", ".a3analysis.json"):
+            self.assertFalse(os.path.lexists(self.library / FOLDER / f"Real - 1 - Stem1{suffix}"))
+            self.assertTrue((self.alt / FOLDER / f"Real - 1 - Stem1{suffix}").is_file())
+
+    def test_FolderSyncFailureAfterPlacingIsPartialBeforeAnyMove(self):
+        record = self.make_set("Sync")
+        real_fsync = os.fsync
+
+        def fsync(descriptor):
+            if stat.S_ISDIR(os.fstat(descriptor).st_mode):
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+            return real_fsync(descriptor)
+
+        with mock.patch.object(cp.os, "fsync", side_effect=fsync):
+            result = self.place(record)
+        self.assertEqual(result.status, "PARTIAL", result)
+        self.assertEqual(self.target(record).read_bytes(), self.incoming_bytes(record))
+        for entry in record["move"]:
+            self.assertTrue((self.library / entry["path"]).exists())
+        self.assertEqual(self.place(record).status, "OK")
+        self.assert_placed(record)
 
 
 class Standalone(unittest.TestCase):
