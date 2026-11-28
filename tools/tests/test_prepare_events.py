@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """stemdeck-prepare-events: event files for a whole library.
 
-The schema check below mirrors Source/StemEventsFile.cpp (the loader): every
+The schema check below mirrors a3-analysis src/StemEventsFile.cpp (the loader): every
 file the tool writes has to pass it, or the app would drop events."""
 
 import contextlib

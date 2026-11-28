@@ -20,6 +20,7 @@ inline juce::File makeA3mkv (TempDir& temp, const juce::String& name, a3t::A3tDa
 
 	a3t::WriteRequest request;
 	request.original = writeTestWav (sources, "original.wav", rate, 2, 16, frames, 440.0);
+	request.stems.resize ((size_t) a3t::numStems);
 	for (int s = 0; s < a3t::numStems; ++s)
 		request.stems[(size_t) s] = writeTestWav (sources, "stem" + juce::String (s) + ".wav", rate, 2, 16, frames, 220.0 + 110.0 * s);
 	if (data.uuid.isEmpty())

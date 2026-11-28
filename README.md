@@ -34,10 +34,14 @@ FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays str
 
 The code StemDeck shares with the A³ Core (gain laws, JACK link planning, the IEM spatial nodes) comes from
 [a3-library](https://github.com/a3-audio/a3-library), the submodule `third_party/a3-library`, which carries
-IEMPluginSuite as its own submodule. None of them is initialised recursively:
+IEMPluginSuite as its own submodule. The analysis StemDeck shares with A³ Tunes (stem set scan and decoding,
+tempo, bar phase, sections, waveform columns, the events file) comes from
+[a3-analysis](https://github.com/a3-audio/a3-analysis), the submodule `third_party/a3-analysis`; it uses
+StemDeck's a3-library and a3-mkv-format, so its own submodules stay uninitialised. None of them is
+initialised recursively:
 
 ```sh
-git submodule update --init third_party/a3-library third_party/a3-mkv-format
+git submodule update --init third_party/a3-library third_party/a3-mkv-format third_party/a3-analysis
 git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite
 ```
 

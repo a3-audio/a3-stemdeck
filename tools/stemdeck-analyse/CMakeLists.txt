@@ -7,21 +7,7 @@ juce_generate_juce_header(stemdeck-analyse)
 set_target_properties(stemdeck-analyse PROPERTIES EXCLUDE_FROM_ALL ON)
 
 target_sources(stemdeck-analyse PRIVATE
-    Main.cpp
-    ${CMAKE_SOURCE_DIR}/Source/TempoAnalysis.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SectionAnalysis.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Sections.cpp
-    ${CMAKE_SOURCE_DIR}/Source/FileLock.cpp
-    ${CMAKE_SOURCE_DIR}/Source/BarPhase.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CachedGrid.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemSet.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemReader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStemReader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStemInfo.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStems.cpp
-    ${CMAKE_SOURCE_DIR}/Source/LibraryPath.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemNames.cpp)
-target_include_directories(stemdeck-analyse PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+    Main.cpp)
 
 target_compile_definitions(stemdeck-analyse PRIVATE
     JUCE_WEB_BROWSER=0
@@ -29,10 +15,11 @@ target_compile_definitions(stemdeck-analyse PRIVATE
 
 target_link_libraries(stemdeck-analyse
     PRIVATE
-        juce::juce_audio_formats
-        juce::juce_dsp
+        # The analysis comes from a3-analysis, built on stemdeck-juce: its
+        # JUCE, not a second one compiled from the juce:: modules here.
+        stemdeck-juce
+        a3-analysis
         PkgConfig::AUDIO_CODECS
-        PkgConfig::LIBAV
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags)

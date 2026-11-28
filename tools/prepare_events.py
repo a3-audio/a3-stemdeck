@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Event files for a whole library: StemDeck's prepared events, v1 format.
 
-Writes <first stem>.a3events.json beside each set (Source/StemEventsFile.cpp
+Writes <first stem>.a3events.json beside each set (a3-analysis src/StemEventsFile.cpp
 is the format, and the loader this has to satisfy). An event's "bars" is one of
 0.25, 0.5, 1, 2, 4 or 8 (BAR_LENGTHS); the rules write half a bar or more, a
 quarter bar only comes from the DJ's hand. The optional "speed" is the shot's
 tempo step, 0.25, 0.5, 1, 2 or 4 (SPEEDS; missing is 1): the rules choose none
 yet, and a hand event's speed is kept as it is. A set is found the way
-Source/StemSet.cpp and Source/StemNames.cpp find it, minimally; its tempo and
+a3-analysis src/StemSet.cpp and src/StemNames.cpp find it, minimally; its tempo and
 first beat are read from the app's analysis cache (~/.config/StemDeck/
 analysis.xml), so a set the app has never loaded has no grid and is skipped
 and reported. The track's length is read from the first file's header.

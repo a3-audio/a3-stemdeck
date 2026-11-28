@@ -2,10 +2,6 @@ find_package(GTest REQUIRED)
 add_executable(stemdeck-tests
     Smoke.cpp
     A3tLink.cpp
-    A3tAdapter.cpp
-    ${CMAKE_SOURCE_DIR}/Source/A3tAdapter.cpp
-    A3mkvInfo.cpp
-    ${CMAKE_SOURCE_DIR}/Source/A3mkvInfo.cpp
     PlayMode.cpp
     ${CMAKE_SOURCE_DIR}/Source/PlayMode.cpp
     CueLight.cpp
@@ -14,39 +10,16 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/CuePlay.cpp
     DeckLoop.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLoop.cpp
-    WaveformScale.cpp
-    WaveformColumns.cpp
     OverviewGesture.cpp
-    BarPhase.cpp
-    ${CMAKE_SOURCE_DIR}/Source/BarPhase.cpp
-    AnalysisSteps.cpp
-    CachedGrid.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CachedGrid.cpp
-    Buses.cpp
     Outputs.cpp
     StereoMaster.cpp
-    GridEdit.cpp
     AutoDj.cpp
-    MotionLite.cpp
-    ${CMAKE_SOURCE_DIR}/Source/MotionLite.cpp
     OrbitSwipe.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
-    StemEvents.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemEvents.cpp
-    StemEventsFile.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemEventsFile.cpp
     EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
-    TrackEvents.cpp
-    TrackEventsA3mkv.cpp
-    LibraryGrids.cpp
-    ${CMAKE_SOURCE_DIR}/Source/LibraryGrids.cpp
-    ${CMAKE_SOURCE_DIR}/Source/TrackEvents.cpp
-    EventScheduler.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventScheduler.cpp
     EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
-    PositionEvents.cpp
     TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
     EventMarkerLayout.cpp
@@ -60,7 +33,6 @@ add_executable(stemdeck-tests
     Scs3d.cpp
     ${CMAKE_SOURCE_DIR}/Source/Scs3d.cpp
     ${CMAKE_SOURCE_DIR}/Source/AutoDj.cpp
-    ${CMAKE_SOURCE_DIR}/Source/GridEdit.cpp
     ProLinkPackets.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProLinkPackets.cpp
     ProLinkAnnouncer.cpp
@@ -86,10 +58,6 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/SyncLabels.cpp
     BeatScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/BeatScheduler.cpp
-    LibraryPath.cpp
-    ${CMAKE_SOURCE_DIR}/Source/LibraryPath.cpp
-    StemNames.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemNames.cpp
     StemJob.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemJob.cpp
     ProcessGroup.cpp
@@ -109,15 +77,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/FolderStep.cpp
     DataPaths.cpp
     ${CMAKE_SOURCE_DIR}/Source/DataPaths.cpp
-    NiStems.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStems.cpp
-    NiStemInfo.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStemInfo.cpp
-    SectionFeatures.cpp
-    Sections.cpp
     Preview.cpp
     ${CMAKE_SOURCE_DIR}/Source/Preview.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Sections.cpp
     SurfaceLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/SurfaceLayout.cpp
     LibraryFolders.cpp
@@ -152,8 +113,6 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/LinkInterface.cpp
     DeckInstance.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
-    SpatialLaw.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SpatialLaw.cpp
     DeckLinks.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLinks.cpp
     # a3-library's link planning without its JackLinker: the target a3-links
@@ -192,6 +151,7 @@ target_compile_options(stemdeck-tests PRIVATE -include ${gtest_stamp_header})
 target_compile_features(stemdeck-tests PRIVATE cxx_std_17)
 target_link_libraries(stemdeck-tests PRIVATE GTest::gtest GTest::gtest_main PkgConfig::RUBBERBAND stemdeck-tests-juce
     a3-engine-core   # Laws, PurestGain: plain C++
+    a3-analysis   # stem sets, grid, sections, events file
     a3t)   # the full library: fixtures are written with it; the app links only a3t-read
 include(GoogleTest)
 gtest_discover_tests(stemdeck-tests)
@@ -213,10 +173,7 @@ add_executable(stemdeck-gui-tests
     ${CMAKE_SOURCE_DIR}/Source/OneShotKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemViewer.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemEvents.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckMotion.cpp
-    ${CMAKE_SOURCE_DIR}/Source/MotionLite.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/PointerInjector.cpp
     ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp)
@@ -224,7 +181,7 @@ target_include_directories(stemdeck-gui-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source
 target_compile_features(stemdeck-gui-tests PRIVATE cxx_std_17)
 target_compile_definitions(stemdeck-gui-tests PRIVATE
     JUCE_USE_CURL=0 JUCE_WEB_BROWSER=0 JUCE_STANDALONE_APPLICATION=0 JUCE_MODAL_LOOPS_PERMITTED=1)
-target_link_libraries(stemdeck-gui-tests PRIVATE GTest::gtest GTest::gtest_main
+target_link_libraries(stemdeck-gui-tests PRIVATE GTest::gtest GTest::gtest_main a3-analysis
     juce::juce_gui_basics juce::juce_audio_basics juce::juce_recommended_config_flags)
 add_dependencies(stemdeck-gui-tests stemdeck-gtest-stamp)
 target_compile_options(stemdeck-gui-tests PRIVATE -include ${gtest_stamp_header})
@@ -255,17 +212,13 @@ add_executable(stemdeck-spatial-tests
     spatial/PlayerContinue.cpp
     spatial/PlayerKeyLockEngine.cpp
     spatial/StemCreatorLock.cpp
-    spatial/AnalysisCache.cpp
     spatial/Recorder.cpp
     spatial/RecorderControls.cpp
     spatial/EmptySlots.cpp
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp
-    spatial/NiStemReader.cpp
-    spatial/A3mkvStemReader.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
-    ${CMAKE_SOURCE_DIR}/Source/A3mkvInfo.cpp
     spatial/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeyboard.cpp
@@ -281,32 +234,14 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckSpatial.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckSpatialPorts.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckHost.cpp
-    ${CMAKE_SOURCE_DIR}/Source/TrackEvents.cpp
-    ${CMAKE_SOURCE_DIR}/Source/A3tAdapter.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemEvents.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemEventsFile.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckAudio.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemCreator.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemCreatorLock.cpp
-    ${CMAKE_SOURCE_DIR}/Source/FileLock.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemJob.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProcessGroup.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemNames.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemSet.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStems.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStemInfo.cpp
-    ${CMAKE_SOURCE_DIR}/Source/NiStemReader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/A3mkvStemReader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemReader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/LibraryPath.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemLevels.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
-    ${CMAKE_SOURCE_DIR}/Source/TempoAnalysis.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SectionAnalysis.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Sections.cpp
-    ${CMAKE_SOURCE_DIR}/Source/BarPhase.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CachedGrid.cpp
     ${CMAKE_SOURCE_DIR}/Source/FollowLeader.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckFollow.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckSync.cpp
@@ -321,8 +256,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/BeatScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckMotion.cpp
-    ${CMAKE_SOURCE_DIR}/Source/MotionLite.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemDeckPlayer.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyLockStretcher.cpp
@@ -331,8 +264,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckLink.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruth.cpp
-    ${CMAKE_SOURCE_DIR}/Source/GridEdit.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SpatialLaw.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckView.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemColumn.cpp
     ${CMAKE_SOURCE_DIR}/Source/AuxPots.cpp
@@ -359,7 +290,7 @@ target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/So
     ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
-target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
+target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem a3-analysis
     PkgConfig::RUBBERBAND PkgConfig::LIBAV
     a3t)   # the scan tests write .a3mkv fixtures
 # The player (Stage S2) includes the app's JuceHeader.h: StemDeck generates it.

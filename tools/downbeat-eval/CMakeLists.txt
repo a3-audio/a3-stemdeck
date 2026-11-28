@@ -7,15 +7,7 @@ juce_generate_juce_header(stemdeck-downbeat-eval)
 set_target_properties(stemdeck-downbeat-eval PROPERTIES EXCLUDE_FROM_ALL ON)
 
 target_sources(stemdeck-downbeat-eval PRIVATE
-    Main.cpp
-    ${CMAKE_SOURCE_DIR}/Source/TempoAnalysis.cpp
-    ${CMAKE_SOURCE_DIR}/Source/FileLock.cpp
-    ${CMAKE_SOURCE_DIR}/Source/BarPhase.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CachedGrid.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemSet.cpp
-    ${CMAKE_SOURCE_DIR}/Source/LibraryPath.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemNames.cpp)
-target_include_directories(stemdeck-downbeat-eval PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+    Main.cpp)
 
 target_compile_definitions(stemdeck-downbeat-eval PRIVATE
     JUCE_WEB_BROWSER=0
@@ -23,8 +15,10 @@ target_compile_definitions(stemdeck-downbeat-eval PRIVATE
 
 target_link_libraries(stemdeck-downbeat-eval
     PRIVATE
-        juce::juce_audio_formats
-        juce::juce_dsp
+        # The analysis comes from a3-analysis, built on stemdeck-juce: its
+        # JUCE, not a second one compiled from the juce:: modules here.
+        stemdeck-juce
+        a3-analysis
         PkgConfig::AUDIO_CODECS
     PUBLIC
         juce::juce_recommended_config_flags
