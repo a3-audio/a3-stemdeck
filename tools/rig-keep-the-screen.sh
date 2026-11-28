@@ -13,6 +13,9 @@
 # (a3nuc2, 2026-10-05). Then StemDeck stays on the screen.
 set -u
 STATE="${XDG_RUNTIME_DIR:-/tmp}/stemdeck-visible-workspace"
+# The window is titled "StemDeck <deck letter>"; an exact "StemDeck" never matched (the loop below then
+# sat out its full 30 s on every start, 2026-11-28).
+WINDOW_TITLE='^StemDeck( [A-Z])?$'
 
 # Whether workspace number $1 holds a window.
 has_a_window() {
@@ -44,7 +47,7 @@ case "${1:-}" in
         # Until its main window is there -- the last of the three JUCE builds
         # as it comes up -- and a moment more, then put the screen back.
         for _ in $(seq 1 60); do
-            xdotool search --name '^StemDeck$' >/dev/null 2>&1 && break
+            xdotool search --name "$WINDOW_TITLE" >/dev/null 2>&1 && break
             sleep 0.5
         done
         sleep 2
