@@ -169,15 +169,16 @@ add_executable(stemdeck-gui-tests
     ${CMAKE_SOURCE_DIR}/Source/WorkspacePanel.cpp
     ${CMAKE_SOURCE_DIR}/Source/Workspaces.cpp
     ${CMAKE_SOURCE_DIR}/Source/SpawnOutput.cpp
-    StemViewer.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemSpatialPopup.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneShotKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemViewer.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckMotion.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/PointerInjector.cpp
-    ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp)
+    ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp
+    # a3-library's sphere view without its target: a3-spatial-view is built on
+    # stemdeck-juce's definitions, this runner on its own (as for LinkMap above).
+    ${STEMDECK_A3_LIBRARY_DIR}/src/a3-spatial/StemViewer.cpp)
 target_include_directories(stemdeck-gui-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 target_compile_features(stemdeck-gui-tests PRIVATE cxx_std_17)
 target_compile_definitions(stemdeck-gui-tests PRIVATE
@@ -199,9 +200,7 @@ gtest_discover_tests(stemdeck-gui-tests)
 # JUCE (stemdeck-juce). One deck's spatial engine beside them.
 add_executable(stemdeck-spatial-tests
     spatial/IemInStemDeck.cpp
-    spatial/DeckSpatial.cpp
     spatial/DeckSpatialAllocation.cpp
-    spatial/DeckSpatialTiming.cpp
     spatial/DeckSpatialPorts.cpp
     spatial/DeckSpatialMotion.cpp
     spatial/DeckHost.cpp
@@ -232,8 +231,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/RecorderControls.cpp
     ${CMAKE_SOURCE_DIR}/Source/RecordTarget.cpp
     ${CMAKE_SOURCE_DIR}/Source/DataPaths.cpp
-    ${CMAKE_SOURCE_DIR}/Source/SteadyBed.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckSpatial.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckSpatialPorts.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckHost.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
@@ -271,7 +268,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/AuxPots.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneShotKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemViewer.cpp
     ${CMAKE_SOURCE_DIR}/Source/LevelMeter.cpp
     ${CMAKE_SOURCE_DIR}/Source/MeterBallistics.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckPanel.cpp
@@ -290,9 +286,11 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/Theme.cpp)
 target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests
+    ${STEMDECK_A3_LIBRARY_DIR}/tests/spatial   # DeckSpatialFixture.h: the engine's tests moved there
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
-target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem a3-analysis
+target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
+    a3-spatial a3-spatial-view a3-analysis
     PkgConfig::RUBBERBAND PkgConfig::LIBAV
     a3t)   # the scan tests write .a3mkv fixtures
 # The player (Stage S2) includes the app's JuceHeader.h: StemDeck generates it.
@@ -301,21 +299,6 @@ target_include_directories(stemdeck-spatial-tests PRIVATE ${stemdeck_juce_header
 add_dependencies(stemdeck-spatial-tests StemDeck)
 add_dependencies(stemdeck-spatial-tests stemdeck-gtest-stamp)
 target_compile_options(stemdeck-spatial-tests PRIVATE -include ${gtest_stamp_header})
-# SteadyBed against the engine's own bed: the Core's SpatialConfig reading the
-# Core's bed files. Neither is in a3-library, so the test needs an a3-core
-# checkout beside this one (the umbrella's layout); without it, it is left out.
-set(STEMDECK_A3_CORE_CHECKOUT ${CMAKE_SOURCE_DIR}/../a3-core
-    CACHE PATH "a3-core checkout for the SteadyBed parity test (optional)")
-if(EXISTS ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine/SpatialConfig.cpp
-        AND EXISTS ${STEMDECK_A3_CORE_CHECKOUT}/data/spatial/encoder.parameters.json)
-    target_sources(stemdeck-spatial-tests PRIVATE spatial/SteadyBed.cpp
-        ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine/SpatialConfig.cpp)
-    target_include_directories(stemdeck-spatial-tests PRIVATE ${STEMDECK_A3_CORE_CHECKOUT}/src/a3-engine)
-    target_compile_definitions(stemdeck-spatial-tests PRIVATE
-        STEMDECK_SPATIAL_DATA="${STEMDECK_A3_CORE_CHECKOUT}/data/spatial")
-else()
-    message(STATUS "No a3-core checkout at ${STEMDECK_A3_CORE_CHECKOUT}: SteadyBed.MatchesTheEnginesBed left out")
-endif()
 # The one-deck screen's tests (S4.4b) build components: under xvfb-run too,
 # never on the display the rig's screen is.
 if(XVFB_RUN)

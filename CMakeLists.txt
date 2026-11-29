@@ -40,7 +40,8 @@ pkg_check_modules(RUBBERBAND REQUIRED IMPORTED_TARGET rubberband)
 pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
 
 # The code StemDeck shares with the Core (a3-library submodule): the gain laws,
-# the link planning and the IEM nodes (spatial audio), built on StemDeck's own
+# the link planning, the IEM nodes and the deck's spatial engine with its sphere
+# view (spatial audio), built on StemDeck's own
 # JUCE. IEM is a3-library's own submodule; neither is recursive.
 set(STEMDECK_A3_LIBRARY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-library
     CACHE PATH "a3-library checkout (submodule): gain laws, link planning, IEM nodes")
@@ -100,6 +101,10 @@ add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
 # optimisation as the app's in every build type (JUCE's -O3 unless Debug).
 target_link_libraries(a3-engine-core PRIVATE juce::juce_recommended_config_flags)
 target_link_libraries(a3-links PRIVATE juce::juce_recommended_config_flags)
+# The spatial engine and the sphere view were StemDeck's own sources until 2026-11-29 (now
+# a3-library's src/a3-spatial): the same optimisation as the app's, as above.
+target_link_libraries(a3-spatial PRIVATE juce::juce_recommended_config_flags)
+target_link_libraries(a3-spatial-view PRIVATE juce::juce_recommended_config_flags)
 
 # EXCLUDE_FROM_ALL: only what StemDeck and its tests link (a3t-read, a3t) is built,
 # never the library's own CLI or tools; it has no install() rules.
@@ -223,8 +228,6 @@ target_sources(StemDeck PRIVATE
     Source/PanelWorkspacePoller.cpp
     Source/PanelLink.cpp
     Source/PanelDevice.cpp
-    Source/SteadyBed.cpp
-    Source/DeckSpatial.cpp
     Source/DeckSpatialPorts.cpp
     Source/DeckHost.cpp
     Source/OneDeckAudio.cpp
@@ -241,7 +244,6 @@ target_sources(StemDeck PRIVATE
     Source/OneDeckView.cpp
     Source/LevelMeter.cpp
     Source/DeckMotion.cpp
-    Source/StemViewer.cpp
     Source/DeckLinks.cpp)
 
 target_compile_definitions(StemDeck PRIVATE
@@ -254,6 +256,8 @@ target_link_libraries(StemDeck
         a3-engine-core
         a3-links
         a3-iem
+        a3-spatial
+        a3-spatial-view
         a3-analysis
         PkgConfig::AUDIO_CODECS
         PkgConfig::JACK

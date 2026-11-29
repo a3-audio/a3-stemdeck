@@ -15,7 +15,8 @@ ANALYSIS_SRC = REPO / "third_party/a3-analysis/src"
 BUILD_FILES = [REPO / "CMakeLists.txt", *REPO.glob("tests/**/CMakeLists.txt"),
                *REPO.glob("tools/**/CMakeLists.txt")]
 # What moved on 2026-11-28 (a3-analysis imported them from a3-stemdeck 865896c):
-# checked even when the submodule is not initialised.
+# checked even when the submodule is not initialised. SpatialLaw and Buses.h moved
+# on to a3-library on 2026-11-29; they stay listed, as none may come back to Source/.
 MOVED = """A3mkvInfo.cpp A3mkvInfo.h A3mkvStemReader.cpp A3mkvStemReader.h A3tAdapter.cpp
 A3tAdapter.h AnalysisSteps.h BarPhase.cpp BarPhase.h Buses.h CachedGrid.cpp CachedGrid.h
 EventScheduler.cpp EventScheduler.h FileLock.cpp FileLock.h GridAction.h GridEdit.cpp GridEdit.h

@@ -3,7 +3,7 @@
 // The CPU gate's measurement without a test runner, to copy to a machine and run
 // there: no JACK, no audio device, no network.
 //   stemdeck-spatial-timing [blocks]      (default 2000)
-#include "../../tests/spatial/SpatialTiming.h"
+#include "SpatialTiming.h"
 
 #include <cstdlib>
 #include <iostream>

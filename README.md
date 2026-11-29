@@ -32,7 +32,8 @@ apt install libjack-jackd2-dev libflac-dev libvorbis-dev libogg-dev librubberban
 
 FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays straight from the library.
 
-The code StemDeck shares with the A³ Core (gain laws, JACK link planning, the IEM spatial nodes) comes from
+The code StemDeck shares with the A³ Core (gain laws, JACK link planning, the IEM spatial nodes, the deck's
+spatial engine and its sphere view) comes from
 [a3-library](https://github.com/a3-audio/a3-library), the submodule `third_party/a3-library`, which carries
 IEMPluginSuite as its own submodule. The analysis StemDeck shares with A³ Tunes (stem set scan and decoding,
 tempo, bar phase, sections, waveform columns, the events file) comes from
@@ -91,9 +92,9 @@ cmake --build build --target stemdeck-tests
 ctest --test-dir build
 ```
 
-`ctest` runs what was built; it does not build. `SteadyBed.MatchesTheEnginesBed` compares the deck's bed
-with the Core's own and needs an a3-core checkout beside this one (`../a3-core`, as in a3-system;
-`-DSTEMDECK_A3_CORE_CHECKOUT=<path>` elsewhere); without it the test is left out. The Python tools have their own tests:
+`ctest` runs what was built; it does not build. The spatial engine's own tests (among them
+`SteadyBed.MatchesTheEnginesBed`, which compares the deck's bed with the Core's) run in a3-library since
+2026-11-29. The Python tools have their own tests:
 `python3 -m unittest discover -s tools/tests`.
 
 How often the analysis finds the bar's one where a DJ put it by hand: with the tests configured,
