@@ -43,6 +43,15 @@ DeckHost::DeckHost (juce::AudioFormatManager& formatManager, juce::ThreadPool& a
 {
 	ports.motion().setEventsEnabled (true);   // the session's switch comes later and may turn it off
 	eventsSaver.save = [this] { return events.saveIfDue (nowSeconds()) || ! events.hasUnsaved(); };
+	recDrainer.tick = [this]
+	{
+		if (! events.recPressed())
+			return false;
+		if (deckPlayer.isPlaying())
+			events.recTick (playheadBeat(), nowSeconds());
+		events.drain();
+		return true;
+	};
 }
 
 DeckHost::~DeckHost() = default;
@@ -525,6 +534,41 @@ bool DeckHost::stepEvents (bool stepped)
 	recorded.reset();
 	eventsSaver.startTimer (saveCheckMs);
 	return true;
+}
+
+bool DeckHost::recPress (SphereRec::Target target, SphereRec::Value value, int stem)
+{
+	const auto pressed = events.recPress (target, value, playheadBeat(), deckPlayer.isPlaying(), stem, nowSeconds());
+	if (events.recPressed())
+		recDrainer.startTimerHz (recDrainHz);
+	eventsSaver.startTimer (saveCheckMs);
+	return pressed;
+}
+
+void DeckHost::recMove (SphereRec::Value value)
+{
+	events.recMove (value, playheadBeat(), nowSeconds());
+}
+
+void DeckHost::recRelease()
+{
+	events.recRelease (nowSeconds());
+	recDrainer.stopTimer();
+	eventsSaver.startTimer (saveCheckMs);
+}
+
+bool DeckHost::changeDocument (const std::function<bool (EventDocument&)>& edit)
+{
+	if (! events.changeDocument (edit, nowSeconds()))
+		return false;
+	eventsSaver.startTimer (saveCheckMs);
+	return true;
+}
+
+void DeckHost::RecDrainer::timerCallback()
+{
+	if (tick == nullptr || ! tick())
+		stopTimer();
 }
 
 std::optional<juce::String> DeckHost::eventsNote() const

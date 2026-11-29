@@ -198,6 +198,11 @@ namespace surface
 		return s;
 	}
 
+	Rect eventSheet (const Sections& s)
+	{
+		return { s.band.x, s.band.y, s.band.w, s.library.bottom() - s.band.y };
+	}
+
 	namespace
 	{
 		// One deck's tile, from its outer edge to its inner one (towards the

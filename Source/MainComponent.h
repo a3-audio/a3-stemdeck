@@ -25,6 +25,7 @@
 #include "StemCreatorLink.h"
 #include "DeckHost.h"
 #include "EventStrip.h"
+#include "EventSheet.h"
 #include "Theme.h"
 #include "LibraryGrids.h"
 #include "TempoAnalysis.h"
@@ -169,6 +170,10 @@ private:
 	// Each deck's event strip (EventStrip.h), under its tile in the band; its
 	// markers on the deck's rolling waveform, its 3D REC fed by the stem popups' pads.
 	std::array<std::unique_ptr<EventStrip>, numDecks> eventStrips;
+	// Each deck's 3D event sheet (EventSheet.h), opened by a second tap on a selected marker, over
+	// the band and the library; one open at a time.
+	std::array<std::unique_ptr<EventSheet>, numDecks> eventSheets;
+	void toggleSheet (int deckIndex, int stem);
 
 	juce::TextButton settingsButton { "Settings" };
 	OnScreenKeys keys;   // KEYS and onboard

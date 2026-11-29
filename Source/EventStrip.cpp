@@ -81,7 +81,7 @@ void EventStrip::showOn (ScrollingWaveform& shownOn, OverviewWaveform& alsoShown
 {
 	waveform = &shownOn;
 	overview = &alsoShownOn;
-	waveform->onMarkerTapped = [this] (int index) { select (index); };
+	waveform->onMarkerTapped = [this] (int index) { tapMarker (index); };
 	showEvents();
 }
 
@@ -114,6 +114,15 @@ int EventStrip::selected() const
 	if (! selection)
 		return -1;
 	return host.trackEvents().list().indexAt (selection->first, selection->second);
+}
+
+// The first tap selects; a tap on the selected marker opens the sheet on its stem.
+void EventStrip::tapMarker (int index)
+{
+	const auto& list = host.trackEvents().list().events();
+	if (index >= 0 && index < (int) list.size() && index == selected() && onOpenSheet)
+		return onOpenSheet (list[(size_t) index].stem);
+	select (index);
 }
 
 void EventStrip::select (int index)

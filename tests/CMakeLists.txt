@@ -215,6 +215,7 @@ add_executable(stemdeck-spatial-tests
     spatial/EmptySlots.cpp
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp
+    spatial/EventSheet.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
     spatial/DecodeGrowing.cpp
@@ -272,6 +273,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/Waveforms.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventMarkerView.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventStrip.cpp
+    ${CMAKE_SOURCE_DIR}/Source/EventSheet.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogWheel.cpp
     ${CMAKE_SOURCE_DIR}/Source/CueLight.cpp

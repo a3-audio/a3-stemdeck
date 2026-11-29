@@ -1,0 +1,568 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include <gtest/gtest.h>
+
+#include "A3mkvFixture.h"
+#include "EventSheet.h"
+#include "EventStrip.h"
+#include "OneDeckAudio.h"
+#include "StemThumbnails.h"
+#include "SurfaceJuce.h"
+#include "SurfaceLayout.h"
+#include "Theme.h"
+#include "TwoDeckFixture.h"
+#include "Waveforms.h"
+
+#include <PathRecorder.h>
+
+#include <iostream>
+#include <vector>
+
+// The deck's 3D event sheet (plan 11, Task 6.4) on a real deck at the rig's 768 x 1024: an .a3mkv
+// with a grid of 120 BPM (a beat is 0.5 s), its event strip and rolling waveform, and the sheet
+// over the band and the library of the two-deck screen. Every section of that screen stands in
+// the window as a block of its own colour, so a picture shows what the sheet covers.
+namespace
+{
+constexpr double bpm = 120.0;
+constexpr int screenWidth = 768, screenHeight = 1024;
+constexpr int fingertip = 63;   // 9 mm on the rig's 7" panel (about 7 px a millimetre)
+
+a3t::Event setpos (int stem, double beat, double azimuth = 0.0, std::vector<a3t::PathPoint> path = {})
+{
+	a3t::Event e;
+	e.type = a3t::EventType::setpos;
+	e.stem = stem;
+	e.beat = beat;
+	e.azimuth = azimuth;
+	e.path = std::move (path);
+	return e;
+}
+
+a3t::Event shot (int stem, double beat)
+{
+	a3t::Event e;
+	e.type = a3t::EventType::shot;
+	e.stem = stem;
+	e.beat = beat;
+	return e;
+}
+
+struct Block : juce::Component
+{
+	explicit Block (juce::Colour c) : colour (c) { setOpaque (true); }
+	void paint (juce::Graphics& g) override { g.fillAll (colour); }
+	juce::Colour colour;
+};
+
+// Where two pictures differ, as the bounding box of the differing pixels.
+juce::Rectangle<int> differenceBounds (const juce::Image& a, const juce::Image& b)
+{
+	const juce::Image::BitmapData first (a, juce::Image::BitmapData::readOnly), second (b, juce::Image::BitmapData::readOnly);
+	juce::Rectangle<int> bounds;
+	for (int y = 0; y < a.getHeight(); ++y)
+		for (int x = 0; x < a.getWidth(); ++x)
+			if (first.getPixelColour (x, y) != second.getPixelColour (x, y))
+				bounds = bounds.getUnion ({ x, y, 1, 1 });
+	return bounds;
+}
+
+int pixelsChanged (const juce::Image& a, const juce::Image& b, juce::Rectangle<int> area)
+{
+	int changed = 0;
+	for (int y = area.getY(); y < area.getBottom(); ++y)
+		for (int x = area.getX(); x < area.getRight(); ++x)
+			changed += a.getPixelAt (x, y) != b.getPixelAt (x, y) ? 1 : 0;
+	return changed;
+}
+
+class EventSheetTest : public ::testing::Test
+{
+protected:
+	void SetUp() override
+	{
+		formats.registerBasicFormats();
+		audio.prepareToPlay (twodeck::block, twodeck::rate);
+
+		window.setLookAndFeel (&look);
+		window.setSize (screenWidth, screenHeight);
+		layout = surface::sections (screenWidth, screenHeight);
+		const auto place = [this] (juce::Colour colour, const surface::Rect& r) {
+			blocks.push_back (std::make_unique<Block> (colour));
+			blocks.back()->setBounds (surface::toJuce (r));
+			window.addAndMakeVisible (*blocks.back());
+			return blocks.back().get();
+		};
+		place (juce::Colours::darkred, layout.waveA);
+		place (juce::Colours::darkblue, layout.waveB);
+		place (juce::Colours::darkgreen, layout.events[0]);
+		place (juce::Colours::darkgreen, layout.events[1]);
+		place (juce::Colours::purple, layout.deck[0]);
+		place (juce::Colours::purple, layout.deck[1]);
+		place (juce::Colours::olive, layout.mixer);
+		place (juce::Colours::teal, layout.band);
+		library = place (juce::Colours::orange, layout.library);
+
+		sheet.setLibrary (library);
+		window.addChildComponent (sheet);
+		sheet.setBounds (surface::toJuce (surface::eventSheet (layout)));
+
+		wave.setSize (layout.waveA.w, layout.waveA.h);
+		strip.secondsNow = [this] { return clock; };
+		strip.showOn (wave, overview);
+		strip.onOpenSheet = [this] (int stem) { sheet.openOrClose (stem); };
+	}
+
+	void TearDown() override
+	{
+		sheet.close();
+		window.removeAllChildren();
+		window.setLookAndFeel (nullptr);
+		pool.removeAllJobs (true, 5000);
+		audio.releaseResources();
+	}
+
+	DeckHost& host() { return audio.host(); }
+	const std::vector<a3t::Event>& documentEvents() { return host().trackEvents().document().events(); }
+
+	// An .a3mkv with a grid and these events, loaded on the deck.
+	void loadA3mkv (std::vector<a3t::Event> events)
+	{
+		a3t::A3tData data;
+		data.revision = 3;
+		data.analysis.grid = a3t::Grid {};
+		data.analysis.grid->bpm = bpm;
+		data.events = std::move (events);
+		makeA3mkv (dir, "Song.a3mkv", data, 6.0);
+		const auto sets = StemSet::scanFolder (dir.dir, formats);
+		ASSERT_EQ (sets.size(), 1u);
+		ASSERT_EQ (host().load (sets[0]), juce::String());
+		ASSERT_TRUE (host().hasGrid());
+		strip.refresh();
+	}
+
+	// A set of loose WAV stems with a cached grid: its events file keeps shots only.
+	void loadLooseStems()
+	{
+		StemSet set;
+		set.name = "noise";
+		for (int s = 0; s < StemDeckPlayer::numStems; ++s)
+		{
+			set.files[(size_t) s] = dir.dir.getChildFile ("stem" + juce::String (s) + ".wav");
+			set.stemNames[(size_t) s] = "stem" + juce::String (s);
+			twodeck::writeNoiseStem (set.files[(size_t) s], 41 + s);
+		}
+		cache.store (set, { bpm, 0.0 });
+		ASSERT_EQ (host().load (set), juce::String());
+		ASSERT_TRUE (host().hasGrid());
+		strip.refresh();
+	}
+
+	void playheadAt (double beat) { host().player().setPosition (beat * 60.0 / bpm); }
+
+	juce::Image screen() { return window.createComponentSnapshot (window.getLocalBounds(), false, 1.0f); }
+
+	// A press, moves and a release of the blob in the sphere, at the directions given.
+	void dragBlob (const std::vector<std::pair<double, double>>& directions, const std::function<void (size_t)>& between = {})
+	{
+		auto& sphere = sheet.sphereView();
+		for (size_t i = 0; i < directions.size(); ++i)
+		{
+			if (between)
+				between (i);
+			const auto at = sphere.pointOf (directions[i].first, directions[i].second);
+			sphere.dragBlob (i == 0 ? SphereView::Blob::down : SphereView::Blob::move, at);
+		}
+		const auto last = directions.back();
+		sphere.dragBlob (SphereView::Blob::up, sphere.pointOf (last.first, last.second));
+	}
+
+	juce::ScopedJuceInitialiser_GUI juceInitialiser;
+	TempDir dir;
+	juce::AudioFormatManager formats;
+	juce::ThreadPool pool;
+	AnalysisCache cache { dir.dir.getChildFile ("analysis.xml") };
+	OneDeckAudio audio { formats, pool, cache };
+	DJLookAndFeel look;
+	juce::AudioThumbnailCache thumbCache { 4 };
+	StemThumbnails thumbnails { formats, thumbCache };
+	ScrollingWaveform wave { audio.host().player(), thumbnails, 0 };
+	OverviewWaveform overview { audio.host().player(), thumbnails };
+	EventStrip strip { audio.host(), 0, 2 };
+	EventSheet sheet { audio.host(), strip, 0 };
+	juce::Component window;
+	surface::Sections layout;
+	std::vector<std::unique_ptr<Block>> blocks;
+	juce::Component* library = nullptr;
+	double clock = 100.0;
+};
+}
+
+// The rig's real two-deck layout leaves the library 149 px: no 300 px sphere and no fingertip key
+// fit there. The sheet takes the band and the library; the waveforms, the event strips, the decks
+// (their transport) and the mixer stay where they are.
+TEST_F (EventSheetTest, SheetOpensOverTheLibraryAndTheBandOnly)
+{
+	const auto area = surface::eventSheet (layout);
+	EXPECT_TRUE (area.contains (layout.library));
+	EXPECT_TRUE (area.contains (layout.band));
+	EXPECT_EQ (area.y, layout.band.y);
+	EXPECT_EQ (area.bottom(), layout.library.bottom());
+	for (const auto& kept : { layout.topBar, layout.waveA, layout.waveB, layout.events[0], layout.events[1], layout.deck[0],
+							  layout.deck[1], layout.mixer })
+		EXPECT_FALSE (area.intersects (kept)) << kept.x << "," << kept.y << " " << kept.w << "x" << kept.h;
+	std::cout << "[ sheet    ] " << area.x << "," << area.y << " " << area.w << "x" << area.h << " of " << screenWidth << "x"
+			  << screenHeight << " (library " << layout.library.h << " px, band " << layout.band.h << " px)\n";
+
+	loadA3mkv ({});
+	sheet.open (1);
+	EXPECT_TRUE (sheet.isVisible());
+	EXPECT_EQ (sheet.getBounds(), surface::toJuce (area));
+}
+
+TEST_F (EventSheetTest, WaveformsAndDecksStayVisibleWhileOpen)
+{
+	loadA3mkv ({});
+	const auto before = screen();
+	sheet.open (0);
+	const auto after = screen();
+	const auto changed = differenceBounds (before, after);
+	EXPECT_FALSE (changed.isEmpty());
+	EXPECT_TRUE (sheet.getBounds().contains (changed)) << changed.toString();
+	for (const auto& kept : { layout.waveA, layout.waveB, layout.events[0], layout.deck[0], layout.deck[1], layout.mixer })
+		EXPECT_EQ (pixelsChanged (before, after, surface::toJuce (kept)), 0);
+	EXPECT_TRUE (blocks[0]->isVisible()) << "waveform A";
+	EXPECT_TRUE (blocks[1]->isVisible()) << "waveform B";
+}
+
+TEST_F (EventSheetTest, LibraryComesBackAfterClose)
+{
+	loadA3mkv ({});
+	const auto before = screen();
+	sheet.open (2);
+	EXPECT_FALSE (library->isVisible()) << "the sheet stands in its place";
+	sheet.closeKey().onClick();
+	EXPECT_FALSE (sheet.isVisible());
+	EXPECT_TRUE (library->isVisible());
+	EXPECT_TRUE (differenceBounds (before, screen()).isEmpty()) << "the screen is as it was";
+}
+
+TEST_F (EventSheetTest, EveryKeyIsAFingertip)
+{
+	loadA3mkv ({ setpos (0, 0.0, 10.0, { { 4.0, 40.0, 0.0 } }) });
+	sheet.open (0);
+	std::vector<juce::Component*> controls;
+	std::function<void (juce::Component&)> collect = [&] (juce::Component& c) {
+		for (auto* child : c.getChildren())
+		{
+			if (! child->isVisible())
+				continue;
+			if (dynamic_cast<juce::Button*> (child) != nullptr || dynamic_cast<juce::Slider*> (child) != nullptr)
+				controls.push_back (child);
+			else if (dynamic_cast<SphereView*> (child) == nullptr)
+				collect (*child);
+		}
+	};
+	collect (sheet);
+	EXPECT_EQ (controls.size(), 14u) << "CLOSE, 3 views, 4 stems, WIDTH, REC, SNAP, DELETE PATH, UNDO, REDO";
+	int smallestHeight = 1 << 30, smallestWidth = 1 << 30;
+	for (auto* control : controls)
+	{
+		const auto bounds = sheet.getLocalArea (control, control->getLocalBounds());
+		EXPECT_GE (bounds.getHeight(), fingertip) << control->getName() << " " << bounds.toString();
+		EXPECT_GE (bounds.getWidth(), fingertip) << control->getName() << " " << bounds.toString();
+		EXPECT_TRUE (sheet.getLocalBounds().contains (bounds)) << bounds.toString();
+		smallestHeight = std::min (smallestHeight, bounds.getHeight());
+		smallestWidth = std::min (smallestWidth, bounds.getWidth());
+		if (auto* key = dynamic_cast<juce::TextButton*> (control))
+			std::cout << "[ key      ] " << key->getButtonText() << " " << bounds.getWidth() << "x" << bounds.getHeight() << "\n";
+		else
+			std::cout << "[ slider   ] " << bounds.getWidth() << "x" << bounds.getHeight() << "\n";
+	}
+	const auto sphere = sheet.sphereView().sphereArea();
+	const auto disc = 2.0f * sheet.sphereView().pointOf (0.0, 0.0).getDistanceFrom (sphere.getCentre());
+	std::cout << "[ smallest ] " << smallestWidth << " wide, " << smallestHeight << " high; sphere view "
+			  << sheet.sphereView().getWidth() << " px, its square " << sphere.getWidth() << " px, the disc " << disc << " px\n";
+	EXPECT_GE (sphere.getWidth(), 300.0f);
+	EXPECT_GE (sphere.getHeight(), 300.0f);
+}
+
+TEST_F (EventSheetTest, RecWhilePlayingAddsPathPointsInOneUndoGroup)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	playheadAt (1.0);
+	sheet.open (0);
+	ASSERT_EQ (host().trackEvents().document().selected(), 0) << "the Pos set in effect";
+	sheet.recKey().onClick();
+	ASSERT_TRUE (sheet.recOn());
+	host().player().play();
+	sheet.refresh();
+	ASSERT_TRUE (sheet.sphereView().recArmed());
+
+	dragBlob ({ { 30.0, 10.0 }, { 60.0, 20.0 }, { 90.0, 30.0 } }, [this] (size_t i) { playheadAt (1.0 + 0.5 * (double) i); });
+	host().player().pause();
+
+	ASSERT_EQ (documentEvents().size(), 1u);
+	const auto& path = documentEvents()[0].path;
+	ASSERT_EQ (path.size(), 3u);
+	EXPECT_NEAR (path[0].beatOffset, 1.0, 1e-3);
+	EXPECT_NEAR (path[2].azimuth, 90.0, 1.5);
+	EXPECT_EQ (documentEvents()[0].azimuth, 0.0) << "the start stays while playing";
+	EXPECT_TRUE (host().canUndoEvents());
+	sheet.undoKey().onClick();
+	EXPECT_TRUE (documentEvents()[0].path.empty()) << "one press of UNDO takes the whole gesture";
+	EXPECT_FALSE (host().canUndoEvents());
+}
+
+TEST_F (EventSheetTest, PlayingWithoutRecTheSphereOnlyShows)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	sheet.open (0);
+	host().player().play();
+	sheet.refresh();
+	EXPECT_FALSE (sheet.sphereView().recArmed());
+	dragBlob ({ { 30.0, 10.0 }, { 60.0, 20.0 } });
+	host().player().pause();
+	EXPECT_TRUE (documentEvents()[0].path.empty());
+	EXPECT_EQ (documentEvents()[0].azimuth, 0.0);
+	EXPECT_FALSE (host().canUndoEvents());
+}
+
+TEST_F (EventSheetTest, RecWhileStandingSetsStart)
+{
+	loadA3mkv ({ setpos (1, 4.0, 0.0, { { 2.0, 10.0, 0.0 } }) });
+	playheadAt (5.0);
+	sheet.open (1);
+	ASSERT_TRUE (sheet.sphereView().recArmed()) << "standing, a touch sets the start, REC or not";
+	dragBlob ({ { -40.0, 20.0 }, { -50.0, 30.0 } });
+	const auto& event = documentEvents()[0];
+	EXPECT_NEAR (event.azimuth, -50.0, 1.5);
+	EXPECT_NEAR (event.elevation, 30.0, 1.5);
+	EXPECT_EQ (event.beat, 4.0) << "it stays on its beat";
+	EXPECT_EQ (event.path.size(), 1u) << "the path stays";
+	EXPECT_TRUE (sheet.startText().contains ("-50")) << sheet.startText();
+	EXPECT_TRUE (sheet.headerText().contains ("POS SET")) << sheet.headerText();
+	EXPECT_TRUE (sheet.headerText().contains ("BAR 2.1")) << sheet.headerText();
+}
+
+TEST_F (EventSheetTest, NoSelectionCreatesSetposForTheSelectedStem)
+{
+	loadA3mkv ({ shot (2, 0.0) });
+	playheadAt (6.2);
+	sheet.open (0);
+	sheet.pressStem (2);
+	EXPECT_EQ (sheet.selectedStem(), 2);
+	EXPECT_TRUE (sheet.stemKeys().key (2).getToggleState());
+	EXPECT_TRUE (sheet.headerText().contains ("NO POS SET")) << sheet.headerText();
+	dragBlob ({ { 45.0, 0.0 } });
+	ASSERT_EQ (documentEvents().size(), 2u);
+	const auto index = host().trackEvents().document().selected();
+	ASSERT_GE (index, 0);
+	const auto& made = documentEvents()[(size_t) index];
+	EXPECT_EQ (made.type, a3t::EventType::setpos);
+	EXPECT_EQ (made.stem, 2);
+	EXPECT_EQ (made.beat, 6.0) << "on the playhead's nearest beat, as Tunes places it";
+	EXPECT_NEAR (made.azimuth, 45.0, 1.5);
+}
+
+// What the deck's audio side holds -- the motion's values per stem, the switches, the player, the
+// document and the publishes that reach the motion -- is the same after the sheet opened and closed.
+TEST_F (EventSheetTest, ClosingLeavesAudioUntouched)
+{
+	loadA3mkv ({ setpos (0, 0.0, 20.0, { { 2.0, 30.0, 0.0 } }), shot (1, 4.0) });
+	playheadAt (3.0);
+	struct State
+	{
+		std::vector<double> values;
+		std::vector<a3t::Event> events;
+		long long publishes;
+		bool unsaved;
+		bool operator== (const State& o) const
+		{
+			return values == o.values && events == o.events && publishes == o.publishes && unsaved == o.unsaved;
+		}
+	};
+	const auto state = [this] {
+		State s;
+		auto& motion = host().spatialPorts().motion();
+		for (int stem = 0; stem < StemDeckPlayer::numStems; ++stem)
+		{
+			s.values.push_back (motion.lengthBars (stem));
+			s.values.push_back (motion.speed (stem));
+			s.values.push_back (motion.reversed (stem) ? 1.0 : 0.0);
+			s.values.push_back ((double) motion.stemState (stem));
+			s.values.push_back (host().player().getStemGain (stem));
+		}
+		s.values.push_back (motion.eventsEnabled() ? 1.0 : 0.0);
+		s.values.push_back (host().player().getDeckGain());
+		s.values.push_back (host().player().getPosition());
+		s.values.push_back (host().player().isPlaying() ? 1.0 : 0.0);
+		s.values.push_back (host().player().quantizeRequested() ? 1.0 : 0.0);
+		s.values.push_back (host().isRecording() ? 1.0 : 0.0);
+		s.events = documentEvents();
+		s.publishes = host().trackEvents().publishCount();
+		s.unsaved = host().trackEvents().hasUnsaved();
+		return s;
+	};
+	const auto before = state();
+	sheet.open (0);
+	sheet.pressView (SphereView::View::side);
+	sheet.pressStem (1);
+	sheet.pressStem (0);
+	sheet.pressSnap();
+	sheet.refresh();
+	sheet.close();
+	EXPECT_TRUE (state() == before);
+	sheet.open (0);
+	sheet.closeKey().onClick();
+	EXPECT_TRUE (state() == before);
+}
+
+TEST_F (EventSheetTest, NonA3mkvSetDisablesPosAndWidthWithTheReason)
+{
+	loadLooseStems();
+	sheet.open (0);
+	const auto why = juce::String (host().trackEvents().cannotKeep (a3t::EventType::setpos)).toUpperCase();
+	ASSERT_TRUE (why.isNotEmpty());
+	EXPECT_EQ (sheet.reason(), why);
+	for (auto* key : { &sheet.recKey(), &sheet.snapKey(), &sheet.deletePathKey() })
+		EXPECT_FALSE (key->isEnabled()) << key->getButtonText();
+	EXPECT_FALSE (sheet.widthSlider().isEnabled());
+	EXPECT_FALSE (sheet.sphereView().recArmed());
+	dragBlob ({ { 45.0, 0.0 } });
+	sheet.dragWidth (EventSheet::Drag::begin, 120.0);
+	sheet.dragWidth (EventSheet::Drag::end, 120.0);
+	EXPECT_TRUE (documentEvents().empty()) << "nothing was edited";
+	// The reason is drawn over the sphere's foot, backed, in the note colour.
+	const auto picture = sheet.createComponentSnapshot (sheet.getLocalBounds(), false, 1.0f);
+	const auto sphere = sheet.sphereView().getBounds();
+	int noteInk = 0;
+	for (int y = sphere.getCentreY(); y < sphere.getBottom(); ++y)
+		for (int x = sphere.getX(); x < sphere.getRight(); ++x)
+		{
+			const auto c = picture.getPixelAt (x, y);
+			noteInk += std::abs (c.getRed() - Theme::cue.getRed()) + std::abs (c.getGreen() - Theme::cue.getGreen())
+								   + std::abs (c.getBlue() - Theme::cue.getBlue())
+							   < 60
+						   ? 1
+						   : 0;
+		}
+	EXPECT_GT (noteInk, 50) << "the reason is shown";
+}
+
+TEST_F (EventSheetTest, UndoRedoKeysWork)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	sheet.open (0);
+	EXPECT_FALSE (sheet.undoKey().isEnabled());
+	EXPECT_FALSE (sheet.redoKey().isEnabled());
+	dragBlob ({ { 70.0, 10.0 } });
+	EXPECT_NEAR (documentEvents()[0].azimuth, 70.0, 1.5);
+	EXPECT_TRUE (sheet.undoKey().isEnabled());
+	sheet.undoKey().onClick();
+	EXPECT_EQ (documentEvents()[0].azimuth, 0.0);
+	EXPECT_TRUE (sheet.redoKey().isEnabled());
+	EXPECT_FALSE (sheet.undoKey().isEnabled());
+	sheet.redoKey().onClick();
+	EXPECT_NEAR (documentEvents()[0].azimuth, 70.0, 1.5);
+	EXPECT_EQ (sheet.selectedStem(), 0);
+}
+
+TEST_F (EventSheetTest, DeletePathClearsThePathInOneStep)
+{
+	loadA3mkv ({ setpos (0, 0.0, 0.0, { { 1.0, 10.0, 0.0 }, { 2.0, 20.0, 0.0 } }) });
+	sheet.open (0);
+	ASSERT_TRUE (sheet.deletePathKey().isEnabled());
+	EXPECT_TRUE (sheet.pathText().contains ("2 PTS")) << sheet.pathText();
+	sheet.deletePathKey().onClick();
+	EXPECT_TRUE (documentEvents()[0].path.empty());
+	EXPECT_FALSE (sheet.deletePathKey().isEnabled()) << "nothing left to delete";
+	sheet.undoKey().onClick();
+	EXPECT_EQ (documentEvents()[0].path.size(), 2u);
+}
+
+TEST_F (EventSheetTest, SnapKeyCycles)
+{
+	loadA3mkv ({});
+	sheet.open (0);
+	EXPECT_EQ (sheet.snapKey().getButtonText(), "SNAP OFF");
+	EXPECT_FALSE (sheet.snapKey().getToggleState());
+	const std::vector<juce::String> names { "SNAP 1/4", "SNAP 1/8", "SNAP 1/16", "SNAP OFF" };
+	const std::vector<std::optional<double>> steps { 1.0, 0.5, 0.25, std::nullopt };
+	for (size_t i = 0; i < names.size(); ++i)
+	{
+		sheet.snapKey().onClick();
+		EXPECT_EQ (sheet.snapKey().getButtonText(), names[i]);
+		EXPECT_EQ (sheet.snap(), steps[i]);
+		EXPECT_EQ (host().trackEvents().recSnap(), steps[i]) << "the recorder snaps to it";
+		EXPECT_EQ (sheet.snapKey().getToggleState(), steps[i].has_value());
+	}
+}
+
+TEST_F (EventSheetTest, SnapGridDrawnInTheSphere)
+{
+	loadA3mkv ({ setpos (0, 0.0, 0.0, { { 4.0, 90.0, 0.0 } }) });
+	sheet.open (0);
+	const auto off = sheet.sphereView().createComponentSnapshot (sheet.sphereView().getLocalBounds(), false, 1.0f);
+	EXPECT_EQ (sheet.sphereView().snapMarksShown(), 0u);
+	sheet.pressSnap();   // 1/4: a mark a beat, beats 0 to 4
+	EXPECT_EQ (sheet.sphereView().snapMarksShown(), 5u);
+	const auto on = sheet.sphereView().createComponentSnapshot (sheet.sphereView().getLocalBounds(), false, 1.0f);
+	const auto between = sheet.sphereView().pointOf (45.0, 0.0).toInt();
+	EXPECT_GT (pixelsChanged (off, on, juce::Rectangle<int> (16, 16).withCentre (between)), 6) << "the mark at beat 2";
+	sheet.pressSnap();
+	sheet.pressSnap();   // 1/16: four a beat
+	EXPECT_EQ (sheet.sphereView().snapMarksShown(), 17u);
+	sheet.pressSnap();   // off
+	EXPECT_EQ (sheet.sphereView().snapMarksShown(), 0u);
+}
+
+TEST_F (EventSheetTest, OpeningByTheSecondTapDoesNotMoveTheEvent)
+{
+	loadA3mkv ({ shot (3, 2.0) });
+	playheadAt (1.0);
+	const auto position = host().player().getPosition();
+	ASSERT_NE (wave.onMarkerTapped, nullptr);
+	wave.onMarkerTapped (0);
+	EXPECT_EQ (strip.selected(), 0);
+	EXPECT_FALSE (sheet.isOpen()) << "the first tap only selects";
+	wave.onMarkerTapped (0);
+	EXPECT_TRUE (sheet.isOpen()) << "the second tap on the selected marker opens the sheet";
+	EXPECT_EQ (sheet.selectedStem(), 3) << "on the marker's stem";
+	EXPECT_EQ (strip.selected(), 0) << "the marker stays selected";
+	ASSERT_EQ (documentEvents().size(), 1u);
+	EXPECT_EQ (documentEvents()[0].beat, 2.0) << "the event did not move";
+	EXPECT_EQ (host().player().getPosition(), position) << "nor did the playhead";
+	EXPECT_FALSE (host().trackEvents().hasUnsaved());
+	wave.onMarkerTapped (0);
+	EXPECT_FALSE (sheet.isOpen()) << "a third tap closes it";
+	EXPECT_EQ (documentEvents()[0].beat, 2.0);
+}
+
+// While a REC gesture is held the document's group holds every publish back; the deck's own timer
+// drains it, so the motion follows the path as it grows, and stops once the gesture ends.
+TEST_F (EventSheetTest, PublisherDrainsWhileRecording)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	host().selectInDocument (0);
+	playheadAt (1.0);
+	host().player().play();
+	const auto published = host().trackEvents().publishCount();
+	SphereRec::Value value;
+	value.azimuth = 20.0;
+	ASSERT_TRUE (host().recPress (SphereRec::Target::position, value, 0));
+	EXPECT_TRUE (host().recDrainRunning());
+	playheadAt (1.5);
+	value.azimuth = 40.0;
+	host().recMove (value);
+	EXPECT_EQ (host().trackEvents().publishCount(), published) << "held back while the gesture is open";
+	const auto until = juce::Time::getMillisecondCounter() + 2000;
+	while (host().trackEvents().publishCount() == published && juce::Time::getMillisecondCounter() < until)
+		juce::MessageManager::getInstance()->runDispatchLoopUntil (10);
+	EXPECT_GT (host().trackEvents().publishCount(), published) << "the deck's timer drained it";
+	EXPECT_TRUE (host().recPressed()) << "while the gesture is still held";
+	host().recRelease();
+	host().player().pause();
+	EXPECT_FALSE (host().recDrainRunning());
+	EXPECT_FALSE (documentEvents()[0].path.empty());
+}

@@ -83,6 +83,14 @@ MainComponent::MainComponent()
 	addAndMakeVisible (mixer);
 	mixer.addBandPartsTo (*this);
 	addAndMakeVisible (library);
+	for (int d = 0; d < numDecks; ++d)
+	{
+		auto& sheet = eventSheets[(size_t) d];
+		sheet = std::make_unique<EventSheet> (hosts[(size_t) d], *eventStrips[(size_t) d], d);
+		sheet->setLibrary (&library);
+		addChildComponent (*sheet);
+		eventStrips[(size_t) d]->onOpenSheet = [this, d] (int stem) { toggleSheet (d, stem); };
+	}
 
 	library.onLoadSet = [this] (const StemSet& set, int deckIndex) { loadSet (set, deckIndex); };
 	library.lookUpBeatGrid = [this] (const StemSet& set) { return libraryGrids.find (set.firstFile(), analysisCache.find (set)); };
@@ -1315,6 +1323,8 @@ void MainComponent::resized()
 	}
 	mixer.setBounds (surface::toJuce (layout.mixer));
 	library.setBounds (surface::toJuce (layout.library));
+	for (auto& sheet : eventSheets)
+		sheet->setBounds (surface::toJuce (surface::eventSheet (layout)));
 
 	// The band under the decks and the mixer: their parts, placed here.
 	const auto band = surface::band (layout.band, layout.metrics);
@@ -1326,6 +1336,13 @@ void MainComponent::resized()
 	}
 	mixer.setBandBounds (surface::toJuce (band.deck[0].fader), surface::toJuce (band.deck[1].fader),
 						 surface::toJuce (band.metersTile), layout.metrics.gap);
+}
+
+// The other deck's sheet closes first: one sheet, one deck, at a time.
+void MainComponent::toggleSheet (int deckIndex, int stem)
+{
+	eventSheets[(size_t) (1 - deckIndex)]->close();
+	eventSheets[(size_t) deckIndex]->openOrClose (stem);
 }
 
 bool MainComponent::keyPressed (const juce::KeyPress& key)

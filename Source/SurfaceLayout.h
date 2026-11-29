@@ -63,6 +63,12 @@ namespace surface
 	};
 	Sections sections (int width, int height);
 
+	// The decks' 3D event sheet (EventSheet.h), in window coordinates: over the band and the
+	// library, the whole width of the band. The library alone is too low for the sheet's
+	// fingertip keys and its sphere (149 px at the rig's 768 x 1024); above the band the
+	// waveforms, the event strips, the decks with their transport and the mixer stay visible.
+	Rect eventSheet (const Sections& sections);
+
 	// The event strip, in its own coordinates: ten slots of one size -- 3D REC,
 	// EVENTS, QUANTIZE (the deck's switches), the four nudge keys, ACTIVE and
 	// DELETE (the selected event's), and the note. One row on the one-deck

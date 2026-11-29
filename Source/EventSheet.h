@@ -1,0 +1,129 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <JuceHeader.h>
+#include "DeckHost.h"
+
+#include <EditorStyle.h>
+#include <SphereView.h>
+#include <StemKeys.h>
+
+#include <array>
+#include <optional>
+
+class EventStrip;
+
+// A deck's 3D event sheet (plan 11, Task 6.4): the position and width of one stem's events, edited
+// on the touch screen with the editor pieces A³ Tunes uses -- a3-library's SphereView and StemKeys,
+// a3-analysis' document, SphereRec (through TrackEvents) and directionsAt. It opens over the band
+// and the library (surface::eventSheet); the waveforms, the event strips, the decks and the mixer
+// stay visible and live, and the library comes back on close. Opening and closing never touch the
+// audio or the playback.
+//
+// What it holds, and nothing else (the approved real-size sheet, deck-editor-ui.md): a header
+// (stem, event type, beat; CLOSE), the sphere with its view keys (TOP, SIDE, 3D), the four stem
+// keys, the start and the path as read-outs, the WIDTH slider, REC, SNAP (OFF, 1/4, 1/8, 1/16),
+// DELETE PATH, UNDO and REDO. The type, the beat and the stem of an event are not edited here: the
+// event strip and the clip settings do that.
+//
+// The sphere and the width slider follow the deck: while it stands, a touch sets the edited event's
+// start value; while it plays, they record a path only with REC on (one undo step per gesture),
+// otherwise they only show. With no Pos set (Width set) of the stem selected, the first touch puts
+// one on the stem at the playhead (SphereRec's rule, as in Tunes). A set that is not an .a3mkv
+// cannot keep positions or widths: the sheet says why and those controls stay dark.
+//
+// Every size is a share of the sheet; the one absolute is the fingertip, which the rig's
+// 768 x 1024 screen gives every key (EventSheet tests).
+class EventSheet : public juce::Component,
+				   private juce::Timer
+{
+public:
+	// `deckIndex` gives SNAP the deck's QUANTIZE colour.
+	EventSheet (DeckHost&, EventStrip&, int deckIndex);
+	~EventSheet() override;
+
+	// Opens on `stem` (the stem of the marker tapped a second time), over `library`, which is hidden
+	// while the sheet is open and shown again when it closes. The sheet's event is the stem's Pos set
+	// in effect at the playhead, if there is one.
+	void open (int stem);
+	void close();
+	bool isOpen() const { return isVisible(); }
+	// The marker's second tap: opens on its stem, or closes an open sheet.
+	void openOrClose (int stem);
+	void setLibrary (juce::Component* library) { coveredLibrary = library; }
+
+	// What the keys do, callable from a test.
+	void pressStem (int stem);
+	void pressView (SphereView::View);
+	void pressRec();
+	void pressSnap();
+	void pressDeletePath();
+	void pressUndo();
+	void pressRedo();
+	// The width slider's drag (a gesture of widths), callable from a test.
+	enum class Drag { begin, move, end };
+	void dragWidth (Drag, double width);
+
+	int selectedStem() const { return stem; }
+	bool recOn() const { return recArmed; }
+	std::optional<double> snap() const;
+	// Why positions and widths cannot be edited here (no set, no grid, a set that is not an .a3mkv);
+	// empty when they can.
+	juce::String reason() const;
+	juce::String headerText() const { return header.getText(); }
+	juce::String startText() const { return startValue.getText(); }
+	juce::String pathText() const { return pathValue.getText(); }
+
+	SphereView& sphereView() { return sphere; }
+	const StemKeys& stemKeys() const { return stems; }
+	juce::TextButton& closeKey() { return closeButton; }
+	juce::TextButton& viewKey (SphereView::View view) { return viewKeys[(size_t) view]; }
+	juce::TextButton& recKey() { return recButton; }
+	juce::TextButton& snapKey() { return snapButton; }
+	juce::TextButton& deletePathKey() { return deletePathButton; }
+	juce::TextButton& undoKey() { return undoButton; }
+	juce::TextButton& redoKey() { return redoButton; }
+	juce::Slider& widthSlider() { return width; }
+
+	// Reads the deck into the sheet: the poses at the playhead, the read-outs, the keys' lights.
+	// The sheet's own timer while it is open; callable from a test.
+	void refresh();
+
+	void paint (juce::Graphics&) override;
+	void resized() override;
+
+	static constexpr int refreshHz = 15;
+
+private:
+	void timerCallback() override { refresh(); }
+	void selectInEffect();
+	int selectedIndex() const;
+	const a3t::Event* selectedEvent() const;
+	bool editable() const;
+	bool sphereTakesTouches() const;
+	void blob (SphereView::Blob, SphereView::Direction);
+	void showSphere();
+	void showTexts();
+	void showKeys();
+
+	DeckHost& host;
+	EventStrip& strip;
+	const EditorStyle style;
+	juce::Component* coveredLibrary = nullptr;
+	int stem = 0;
+	bool recArmed = false;
+	int snapStep = 0;   // 0: off, else 1 + an index into PathRecorder::snapChoices()
+	bool draggingWidth = false;
+
+	juce::Label header, startCaption, startValue, pathCaption, pathValue, notice;
+	juce::TextButton closeButton { "CLOSE" };
+	SphereView sphere { style };
+	std::array<juce::TextButton, 3> viewKeys;
+	StemKeys stems { style };
+	juce::Slider width { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
+	juce::Label widthCaption;
+	juce::TextButton recButton, snapButton, deletePathButton { "DELETE PATH" }, undoButton { "UNDO" }, redoButton { "REDO" };
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EventSheet)
+};

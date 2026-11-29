@@ -165,6 +165,7 @@ target_sources(StemDeck PRIVATE
     Source/TitleLayout.cpp
     Source/EventMarkerView.cpp
     Source/EventStrip.cpp
+    Source/EventSheet.cpp
     Source/DeckPanel.cpp
     Source/JogWheel.cpp
     Source/Preview.cpp

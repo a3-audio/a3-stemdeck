@@ -48,6 +48,11 @@ public:
 	// and the new event is selected.
 	void pressRecorded (int stem, motionlite::Shape, bool shift, std::uint64_t seed);
 
+	// A tap on the marker already selected (its second tap): the deck's 3D event sheet for the
+	// marker's stem (EventSheet::openOrClose). The tap moves nothing and selects nothing new; the
+	// strip's keys and layout stay as they are.
+	std::function<void (int stem)> onOpenSheet;
+
 	// The selected event's index in the deck's list; -1 for none.
 	void select (int index);
 	int selected() const;
@@ -99,6 +104,7 @@ public:
 	static constexpr double refusedNoteSeconds = 3.0;   // how long "SLOT TAKEN" or "LIST FULL" stays
 
 private:
+	void tapMarker (int index);
 	void toggleRecording();
 	void toggleEvents();
 	void toggleQuantize();

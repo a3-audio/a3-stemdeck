@@ -862,3 +862,22 @@ TEST (SurfaceLayout, EventStripKeepsItsTenSlots)
 		}
 	}
 }
+
+// The 3D event sheet (plan 11, Task 6.4) takes the band and the library: the library alone is too
+// low for fingertip keys, and above the band the waveforms, the strips, the decks with their
+// transport and the mixer stay visible.
+TEST (SurfaceLayout, EventSheetTakesTheBandAndTheLibrary)
+{
+	for (const auto [w, h] : { std::pair { 768, 1024 }, std::pair { 600, 1024 } })
+	{
+		const auto s = surface::sections (w, h);
+		const auto sheet = surface::eventSheet (s);
+		EXPECT_TRUE (sheet.contains (s.band)) << w;
+		EXPECT_TRUE (sheet.contains (s.library)) << w;
+		EXPECT_EQ (sheet.y, s.band.y) << w;
+		EXPECT_EQ (sheet.bottom(), s.library.bottom()) << w;
+		for (const auto& kept : { s.topBar, s.waves, s.events[0], s.events[1], s.deck[0], s.deck[1], s.mixer })
+			EXPECT_FALSE (sheet.intersects (kept)) << w;
+	}
+	EXPECT_EQ (surface::eventSheet (surface::sections (768, 1024)), (surface::Rect { 6, 658, 756, 360 }));
+}

@@ -118,6 +118,25 @@ public:
 	// that is not an .a3mkv); the waveforms never read the audio thread's tables.
 	const std::vector<eventmarkers::Marker>& pathMarkers() const { return pathMarkerList; }
 	std::optional<juce::String> eventsNote() const;
+
+	// The editor sheet's 3D REC (TrackEvents::recPress: SphereRec's rules, one undo step per
+	// gesture) at the playhead, playing or standing as the deck is at the press; saved like a
+	// change. While a gesture is held a timer of the deck's own ticks it (a held blob keeps
+	// recording) and drains the publisher recDrainHz times a second, so the motion follows the
+	// path as it grows; it stops with the release. False, with recNotice() saying why, when the
+	// press edited nothing.
+	bool recPress (SphereRec::Target, SphereRec::Value, int stem);
+	void recMove (SphereRec::Value);
+	void recRelease();
+	bool recPressed() const { return events.recPressed(); }
+	juce::String recNotice() const { return events.recNotice(); }
+	bool recDrainRunning() const { return recDrainer.isTimerRunning(); }
+	void setRecSnap (std::optional<double> divisionBeats) { events.setRecSnap (divisionBeats); }
+	static constexpr int recDrainHz = 30;
+	// The sheet's edits of positions and widths (TrackEvents::changeDocument); saved like a change.
+	bool changeDocument (const std::function<bool (EventDocument&)>& edit);
+	// The sheet's event: the document's selection (no edit, nothing saved).
+	void selectInDocument (int index) { events.selectInDocument (index); }
 	// The playhead's beat on the grid now; not finite without one (stemevents::noBeat).
 	double playheadBeat() const;
 
@@ -163,7 +182,15 @@ private:
 	// without a spatial engine, which would otherwise save the defaults.
 	decltype (DeckSession::stems) restoredSpatial {};
 
+	// While a sheet's REC gesture is held: ticks it and drains the publisher.
+	struct RecDrainer : juce::Timer
+	{
+		std::function<bool()> tick;   // false when the gesture is over
+		void timerCallback() override;
+	};
+
 	EventsSaver eventsSaver;   // destroyed before `events`, whose destructor flushes
+	RecDrainer recDrainer;     // likewise
 
 	JUCE_DECLARE_WEAK_REFERENCEABLE (DeckHost)
 	JUCE_DECLARE_NON_COPYABLE (DeckHost)
