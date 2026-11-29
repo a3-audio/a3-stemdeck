@@ -727,3 +727,303 @@ TEST_F (EventStripTest, ASidecarAtFaultIsNamedAsTheSidecar)
 	strip.refresh();
 	EXPECT_EQ (strip.note(), juce::String ("FILE DAMAGED")) << "the file itself keeps the file's words";
 }
+
+//==============================================================================
+// Characterization of the strip's editing as it is (plan 11, stage 1): what
+// the tests above leave open. A later shared editor core must keep these green.
+
+namespace
+{
+	// Runs the message loop until `done` or a few seconds pass: the deck saves
+	// on its own timer, a second after the last change.
+	template <typename Condition>
+	bool waitFor (Condition done, int timeoutMs = 5000)
+	{
+		const auto until = juce::Time::getMillisecondCounter() + (juce::uint32) timeoutMs;
+		while (! done() && juce::Time::getMillisecondCounter() < until)
+			juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+		return done();
+	}
+
+	juce::MemoryBlock bytesOf (const juce::File& file)
+	{
+		juce::MemoryBlock bytes;
+		file.loadFileAsData (bytes);
+		return bytes;
+	}
+}
+
+TEST_F (EventStripTest, TheRecKeyTurnsTheRecordingOffAgain)
+{
+	strip.recKey().onClick();
+	ASSERT_TRUE (host().isRecording());
+	strip.recKey().onClick();
+	EXPECT_FALSE (host().isRecording());
+	EXPECT_FALSE (strip.recKey().getToggleState());
+	strip.pressRecorded (1, motionlite::Shape::ping, false, 7);
+	EXPECT_TRUE (events().empty()) << "off: a press records nothing";
+	EXPECT_EQ (strip.note(), juce::String()) << "and says nothing";
+}
+
+TEST_F (EventStripTest, TheEventsAndQuantizeKeysSwitchBackOn)
+{
+	strip.eventsKey().onClick();
+	strip.quantizeKey().onClick();
+	strip.eventsKey().onClick();
+	strip.quantizeKey().onClick();
+	EXPECT_TRUE (host().spatialPorts().motion().eventsEnabled());
+	EXPECT_TRUE (strip.eventsKey().getToggleState());
+	EXPECT_TRUE (host().player().quantizeRequested());
+	EXPECT_TRUE (strip.quantizeKey().getToggleState());
+}
+
+// The keys are dark then; their handlers still check, should one fire.
+TEST_F (EventStripTest, TheEventKeysWithoutASelectionChangeNothing)
+{
+	addEvent (0, 1.0);
+	addEvent (1, 2.0);
+	ASSERT_EQ (strip.selected(), -1);
+	for (size_t n = 0; n < 4; ++n)
+		strip.nudgeKey ((EventStrip::Nudge) n).onClick();
+	strip.activeKey().onClick();
+	strip.deleteKey().onClick();
+	strip.deleteKey().onClick();
+	ASSERT_EQ (events().size(), 2u);
+	EXPECT_DOUBLE_EQ (events()[0].beat, 1.0);
+	EXPECT_DOUBLE_EQ (events()[1].beat, 2.0);
+	EXPECT_TRUE (events()[0].active);
+	EXPECT_TRUE (events()[1].active);
+	EXPECT_EQ (strip.note(), juce::String());
+}
+
+// Playing, a press is placed as the live press starts it: SHIFT on the beat
+// now (snapped with QUANTIZE), otherwise on the next bar; nothing is selected.
+TEST_F (EventStripTest, APressWhilePlayingIsPlacedAsTheLivePressStarts)
+{
+	strip.recKey().onClick();
+	host().player().setPosition (2.3 * 60.0 / bpm);   // no block rendered: the playhead stays at 2.3
+	host().player().play();
+	ASSERT_FALSE (host().placesPresses());
+
+	strip.pressRecorded (0, motionlite::Shape::ping, true, 1);    // SHIFT, quantize on
+	strip.pressRecorded (1, motionlite::Shape::ping, false, 2);   // plain
+	host().player().setQuantize (false);
+	strip.pressRecorded (2, motionlite::Shape::ping, true, 3);    // SHIFT, quantize off
+	strip.pressRecorded (3, motionlite::Shape::ping, false, 4);   // plain, quantize off
+	host().player().pause();
+
+	ASSERT_EQ (events().size(), 4u);
+	const auto beatOf = [this] (int stem)
+	{
+		for (const auto& e : events())
+			if (e.stem == stem)
+				return e.beat;
+		return -100.0;
+	};
+	EXPECT_DOUBLE_EQ (beatOf (0), 2.0);
+	EXPECT_DOUBLE_EQ (beatOf (1), 4.0);
+	EXPECT_NEAR (beatOf (2), 2.3, 1e-3) << "the playhead counts in samples once playing";
+	EXPECT_DOUBLE_EQ (beatOf (3), 4.0);
+	EXPECT_EQ (strip.selected(), -1) << "a live press is not selected";
+}
+
+// The selection is a slot: an earlier event recorded while playing moves the
+// indices, not the selection.
+TEST_F (EventStripTest, ASelectionSurvivesAnEarlierRecordingWhilePlaying)
+{
+	addEvent (0, 8.0);
+	strip.select (0);
+	strip.recKey().onClick();
+	host().player().setPosition (0.5 * 60.0 / bpm);
+	host().player().play();
+	strip.pressRecorded (1, motionlite::Shape::rise, false, 5);   // the next bar: beat 4
+	host().player().pause();
+	ASSERT_EQ (events().size(), 2u);
+	EXPECT_DOUBLE_EQ (events()[0].beat, 4.0);
+	ASSERT_EQ (strip.selected(), 1);
+	EXPECT_EQ (events()[1].stem, 0);
+	EXPECT_DOUBLE_EQ (events()[1].beat, 8.0);
+}
+
+TEST_F (EventStripTest, ASelectionFollowsItsSlotThroughOutsideChangesAndGoesWithIt)
+{
+	addEvent (2, 8.0);
+	strip.select (0);
+	addEvent (3, 1.0);   // sorts before it; addEvent refreshes the strip
+	ASSERT_EQ (strip.selected(), 1);
+	EXPECT_EQ (events()[1].stem, 2);
+
+	ASSERT_TRUE (host().changeEvents ([] (stemevents::EventList& list) { return list.remove (list.indexAt (2, 8.0)); }));
+	strip.refresh();
+	EXPECT_EQ (strip.selected(), -1) << "its event is gone";
+	EXPECT_FALSE (strip.activeKey().isEnabled());
+	EXPECT_FALSE (strip.deleteKey().isEnabled());
+
+	addEvent (2, 8.0);
+	EXPECT_EQ (strip.selected(), -1) << "a new event on the old slot is not selected again";
+}
+
+// DELETE deletes the selected slot, wherever the sort has moved it meanwhile.
+TEST_F (EventStripTest, DeleteHitsTheSelectedSlotAfterTheIndicesMoved)
+{
+	addEvent (1, 6.0);
+	addEvent (1, 9.0);
+	strip.select (0);   // (1, 6)
+	strip.deleteKey().onClick();
+	addEvent (0, 2.0);   // (1, 6) is index 1 now
+	EXPECT_TRUE (strip.deleteKey().getToggleState()) << "the arm holds: the selection did not change";
+	clock += 0.5;
+	strip.deleteKey().onClick();
+	ASSERT_EQ (events().size(), 2u);
+	EXPECT_EQ (host().trackEvents().list().indexAt (1, 6.0), -1);
+	EXPECT_GE (host().trackEvents().list().indexAt (0, 2.0), 0);
+	EXPECT_GE (host().trackEvents().list().indexAt (1, 9.0), 0);
+}
+
+TEST_F (EventStripTest, ANewTrackDropsTheSelectionAndTheArm)
+{
+	addEvent (0, 1.0);
+	strip.select (0);
+	strip.deleteKey().onClick();
+	ASSERT_TRUE (strip.deleteKey().getToggleState());
+	ASSERT_EQ (host().load (set), juce::String());   // the same set again is a new load
+	strip.refresh();
+	ASSERT_EQ (events().size(), 1u) << "saved on the way out, loaded again";
+	EXPECT_EQ (strip.selected(), -1);
+	EXPECT_FALSE (strip.deleteKey().getToggleState());
+	strip.deleteKey().onClick();
+	EXPECT_EQ (events().size(), 1u);
+}
+
+// 3D REC on while the grid goes, before the next tick turns it off: the press
+// finds no beat, records nothing, and the note is NO GRID.
+TEST_F (EventStripTest, APressWithoutAGridRecordsNothing)
+{
+	strip.recKey().onClick();
+	host().player().setBeatGrid ({});
+	ASSERT_TRUE (host().isRecording());
+	EXPECT_EQ (host().recordPress (0, motionlite::Shape::orbit, false, 1), TrackEvents::Record::noGrid);
+	strip.pressRecorded (0, motionlite::Shape::orbit, true, 1);
+	EXPECT_TRUE (events().empty());
+	EXPECT_FALSE (host().lastRecorded().has_value());
+	EXPECT_EQ (strip.note(), juce::String ("NO GRID"));
+}
+
+TEST_F (EventStripTest, TheClipSettingsEditNothingWhilePlayingNorTheSameShot)
+{
+	stemevents::Event e;
+	e.stem = 1;
+	e.beat = 2.0;
+	e.lengthBars = 1.0;
+	e.origin = stemevents::Origin::prepared;
+	ASSERT_TRUE (host().changeEvents ([e] (stemevents::EventList& list) { return list.add (e) == stemevents::EventList::Add::added; }));
+	host().player().setPosition (2.5 * 60.0 / bpm);
+	auto link = strip.eventLink (1);
+	ASSERT_TRUE (link.shown().has_value());
+	const auto same = *link.shown();
+	EXPECT_FALSE (link.edit (same)) << "nothing to change";
+	EXPECT_EQ (events()[0].origin, stemevents::Origin::prepared);
+
+	auto other = same;
+	other.shape = motionlite::Shape::scat;
+	host().player().play();
+	EXPECT_FALSE (link.shown().has_value());
+	EXPECT_FALSE (link.edit (other)) << "playing: no event is shown, none edited";
+	host().player().pause();
+	EXPECT_EQ (events()[0].shape, motionlite::Shape::orbit);
+
+	EXPECT_TRUE (link.edit (other));
+	EXPECT_EQ (events()[0].shape, motionlite::Shape::scat);
+	EXPECT_EQ (events()[0].origin, stemevents::Origin::hand);
+}
+
+//==============================================================================
+// Saving, as far as a test sees it without the rig.
+
+// A strip edit reaches the events file beside the set on the deck's own
+// timer, about a second later; not at once.
+TEST_F (EventStripTest, AStripEditIsWrittenBesideTheSetOnTheDecksTimer)
+{
+	const auto file = stemevents::fileFor (set.files[0]);
+	addEvent (2, 4.0);
+	ASSERT_EQ (host().load (set), juce::String());   // a new load writes the old one's events first
+	strip.refresh();
+	ASSERT_EQ (stemevents::load (file).list.events().size(), 1u);
+
+	strip.select (0);
+	strip.nudgeKey (EventStrip::Nudge::barForward).onClick();
+	EXPECT_EQ (stemevents::load (file).list.indexAt (2, 4.0), 0) << "not at once";
+	ASSERT_TRUE (waitFor ([&] { return stemevents::load (file).list.indexAt (2, 8.0) == 0; }));
+	const auto saved = stemevents::load (file);
+	EXPECT_EQ (saved.status, stemevents::Status::ok);
+	EXPECT_EQ (saved.list.events()[0].origin, stemevents::Origin::hand);
+	EXPECT_FALSE (host().trackEvents().hasUnsaved());
+
+	strip.activeKey().onClick();
+	ASSERT_TRUE (waitFor ([&] { return ! stemevents::load (file).list.events()[0].active; }));
+
+	strip.deleteKey().onClick();
+	clock += 0.5;
+	strip.deleteKey().onClick();
+	EXPECT_TRUE (events().empty());
+	EXPECT_TRUE (waitFor ([&] { return ! file.existsAsFile(); })) << "an emptied list deletes the file";
+	EXPECT_EQ (strip.note(), juce::String());
+}
+
+// A newer or damaged events file is never written, not after any edit; the
+// edits play in memory and the note says why nothing is kept.
+TEST_F (EventStripTest, ANewerOrDamagedFileIsNeverWrittenAfterAStripEdit)
+{
+	const auto file = stemevents::fileFor (set.files[0]);
+	for (const auto& [text, expectedNote] : { std::pair<juce::String, juce::String> { "{\"version\":2,\"events\":[]}", "NEWER FILE" },
+											  std::pair<juce::String, juce::String> { "not json", "FILE DAMAGED" } })
+	{
+		ASSERT_TRUE (file.replaceWithText (text));
+		ASSERT_EQ (host().load (set), juce::String());
+		strip.refresh();
+		ASSERT_EQ (strip.note(), expectedNote);
+
+		addEvent (1, 2.0);
+		strip.select (0);
+		strip.nudgeKey (EventStrip::Nudge::beatForward).onClick();
+		strip.activeKey().onClick();
+		ASSERT_EQ (events().size(), 1u) << "kept in memory";
+		EXPECT_DOUBLE_EQ (events()[0].beat, 3.0);
+		ASSERT_EQ (host().load (set), juce::String());   // flushes, were anything to write
+		EXPECT_EQ (file.loadFileAsString(), text) << expectedNote;
+		strip.refresh();
+		EXPECT_EQ (strip.note(), expectedNote);
+	}
+}
+
+// An .a3mkv is never written: a strip edit goes to the sidecar beside it.
+TEST_F (EventStripTest, AStripEditOnAnA3mkvGoesToTheSidecar)
+{
+	TempDir dir;
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = bpm;
+	const auto file = makeA3mkv (dir, "Song.a3mkv", data, 3.0);
+	const auto sets = StemSet::scanFolder (dir.dir, formats);
+	ASSERT_EQ (sets.size(), 1u);
+	ASSERT_EQ (host().load (sets[0]), juce::String());
+	ASSERT_TRUE (host().hasGrid());
+	strip.refresh();
+	const auto before = bytesOf (file);
+	const auto sidecar = a3t::sidecarFileFor (file);
+	EXPECT_FALSE (sidecar.existsAsFile());
+
+	addEvent (3, 4.0);
+	strip.select (0);
+	strip.nudgeKey (EventStrip::Nudge::beatBack).onClick();
+	ASSERT_TRUE (waitFor ([&] { return sidecar.existsAsFile(); }));
+	ASSERT_TRUE (waitFor ([&] { return ! host().trackEvents().hasUnsaved(); }));
+	EXPECT_EQ (bytesOf (file), before) << "the .a3mkv is never written";
+	const auto loaded = a3t::loadSidecar (sidecar);
+	ASSERT_EQ (loaded.status, a3t::Status::ok);
+	ASSERT_TRUE (loaded.sidecar.events.has_value());
+	ASSERT_EQ (loaded.sidecar.events->size(), 1u);
+	EXPECT_EQ ((*loaded.sidecar.events)[0].stem, 3);
+	EXPECT_DOUBLE_EQ ((*loaded.sidecar.events)[0].beat, 3.0);
+	EXPECT_EQ (strip.note(), juce::String());
+}
