@@ -1,5 +1,6 @@
 #include "StemLevels.h"
 #include "StemReader.h"
+#include "DecodeGrowing.h"
 
 #include <optional>
 
@@ -18,13 +19,17 @@ namespace
 		juce::AudioBuffer<float> buffer (2, chunk);
 		const auto channels = juce::jlimit (1, 2, (int) reader->numChannels);
 		StemHandover::EnvelopeBuilder builder (reader->sampleRate);
-		for (juce::int64 start = 0; start < reader->lengthInSamples; start += chunk)
+		// The length is the file's claim: the loop stops at the deck's cap, and at a read the reader fails.
+		const auto length = decodelimits::cappedFrames (reader->lengthInSamples, reader->sampleRate);
+		for (juce::int64 start = 0; start < length; start += chunk)
 		{
 			if (shouldAbort())
 				return std::nullopt;
-			const auto numSamples = (int) juce::jmin ((juce::int64) chunk, reader->lengthInSamples - start);
-			reader->read (&buffer, 0, numSamples, start, true, channels > 1);
+			const auto numSamples = (int) juce::jmin ((juce::int64) chunk, length - start);
+			const bool ok = reader->read (&buffer, 0, numSamples, start, true, channels > 1);
 			builder.add (buffer.getArrayOfReadPointers(), channels, numSamples);
+			if (! ok)
+				break;
 		}
 		return builder.finish();
 	}

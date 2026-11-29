@@ -3,6 +3,7 @@
 #include "Remote.h"
 #include "GridEdit.h"
 #include "Buses.h"
+#include "DecodeGrowing.h"
 
 #include <algorithm>
 #include <limits>
@@ -61,6 +62,7 @@ juce::String StemDeckPlayer::open (const StemSet& set, LoadedSet& into, Readers&
 		return "The set has no file: " + set.name;
 
 	bool rateTaken = false;
+	juce::int64 bytesClaimed = 0;   // what the stems to decode would hold, by their claims
 	for (int i = 0; i < numStems; ++i)
 	{
 		if (! set.hasStem (i))
@@ -93,6 +95,19 @@ juce::String StemDeckPlayer::open (const StemSet& set, LoadedSet& into, Readers&
 
 		if (reader == nullptr)
 			return "Cannot read the file: " + file.getFileName();
+
+		// A length is the file's claim: refused before anything is allocated for it.
+		// A mapped stem allocates nothing, so only a stem to decode is held to the caps.
+		if (toDecode[(size_t) i] != nullptr)
+		{
+			const auto channels = reader->numChannels > 1 ? 2 : 1;
+			if (const auto why = decodelimits::refusal (reader->lengthInSamples, reader->sampleRate, channels, bytesClaimed); ! why.empty())
+			{
+				toDecode[(size_t) i].reset();
+				return "Stem too long to load: " + file.getFileName() + " " + why;
+			}
+			bytesClaimed += reader->lengthInSamples * decodelimits::bytesPerFrame (channels);
+		}
 
 		if (! std::exchange (rateTaken, true))
 			into.sampleRate = reader->sampleRate;
@@ -350,31 +365,20 @@ void StemDeckPlayer::restoreLoop (double startSeconds, double endSeconds)
 // One stem, whole, into its set's memory, in pieces so a newer load can
 // stop it. The last stem done makes the set ready. A stem that cannot be
 // held or read stays silent, as an unreadable stretch of a file would.
+// The buffer grows from what the reader delivers, never past the cap: open()
+// has refused a claim beyond it, this holds when a reader's claim changes.
 void StemDeckPlayer::decodeStem (LoadedSet& set, int stem, juce::AudioFormatReader& reader)
 {
 	auto* job = juce::ThreadPoolJob::getCurrentThreadPoolJob();
 	const auto shouldStop = [job, &set] { return set.cancelled.load() || (job != nullptr && job->shouldExit()); };
-	auto& frames = set.decoded[(size_t) stem];
 	const auto channels = reader.numChannels > 1 ? 2 : 1;
-	const auto length = (int) juce::jmin (reader.lengthInSamples, (juce::int64) std::numeric_limits<int>::max());
+	const auto limit = decodelimits::cappedFrames (reader.lengthInSamples, reader.sampleRate);
 
-	try
-	{
-		frames.setSize (channels, length);
-		set.bytes += (juce::int64) channels * length * (juce::int64) sizeof (float);
-	}
-	catch (const std::bad_alloc&)
-	{
-		frames.setSize (0, 0);
-	}
-
-	constexpr int piece = 1 << 16;
-	for (int at = 0; at < frames.getNumSamples(); at += piece)
-	{
-		if (shouldStop())
-			return;
-		reader.read (&frames, at, juce::jmin (piece, length - at), at, true, channels > 1);
-	}
+	if (auto frames = decodelimits::decodeGrowing (reader, channels, limit, shouldStop,
+	                                               [&set] (juce::int64 delta) { set.bytes += delta; }))
+		set.decoded[(size_t) stem] = std::move (*frames);
+	else
+		return;   // stopped: the set is being dropped
 
 	if (set.pending.fetch_sub (1) == 1)
 		set.ready.store (true, std::memory_order_release);
