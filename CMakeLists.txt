@@ -206,7 +206,6 @@ target_sources(StemDeck PRIVATE
     Source/Session.cpp
     Source/AutoDj.cpp
     Source/EventRecorder.cpp
-    Source/EventBank.cpp
     Source/StemHandover.cpp
     Source/StemLevels.cpp
     Source/Recorder.cpp
