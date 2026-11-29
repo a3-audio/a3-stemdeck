@@ -182,8 +182,11 @@ void EventMarkerView::drawPathMarkers (juce::Graphics& g, const BeatGrid& grid, 
 			g.fillRect (rect);
 			continue;
 		}
+		// Half of it lies in the neighbouring stem's lane: a hairline in the background's colour
+		// sets it off from what is drawn there, its colour and letter say whose it is.
 		g.fillRoundedRectangle (rect, rect.getHeight() * 0.25f);
 		g.setColour (Theme::background);
+		g.drawRoundedRectangle (rect, rect.getHeight() * 0.25f, 1.0f);
 		g.drawText (glyphString (m.kind), rect, juce::Justification::centred, false);
 	}
 }

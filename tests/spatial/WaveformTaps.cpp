@@ -460,19 +460,23 @@ TEST_F (RollingMarkers, RollingWaveformDrawsPosAndWidthMarkers)
 	const auto shown = snapshot();
 
 	const auto lane = (float) waveHeight / (float) StemSet::numStems;
-	const auto changed = differenceBounds (none, shown);
-	ASSERT_FALSE (changed.isEmpty());
-	EXPECT_GE ((float) changed.getY(), lane * (float) pathStem - 1.0f);
-	EXPECT_LE ((float) changed.getBottom(), lane * (float) (pathStem + 1) + 1.0f) << "only in the stem's lane";
-
 	const auto colour = Theme::stem (pathStem);
 	const auto window = wave.markerWindow();
 	const auto seconds = pathBeat * 60.0 / bpm;
 	const auto pos = eventmarkers::markerRect (firstOf (markers, eventmarkers::Kind::posSet), seconds, window);
 	const auto wide = eventmarkers::markerRect (firstOf (markers, eventmarkers::Kind::widthSet), seconds, window);
 	ASSERT_TRUE (pos && wide);
-	EXPECT_LT (pos->y + pos->h, lane * ((float) pathStem + 0.5f)) << "the pos marker in the lane's upper half";
-	EXPECT_GT (wide->y, lane * ((float) pathStem + 0.5f)) << "the width marker in its lower half";
+
+	// The stem's lane, and half a marker beyond each of its edges (they straddle them); the
+	// outline's half stroke and its smoothing reach up to two pixels further.
+	const auto changed = differenceBounds (none, shown);
+	ASSERT_FALSE (changed.isEmpty());
+	EXPECT_GE ((float) changed.getY(), pos->y - 2.0f);
+	EXPECT_LE ((float) changed.getBottom(), wide->y + wide->h + 2.0f) << "only at the stem's lane";
+	EXPECT_LT (pos->y, lane * (float) pathStem);
+	EXPECT_GT (pos->y + pos->h, lane * (float) pathStem) << "the pos marker across the lane's top edge";
+	EXPECT_LT (wide->y, lane * (float) (pathStem + 1));
+	EXPECT_GT (wide->y + wide->h, lane * (float) (pathStem + 1)) << "the width marker across its bottom edge";
 	for (const auto& r : { *pos, *wide })
 	{
 		const auto fill = shown.getPixelAt ((int) r.x + 2, (int) (r.y + r.h * 0.5f));
@@ -504,6 +508,42 @@ TEST_F (RollingMarkers, ShotSelectionUnchanged)
 
 	tap (markerCentre());
 	EXPECT_EQ (tapped, std::vector<int> { 0 }) << "the shot, as without them";
+}
+
+// A shot on the same beat is drawn over a pos or width marker, and the half of it outside the
+// lane stays visible (2026-11-29, the maintainer: they straddle the lane edge).
+TEST_F (RollingMarkers, APosMarkerStaysVisibleBesideAShot)
+{
+	auto positions = std::make_unique<a3tadapter::PositionTable>();
+	auto widths = std::make_unique<a3tadapter::WidthTable>();
+	a3tadapter::PositionEvent pos;
+	pos.stem = markedStem;
+	pos.beat = markedBeat;
+	positions->add (pos, nullptr, 0);
+	a3tadapter::WidthEvent width;
+	width.stem = markedStem;
+	width.beat = markedBeat;
+	widths->add (width, nullptr, 0);
+	const auto markers = eventmarkers::markersFrom ({}, *positions, *widths);
+	wave.setEvents (&list, -1);
+	wave.setPathMarkers (&markers);
+	const auto shown = snapshot();
+
+	const auto colour = Theme::stem (markedStem);
+	const auto seconds = markedBeat * 60.0 / bpm;
+	const auto shotRect = markerRect();
+	for (const auto kind : { eventmarkers::Kind::posSet, eventmarkers::Kind::widthSet })
+	{
+		const auto r = eventmarkers::markerRect (firstOf (markers, kind), seconds, wave.markerWindow());
+		ASSERT_TRUE (r);
+		// Halfway between the marker's outer edge and the shot's.
+		const auto y = kind == eventmarkers::Kind::posSet ? (r->y + shotRect.y) * 0.5f
+														  : (r->y + r->h + shotRect.y + shotRect.h) * 0.5f;
+		const auto pixel = shown.getPixelAt ((int) r->x + 2, (int) y);   // beside the letter
+		EXPECT_NEAR (pixel.getRed(), colour.getRed(), 24) << (int) kind;
+		EXPECT_NEAR (pixel.getGreen(), colour.getGreen(), 24) << (int) kind;
+		EXPECT_NEAR (pixel.getBlue(), colour.getBlue(), 24) << (int) kind;
+	}
 }
 
 TEST_F (RollingMarkers, NoGridDrawsNothing)
@@ -648,8 +688,9 @@ TEST_F (OverviewTaps, OverviewDrawsThemAsBars)
 	const auto changed = differenceBounds (none, shown);
 	ASSERT_FALSE (changed.isEmpty()) << "they are drawn";
 	const auto laneHeight = overviewHeight / StemSet::numStems;
-	EXPECT_GE (changed.getY(), laneHeight * pathStem);
-	EXPECT_LE (changed.getBottom(), laneHeight * (pathStem + 1));
+	const auto halfMarker = laneHeight / 2;   // a straddling marker reaches less than this past an edge
+	EXPECT_GE (changed.getY(), laneHeight * pathStem - halfMarker);
+	EXPECT_LE (changed.getBottom(), laneHeight * (pathStem + 1) + halfMarker);
 
 	// A thin bar on each edge at the event's time; between them the lane is untouched.
 	const auto x = (int) ((pathBeat * 60.0 / bpm / player.getLength()) * overviewWidth);

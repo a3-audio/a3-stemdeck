@@ -42,8 +42,10 @@ public:
 	// path per marker is what 512 of them cannot afford. Markers outside the
 	// window are skipped; a grid-less deck has none.
 	//
-	// A pos marker (P, P-) sits on the lane's top edge, a width marker (W, W-) on its bottom
-	// edge, half a shot's height, so a shot on the same beat keeps the lane's middle. Under all
+	// A pos marker (P, P-) is centred on the lane's top edge, a width marker (W, W-) on its
+	// bottom edge, half a shot's height and narrower than a shot; half of each lies outside the
+	// lane, so a shot on the same beat, drawn over it, leaves it visible. Only the view's bounds
+	// clip them. Lettered, they carry a hairline in the background's colour. Under all
 	// markers, each event's run (eventmarkers::Marker::lengthBeats, cut at `trackSeconds`) is a
 	// thin translucent band in its stem's colour from the marker on -- no handles, not the
 	// loop's colour, so it never reads as a loop; a path that ends before its run does is a
