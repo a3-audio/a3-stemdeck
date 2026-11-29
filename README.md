@@ -47,8 +47,8 @@ git -C third_party/a3-library submodule update --init third_party/IEMPluginSuite
 
 StemDeck also plays `.a3mkv` tracks made by [a3-tunes](https://github.com/a3-audio/a3-tunes) (`a3t build`),
 read through the a3-mkv-format submodule. It reads the four stems and the metadata (title, artist, stem
-names); the file's Original track is not played. Events (shots, `setpos`/`resetpos`), the beat grid
-and the memory cue come from the file, so no analysis runs for it and the library's BPM column shows
+names); the file's Original track is not played. Events (shots, `setpos`/`resetpos` with their paths,
+`setwidth`/`resetwidth`), the beat grid and the memory cue come from the file, so no analysis runs for it and the library's BPM column shows
 the file's grid. What the rig changes (recorded shots, a corrected grid) goes to
 `<name>.a3events.json` beside the file; the `.a3mkv` itself is never written. A damaged or
 newer `.a3mkv` (or one whose a3t.json length disagrees with the container) costs one full decode
