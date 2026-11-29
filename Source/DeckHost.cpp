@@ -33,7 +33,8 @@ DeckHost::DeckHost (juce::AudioFormatManager& formatManager, juce::ThreadPool& a
 	: formats (formatManager), pool (analysisPool), analysisCache (cache), ports (layout),
 	  events ({ [this] { ports.motion().newTrack(); },
 				[this] (const std::vector<stemevents::Event>& list) { ports.motion().setEvents (list); },
-				[this] (const std::vector<a3tadapter::PositionEvent>& list) { ports.motion().setPositions (list); } })
+				[this] (const a3tadapter::PositionTable& table) { ports.motion().setPositions (table); },
+				[this] (const a3tadapter::WidthTable& table) { ports.motion().setWidths (table); } })
 {
 	ports.motion().setEventsEnabled (true);   // the session's switch comes later and may turn it off
 	eventsSaver.save = [this] { return events.saveIfDue (nowSeconds()) || ! events.hasUnsaved(); };

@@ -26,7 +26,9 @@
 // each block the scheduler picks those the playhead crosses and they take
 // over their stem (StemMotion::startEvent). An .a3mkv's setpos / resetpos come
 // through a PositionBank and, while one is in force, set the stem's home over
-// the settings' (a3tadapter::homeAt, worked out afresh in every block).
+// the settings', sampled along the event's path (a3tadapter::homeAt, worked out
+// afresh in every block). Its setwidth / resetwidth come through a WidthBank the
+// same way (a3tadapter::widthAt).
 class DeckMotion
 {
 public:
@@ -46,15 +48,17 @@ public:
 
 	// Message thread. The track's events, sorted by beat (EventList keeps them so).
 	void setEvents (const std::vector<stemevents::Event>&);
-	// Message thread. The track's setpos / resetpos (an .a3mkv's; none for any other
-	// set), at most stemevents::maxEvents. In force from the block that sees them,
-	// under the same newTrack / trackReady rule as the events.
-	void setPositions (const std::vector<a3tadapter::PositionEvent>&);
-	// A new track: its events and positions are gone and the scheduler starts
-	// afresh at the next block. Call it before the new track's setEvents and setPositions.
+	// Message thread. The track's setpos / resetpos with their paths (an .a3mkv's;
+	// none for any other set). In force from the block that sees them, under the
+	// same newTrack / trackReady rule as the events. Copies the table (~0.27 MiB).
+	void setPositions (const a3tadapter::PositionTable&);
+	// Message thread. The track's setwidth / resetwidth with their paths, as setPositions.
+	void setWidths (const a3tadapter::WidthTable&);
+	// A new track: its events, positions and widths are gone and the scheduler starts
+	// afresh at the next block. Call it before the new track's setEvents, setPositions and setWidths.
 	void newTrack();
 	// The events published since newTrack are those of the player's track
-	// `track` (Clock::track). Call it after setEvents and setPositions. The player can change the
+	// `track` (Clock::track). Call it after setEvents, setPositions and setWidths. The player can change the
 	// track on the audio thread (CONTINUE): until the message thread has
 	// published that track's events and said so here, no event fires, so the
 	// old track's never play on the new one. What the new track played over
@@ -126,6 +130,7 @@ private:
 
 	EventBank eventBank;
 	PositionBank positionBank;
+	WidthBank widthBank;
 	std::atomic<bool> eventsOn { true };
 	std::atomic<std::uint32_t> trackGeneration { 0 };   // newTrack() counts, advance() follows
 	std::atomic<std::uint32_t> readyTrack { 0 };        // trackReady(), against Clock::track

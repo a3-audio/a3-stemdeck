@@ -6,8 +6,10 @@
 #include "DeckSpatialFixture.h"
 #include "TwoDeckFixture.h"
 
+#include <array>
 #include <atomic>
 #include <cstdlib>
+#include <memory>
 #include <new>
 
 // Every form of the global operator new/delete is replaced for the whole test
@@ -254,23 +256,43 @@ TEST_F (DeckSpatialMotion, APressDoesNotAllocateOnTheAudioThread)
 
 // Plan 2 Task 7: a full list of setpos / resetpos (the cap, all four stems) is
 // looked up in every block, forward and jumping back (a seek every 500
-// blocks), and no block allocates. The list is published before the counted
-// loop; newTrack and setPositions are message-thread calls and not counted here.
+// blocks), and no block allocates. Format v1.5: every setpos carries a path and
+// a full list of setwidth / resetwidth with paths rides along, both pools full.
+// The tables are published before the counted loop; newTrack, setPositions and
+// setWidths are message-thread calls and not counted here.
 TEST (DeckMotionAllocation, AdvanceDoesNotAllocateWithPositionsSet)
 {
 	juce::ScopedJuceInitialiser_GUI juceInitialiser;
 	auto motion = std::make_unique<DeckMotion>();
 	DeckSpatial::Controls settings, played;
-	std::vector<a3tadapter::PositionEvent> positions ((size_t) stemevents::maxEvents);
+	constexpr int pointsPerEvent = a3tadapter::maxPathPointsPerTable / stemevents::maxEvents;
+	auto positions = std::make_unique<a3tadapter::PositionTable>();
+	auto widths = std::make_unique<a3tadapter::WidthTable>();
+	std::array<a3tadapter::PathPoint, pointsPerEvent> path {};
+	std::array<a3tadapter::WidthPoint, pointsPerEvent> widthPath {};
 	for (int i = 0; i < stemevents::maxEvents; ++i)
 	{
-		auto& p = positions[(size_t) i];
+		a3tadapter::PositionEvent p;
 		p.stem = i % DeckMotion::stems;
 		p.beat = (double) (i / DeckMotion::stems);
 		p.reset = i % 7 == 3;
 		p.azimuth = (float) (i % 360) - 180.0f;
 		p.elevation = (float) (i % 90);
+		a3tadapter::WidthEvent w;
+		w.stem = p.stem;
+		w.beat = p.beat;
+		w.reset = p.reset;
+		w.width = (float) (i % 300);
+		for (int k = 0; k < pointsPerEvent; ++k)
+		{
+			path[(size_t) k] = { 0.01 * (k + 1), p.azimuth, (float) (k % 90) };   // the azimuth holds, the elevation moves
+			widthPath[(size_t) k] = { 0.01 * (k + 1), w.width + (float) k };
+		}
+		ASSERT_TRUE (positions->add (p, path.data(), pointsPerEvent));
+		ASSERT_TRUE (widths->add (w, widthPath.data(), pointsPerEvent));
 	}
+	ASSERT_EQ (positions->poolCount, a3tadapter::maxPathPointsPerTable);
+	ASSERT_EQ (widths->poolCount, a3tadapter::maxPathPointsPerTable);
 	std::vector<stemevents::Event> events;
 	for (int bar = 0; bar < 32; ++bar)
 	{
@@ -279,7 +301,8 @@ TEST (DeckMotionAllocation, AdvanceDoesNotAllocateWithPositionsSet)
 		e.beat = 4.0 * bar;
 		events.push_back (e);
 	}
-	motion->setPositions (positions);
+	motion->setPositions (*positions);
+	motion->setWidths (*widths);
 	motion->setEvents (events);
 
 	bool moved = false;

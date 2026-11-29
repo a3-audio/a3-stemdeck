@@ -7,6 +7,8 @@
 #include <juce_events/juce_events.h>
 
 #include <cmath>
+#include <initializer_list>
+#include <memory>
 #include <vector>
 
 // A deck's prepared events fire in its audio path: DeckMotion::advance runs the
@@ -391,6 +393,15 @@ a3tadapter::PositionEvent resetpos (int stem, double beat)
 	return p;
 }
 
+// A table as DeckMotion takes it; on the heap, as it is about 0.27 MiB.
+std::unique_ptr<a3tadapter::PositionTable> positionsOf (std::initializer_list<a3tadapter::PositionEvent> events)
+{
+	auto table = std::make_unique<a3tadapter::PositionTable>();
+	for (const auto& e : events)
+		table->add (e, nullptr, 0);
+	return table;
+}
+
 ::testing::AssertionResult playsAt (const DeckMotion& motion, int stem, float azimuth, float elevation, float width)
 {
 	const auto pose = motion.posePlayed (stem);
@@ -417,7 +428,7 @@ protected:
 
 TEST_F (DeckMotionPositions, SetposMovesTheHomeAndResetposGivesTheSettingsBack)
 {
-	motion.setPositions ({ setpos (1, 8.0, -45.0f, 20.0f), resetpos (1, 16.0) });
+	motion.setPositions (*positionsOf ({ setpos (1, 8.0, -45.0f, 20.0f), resetpos (1, 16.0) }));
 	advance (at (7.5));
 	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
 	advance (at (8.0));
@@ -430,7 +441,7 @@ TEST_F (DeckMotionPositions, SetposMovesTheHomeAndResetposGivesTheSettingsBack)
 
 TEST_F (DeckMotionPositions, HomeAtJumpBackwardRederives)
 {
-	motion.setPositions ({ setpos (1, 8.0, -45.0f, 20.0f), setpos (1, 16.0, 90.0f, 0.0f) });
+	motion.setPositions (*positionsOf ({ setpos (1, 8.0, -45.0f, 20.0f), setpos (1, 16.0, 90.0f, 0.0f) }));
 	advance (at (17.0));
 	ASSERT_TRUE (playsAt (motion, 1, 90.0f, 0.0f, 120.0f));
 
@@ -450,7 +461,7 @@ TEST_F (DeckMotionPositions, HomeAtJumpBackwardRederives)
 
 TEST_F (DeckMotionPositions, PositionsAreIndependentPerStem)
 {
-	motion.setPositions ({ setpos (0, 2.0, -90.0f, 0.0f), setpos (3, 2.0, 90.0f, 45.0f) });
+	motion.setPositions (*positionsOf ({ setpos (0, 2.0, -90.0f, 0.0f), setpos (3, 2.0, 90.0f, 45.0f) }));
 	advance (at (4.0));
 	EXPECT_TRUE (playsAt (motion, 0, -90.0f, 0.0f, 120.0f));
 	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
@@ -463,7 +474,7 @@ TEST_F (DeckMotionPositions, PositionsAreIndependentPerStem)
 TEST_F (DeckMotionPositions, SetposAndAShotOnTheSameBeatBothApply)
 {
 	motion.setEvents ({ event (2, 8.0, Shape::orbit) });
-	motion.setPositions ({ setpos (2, 8.0, -90.0f, 20.0f) });
+	motion.setPositions (*positionsOf ({ setpos (2, 8.0, -90.0f, 20.0f) }));
 	advance (at (7.9));
 	advance (at (8.1), oneBeatAt120);
 	EXPECT_EQ (motion.padState (2, Shape::orbit), PadState::running) << "the shot starts";
@@ -475,7 +486,7 @@ TEST_F (DeckMotionPositions, SetposAndAShotOnTheSameBeatBothApply)
 TEST_F (DeckMotionPositions, RunningShotFollowsTheNewHome)
 {
 	motion.setEvents ({ event (0, 1.0, Shape::orbit) });
-	motion.setPositions ({ setpos (0, 1.5, 90.0f, 0.0f) });
+	motion.setPositions (*positionsOf ({ setpos (0, 1.5, 90.0f, 0.0f) }));
 	advance (at (0.9));
 	advance (at (1.1), oneBeatAt120);
 	ASSERT_EQ (motion.padState (0, Shape::orbit), PadState::running);
@@ -487,14 +498,14 @@ TEST_F (DeckMotionPositions, RunningShotFollowsTheNewHome)
 
 TEST_F (DeckMotionPositions, NewTrackDropsTheOldTracksPositions)
 {
-	motion.setPositions ({ setpos (0, 0.0, -45.0f, 20.0f) });
+	motion.setPositions (*positionsOf ({ setpos (0, 0.0, -45.0f, 20.0f) }));
 	advance (at (1.0));
 	ASSERT_TRUE (playsAt (motion, 0, -45.0f, 20.0f, 120.0f));
 	motion.newTrack();
 	advance (at (1.5));
 	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
 
-	motion.setPositions ({ setpos (0, 0.0, 30.0f, 0.0f) });
+	motion.setPositions (*positionsOf ({ setpos (0, 0.0, 30.0f, 0.0f) }));
 	advance (at (2.0));
 	EXPECT_TRUE (playsAt (motion, 0, 30.0f, 0.0f, 120.0f)) << "the new track's own";
 }
@@ -503,7 +514,7 @@ TEST_F (DeckMotionPositions, NewTrackDropsTheOldTracksPositions)
 // track's never apply to it, and the new track's only once it is ready.
 TEST_F (DeckMotionPositions, PositionsDoNotApplyBeforeTrackReady)
 {
-	motion.setPositions ({ setpos (1, 2.0, -45.0f, 20.0f) });   // the old track's
+	motion.setPositions (*positionsOf ({ setpos (1, 2.0, -45.0f, 20.0f) }));   // the old track's
 	advance (at (300.0));
 	ASSERT_TRUE (playsAt (motion, 1, -45.0f, 20.0f, 120.0f));
 
@@ -518,7 +529,7 @@ TEST_F (DeckMotionPositions, PositionsDoNotApplyBeforeTrackReady)
 	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "the old track's setpos at 2 is not the new track's";
 
 	motion.newTrack();
-	motion.setPositions ({ setpos (1, 2.0, 60.0f, 10.0f) });
+	motion.setPositions (*positionsOf ({ setpos (1, 2.0, 60.0f, 10.0f) }));
 	advance (nextTrack (3.0));
 	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "published, but not said ready";
 	motion.trackReady (1);
@@ -528,7 +539,55 @@ TEST_F (DeckMotionPositions, PositionsDoNotApplyBeforeTrackReady)
 
 TEST_F (DeckMotionPositions, NoGridMeansSettingsHome)
 {
-	motion.setPositions ({ setpos (0, 0.0, -45.0f, 20.0f) });
+	motion.setPositions (*positionsOf ({ setpos (0, 0.0, -45.0f, 20.0f) }));
 	advance (motionlite::Clock {});
 	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
+}
+
+//==============================================================================
+// Format v1.5: a setpos's path. The pose is sampled from the beat in every
+// block, so a jump lands mid-path.
+namespace
+{
+// Stem 1 from beat 8: (0, 10), at +4 (90, 10), at +8 (170, 40), then held.
+std::unique_ptr<a3tadapter::PositionTable> aPath()
+{
+	auto table = std::make_unique<a3tadapter::PositionTable>();
+	const a3tadapter::PathPoint points[] = { { 4.0, 90.0f, 10.0f }, { 8.0, 170.0f, 40.0f } };
+	table->add (setpos (1, 8.0, 0.0f, 10.0f), points, 2);
+	return table;
+}
+
+motionlite::Clock jumpedTo (double beat)
+{
+	auto clock = at (beat);
+	clock.seeks = 1;
+	return clock;
+}
+}
+
+TEST_F (DeckMotionPositions, APathIsPlayedAcrossBlocks)
+{
+	motion.setPositions (*aPath());
+	advance (at (7.5));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "before it: the settings home";
+	advance (at (8.0));
+	EXPECT_TRUE (playsAt (motion, 1, 0.0f, 10.0f, 120.0f)) << "its start value on its beat";
+	advance (at (10.0));
+	EXPECT_TRUE (playsAt (motion, 1, 45.0f, 10.0f, 120.0f));
+	advance (at (12.0));
+	EXPECT_TRUE (playsAt (motion, 1, 90.0f, 10.0f, 120.0f));
+	advance (at (14.0));
+	EXPECT_TRUE (playsAt (motion, 1, 130.0f, 25.0f, 120.0f));
+	advance (at (20.0));
+	EXPECT_TRUE (playsAt (motion, 1, 170.0f, 40.0f, 120.0f)) << "held after its last point";
+	EXPECT_FLOAT_EQ (played.azimuth[1].load(), 170.0f);
+	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f)) << "the other stems keep their settings";
+}
+
+TEST_F (DeckMotionPositions, AJumpIntoThePathSamplesThere)
+{
+	motion.setPositions (*aPath());
+	advance (jumpedTo (14.0));
+	EXPECT_TRUE (playsAt (motion, 1, 130.0f, 25.0f, 120.0f)) << "the first block, mid-path: sampled, not the start";
 }

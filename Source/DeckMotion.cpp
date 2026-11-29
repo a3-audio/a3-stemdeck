@@ -79,19 +79,29 @@ void DeckMotion::setEvents (const std::vector<stemevents::Event>& events)
 	eventBank.publish (events);
 }
 
-void DeckMotion::setPositions (const std::vector<a3tadapter::PositionEvent>& positions)
+void DeckMotion::setPositions (const a3tadapter::PositionTable& positions)
 {
 	JUCE_ASSERT_MESSAGE_THREAD   // the bank has one producer
 	positionBank.publish (positions);
 }
 
-// The bank is emptied first, then the generation counted: an audio block that
-// sees the new generation acquires the empty list or a newer one.
+void DeckMotion::setWidths (const a3tadapter::WidthTable& widths)
+{
+	JUCE_ASSERT_MESSAGE_THREAD   // the bank has one producer
+	widthBank.publish (widths);
+}
+
+// The banks are emptied first, then the generation counted: an audio block that
+// sees the new generation acquires the empty list or a newer one. The empty
+// tables are static: about 0.27 MiB each, too big for the stack.
 void DeckMotion::newTrack()
 {
 	JUCE_ASSERT_MESSAGE_THREAD
+	static const a3tadapter::PositionTable noPositions {};
+	static const a3tadapter::WidthTable noWidths {};
 	eventBank.publish ({});
-	positionBank.publish ({});
+	positionBank.publish (noPositions);
+	widthBank.publish (noWidths);
 	trackGeneration.fetch_add (1);
 }
 
@@ -173,10 +183,12 @@ void DeckMotion::advance (const motionlite::Clock& clock, double blockSeconds, c
 // follows the producer.
 void DeckMotion::applyHomes (const motionlite::Clock& clock, const DeckSpatial::Controls& settings, bool live)
 {
-	const auto positions = positionBank.acquire();
-	const int count = live ? positions.count : 0;
+	const auto& positions = positionBank.acquire();
 	for (size_t s = 0; s < (size_t) stems; ++s)
-		motions[s].setHome (a3tadapter::homeAt (positions.events, count, (int) s, clock.beat, homeOf (settings, s)));
+	{
+		const auto settingsHome = homeOf (settings, s);
+		motions[s].setHome (live ? a3tadapter::homeAt (positions, (int) s, clock.beat, settingsHome) : settingsHome);
+	}
 }
 
 // After the presses, so an event takes over a press of the same block. The
