@@ -1,6 +1,7 @@
 find_package(GTest REQUIRED)
 add_executable(stemdeck-tests
     Smoke.cpp
+    DecodeLimits.cpp
     A3tLink.cpp
     PlayMode.cpp
     ${CMAKE_SOURCE_DIR}/Source/PlayMode.cpp
@@ -219,6 +220,7 @@ add_executable(stemdeck-spatial-tests
     spatial/EventStrip.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
+    spatial/DecodeGrowing.cpp
     spatial/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeyboard.cpp
