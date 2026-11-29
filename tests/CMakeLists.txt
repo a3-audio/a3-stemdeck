@@ -19,6 +19,7 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
     EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
+    DeckEventEditing.cpp
     EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     TitleLayout.cpp
@@ -120,7 +121,8 @@ add_executable(stemdeck-tests
     ${STEMDECK_A3_LIBRARY_DIR}/src/a3-links/LinkPlan.cpp)
 target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${STEMDECK_A3_LIBRARY_DIR}/src
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests)   # TestAudio.h: TempDir and writeTestWav
-target_compile_definitions(stemdeck-tests PRIVATE STEMDECK_DATA_DIR="${CMAKE_SOURCE_DIR}/data")
+target_compile_definitions(stemdeck-tests PRIVATE STEMDECK_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+    STEMDECK_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")   # golden files
 
 # The session is XML: juce_core, and nothing else of JUCE, comes into the
 # tests -- as a library of its own, JUCE's way for module code outside an app.

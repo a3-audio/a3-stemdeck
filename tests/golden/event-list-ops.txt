@@ -1,0 +1,1325 @@
+# EventList golden: seed 43977047569, 700 prefill adds, 300 operations
+in 512
+  s=1 b=-8 shape=1 len=0.5 rev=0 spd=3 seed=12371266574495217800 act=1 org=hand
+  s=3 b=-7 shape=0 len=1 rev=0 spd=3 seed=11452310791706097758 act=1 org=prepared
+  s=0 b=-6 shape=0 len=0.5 rev=1 spd=0.25 seed=10554780507826807397 act=1 org=prepared
+  s=2 b=-6 shape=0 len=2 rev=0 spd=4 seed=10608198638322966182 act=1 org=hand
+  s=3 b=-6 shape=1 len=4 rev=1 spd=0.5 seed=4561799888850077789 act=0 org=hand
+  s=2 b=-5 shape=1 len=3 rev=1 spd=0.5 seed=12090393818159314327 act=0 org=hand
+  s=0 b=-4 shape=1 len=2 rev=0 spd=1 seed=1191019311888149592 act=0 org=hand
+  s=1 b=-4 shape=1 len=3 rev=1 spd=1 seed=6664276641243251620 act=1 org=prepared
+  s=2 b=-3 shape=1 len=3 rev=0 spd=4 seed=998016373713484123 act=0 org=hand
+  s=1 b=-2.9999994999999999 shape=0 len=0.25 rev=1 spd=2 seed=2123688986898882654 act=1 org=hand
+  s=0 b=-2 shape=1 len=0.5 rev=0 spd=0.5 seed=7406388368437646347 act=0 org=prepared
+  s=2 b=-2 shape=1 len=0.5 rev=1 spd=1 seed=9611057565226405769 act=1 org=hand
+  s=3 b=-2 shape=3 len=0.5 rev=1 spd=1 seed=542756058024964690 act=0 org=prepared
+  s=2 b=-1 shape=2 len=0.25 rev=1 spd=3 seed=1499111383287363034 act=1 org=hand
+  s=0 b=0 shape=3 len=0.25 rev=0 spd=2 seed=14523222723549087193 act=1 org=hand
+  s=1 b=0 shape=2 len=2 rev=1 spd=0.5 seed=4808363353048380871 act=1 org=hand
+  s=0 b=0.25 shape=1 len=4 rev=1 spd=4 seed=12706509451581924637 act=1 org=hand
+  s=2 b=1 shape=3 len=0.5 rev=1 spd=2 seed=5738167268059430914 act=1 org=prepared
+  s=3 b=1 shape=1 len=2 rev=0 spd=1 seed=2264589725155884228 act=1 org=prepared
+  s=0 b=2 shape=2 len=4 rev=1 spd=0.5 seed=13418363708196210858 act=1 org=hand
+  s=3 b=2 shape=0 len=8 rev=0 spd=0.25 seed=15360987521758842644 act=1 org=hand
+  s=1 b=3 shape=1 len=3 rev=0 spd=1 seed=12168304086986625999 act=0 org=hand
+  s=2 b=3 shape=3 len=3 rev=1 spd=0.5 seed=11127322998846187452 act=1 org=hand
+  s=2 b=4 shape=1 len=3 rev=0 spd=3 seed=207934759646927432 act=0 org=prepared
+  s=1 b=5 shape=3 len=2 rev=1 spd=0.5 seed=10470530798045872795 act=1 org=prepared
+  s=3 b=5.25 shape=0 len=3 rev=1 spd=3 seed=5960433921655560961 act=1 org=hand
+  s=2 b=5.5 shape=2 len=0.5 rev=0 spd=0.25 seed=4796847784049917334 act=1 org=prepared
+  s=0 b=6.0000004999999996 shape=3 len=4 rev=1 spd=0.25 seed=191438387420003007 act=1 org=hand
+  s=0 b=8 shape=0 len=8 rev=1 spd=0.25 seed=517271883733925344 act=1 org=prepared
+  s=1 b=8 shape=2 len=3 rev=1 spd=1 seed=11026310757648317650 act=1 org=prepared
+  s=0 b=10 shape=2 len=0.5 rev=1 spd=1 seed=1856176297655361057 act=1 org=prepared
+  s=1 b=10 shape=3 len=0.25 rev=0 spd=2 seed=11703550722355128324 act=1 org=hand
+  s=0 b=11.25 shape=1 len=4 rev=0 spd=0.25 seed=17881820821026076019 act=0 org=hand
+  s=1 b=13.000000500000001 shape=3 len=8 rev=0 spd=0.25 seed=10053904795391550192 act=1 org=hand
+  s=0 b=14 shape=3 len=8 rev=1 spd=4 seed=822537231679875239 act=1 org=hand
+  s=3 b=14 shape=0 len=1 rev=0 spd=0.5 seed=6509569054750430874 act=1 org=hand
+  s=0 b=15 shape=1 len=3 rev=1 spd=0.5 seed=6848921046164362607 act=0 org=hand
+  s=0 b=16.000000499999999 shape=2 len=4 rev=1 spd=0.5 seed=15557497843984357280 act=1 org=prepared
+  s=1 b=17 shape=2 len=0.5 rev=0 spd=2 seed=16764958684948171752 act=1 org=prepared
+  s=3 b=17 shape=1 len=0.25 rev=1 spd=0.5 seed=10538120486723223665 act=0 org=hand
+  s=3 b=17.5 shape=3 len=3 rev=0 spd=0.5 seed=4349492522235530549 act=1 org=hand
+  s=1 b=18 shape=0 len=3 rev=0 spd=1 seed=125623006996827135 act=1 org=hand
+  s=3 b=18.000000499999999 shape=3 len=3 rev=1 spd=0.25 seed=9804540898060392530 act=1 org=hand
+  s=2 b=19 shape=1 len=0.25 rev=0 spd=0.5 seed=903734730105939063 act=1 org=hand
+  s=0 b=20 shape=2 len=1 rev=1 spd=4 seed=5389052571077316532 act=0 org=hand
+  s=3 b=20 shape=3 len=2 rev=0 spd=4 seed=517054922454392714 act=1 org=hand
+  s=0 b=21 shape=1 len=3 rev=0 spd=1 seed=12370262990968025042 act=1 org=hand
+  s=3 b=21 shape=1 len=1 rev=1 spd=3 seed=11627888799121529360 act=1 org=hand
+  s=3 b=21.25 shape=2 len=2 rev=0 spd=0.25 seed=5771076130309912232 act=1 org=prepared
+  s=1 b=22 shape=3 len=1 rev=1 spd=0.25 seed=13166046476522478179 act=0 org=hand
+  s=2 b=22 shape=2 len=8 rev=0 spd=3 seed=1651854989729743329 act=1 org=prepared
+  s=0 b=22.5 shape=3 len=2 rev=0 spd=0.5 seed=1937538675386930271 act=1 org=hand
+  s=1 b=22.5 shape=3 len=0.5 rev=0 spd=3 seed=17742303899416066460 act=1 org=prepared
+  s=3 b=23 shape=2 len=1 rev=0 spd=3 seed=15197524129352621735 act=0 org=hand
+  s=0 b=24 shape=2 len=4 rev=0 spd=1 seed=5980774852994747024 act=1 org=prepared
+  s=2 b=24.25 shape=1 len=0.25 rev=0 spd=3 seed=14835809313265295664 act=1 org=hand
+  s=3 b=24.25 shape=2 len=3 rev=0 spd=4 seed=9340977747731035301 act=1 org=hand
+  s=3 b=25 shape=3 len=8 rev=0 spd=4 seed=11830220297711016767 act=1 org=hand
+  s=2 b=26.000000499999999 shape=3 len=2 rev=1 spd=1 seed=8581699542028393380 act=1 org=hand
+  s=1 b=27 shape=2 len=0.25 rev=1 spd=3 seed=18122264280655332892 act=1 org=prepared
+  s=3 b=27.25 shape=2 len=3 rev=0 spd=2 seed=18327715896932447347 act=1 org=hand
+  s=0 b=28 shape=0 len=2 rev=0 spd=2 seed=4654517395193910396 act=1 org=hand
+  s=2 b=28 shape=1 len=3 rev=0 spd=1 seed=6021135602527261804 act=1 org=hand
+  s=3 b=28 shape=3 len=0.25 rev=1 spd=4 seed=3080989416279307701 act=1 org=hand
+  s=2 b=29 shape=2 len=4 rev=0 spd=3 seed=483146308584448982 act=1 org=hand
+  s=0 b=30 shape=1 len=4 rev=1 spd=3 seed=16897597950847345048 act=1 org=hand
+  s=1 b=30 shape=2 len=0.5 rev=0 spd=2 seed=10285796400698846701 act=0 org=hand
+  s=3 b=30.25 shape=2 len=1 rev=1 spd=4 seed=12996494338285309503 act=0 org=prepared
+  s=1 b=31 shape=0 len=2 rev=0 spd=3 seed=5424728361086593527 act=1 org=hand
+  s=2 b=31 shape=0 len=1 rev=1 spd=0.5 seed=14355518407036881686 act=1 org=hand
+  s=0 b=32 shape=1 len=0.5 rev=1 spd=0.25 seed=17302165929248326885 act=1 org=hand
+  s=2 b=32 shape=3 len=0.5 rev=0 spd=3 seed=6398019690848153249 act=1 org=hand
+  s=3 b=32 shape=0 len=3 rev=0 spd=2 seed=4837217909921168483 act=1 org=hand
+  s=1 b=33 shape=0 len=4 rev=1 spd=4 seed=10552276105382684504 act=1 org=hand
+  s=2 b=33 shape=2 len=3 rev=0 spd=4 seed=3288086040248613252 act=1 org=prepared
+  s=3 b=33 shape=3 len=8 rev=1 spd=1 seed=8726581412653576232 act=1 org=hand
+  s=0 b=34 shape=0 len=8 rev=1 spd=0.25 seed=12887379952710671398 act=1 org=hand
+  s=0 b=35 shape=1 len=1 rev=0 spd=0.25 seed=6332203196457835375 act=1 org=prepared
+  s=1 b=35 shape=3 len=3 rev=0 spd=2 seed=10933679141786468520 act=1 org=hand
+  s=3 b=35 shape=1 len=1 rev=1 spd=2 seed=1066176353738891147 act=1 org=hand
+  s=0 b=36 shape=1 len=0.25 rev=1 spd=1 seed=3525034464959983956 act=1 org=prepared
+  s=1 b=36 shape=2 len=0.25 rev=1 spd=2 seed=2784293064901972613 act=1 org=hand
+  s=2 b=37 shape=1 len=4 rev=1 spd=3 seed=566761903653220374 act=1 org=hand
+  s=0 b=38 shape=3 len=0.25 rev=1 spd=2 seed=12550574599967961784 act=1 org=prepared
+  s=2 b=38 shape=2 len=4 rev=1 spd=0.5 seed=15448447809342541010 act=1 org=hand
+  s=3 b=38 shape=0 len=2 rev=1 spd=2 seed=1875244922121001274 act=1 org=prepared
+  s=0 b=39 shape=1 len=8 rev=1 spd=2 seed=7205599802901696674 act=1 org=hand
+  s=3 b=39 shape=0 len=4 rev=0 spd=0.25 seed=17194598006319036170 act=1 org=hand
+  s=0 b=39.25 shape=1 len=0.25 rev=1 spd=0.25 seed=13688049829238824949 act=1 org=hand
+  s=1 b=40.25 shape=3 len=8 rev=0 spd=3 seed=4699581734488726183 act=1 org=prepared
+  s=1 b=42 shape=2 len=3 rev=1 spd=4 seed=11184694284410794863 act=1 org=hand
+  s=3 b=43 shape=1 len=4 rev=1 spd=4 seed=7822942822565044678 act=1 org=prepared
+  s=2 b=44.5 shape=0 len=3 rev=0 spd=2 seed=5518240594583166403 act=1 org=hand
+  s=2 b=45 shape=2 len=3 rev=1 spd=0.5 seed=15750158624712160118 act=1 org=hand
+  s=1 b=45.000000499999999 shape=0 len=4 rev=0 spd=0.5 seed=17159387227384367532 act=1 org=prepared
+  s=1 b=48 shape=2 len=0.5 rev=0 spd=2 seed=16622803034399048642 act=1 org=hand
+  s=3 b=48.25 shape=3 len=1 rev=0 spd=3 seed=12713981961636891751 act=0 org=hand
+  s=1 b=49 shape=3 len=2 rev=1 spd=0.5 seed=7098679268283858635 act=1 org=hand
+  s=3 b=49 shape=3 len=1 rev=1 spd=4 seed=3602251996641545053 act=1 org=hand
+  s=2 b=49.000000499999999 shape=1 len=4 rev=1 spd=2 seed=14196407484188478529 act=1 org=prepared
+  s=0 b=50 shape=1 len=4 rev=0 spd=4 seed=11448690787314137224 act=1 org=prepared
+  s=2 b=50 shape=0 len=3 rev=1 spd=4 seed=3789060240943699965 act=1 org=prepared
+  s=0 b=50.5 shape=2 len=4 rev=1 spd=0.25 seed=13580173791459253342 act=1 org=hand
+  s=1 b=51 shape=3 len=3 rev=0 spd=1 seed=4731163779200320178 act=0 org=hand
+  s=0 b=52 shape=2 len=1 rev=1 spd=0.5 seed=4726090519268247471 act=1 org=hand
+  s=1 b=52 shape=3 len=1 rev=1 spd=4 seed=7104537421834588780 act=1 org=hand
+  s=3 b=52 shape=1 len=0.5 rev=0 spd=0.25 seed=5153570468537735403 act=1 org=hand
+  s=1 b=52.5 shape=2 len=8 rev=1 spd=0.25 seed=17213889573716888030 act=1 org=prepared
+  s=0 b=53 shape=2 len=1 rev=0 spd=1 seed=14993692375016050549 act=1 org=hand
+  s=2 b=53.25 shape=2 len=1 rev=0 spd=2 seed=5758512643856298103 act=0 org=prepared
+  s=3 b=53.25 shape=3 len=2 rev=0 spd=2 seed=5176486875960889388 act=1 org=prepared
+  s=2 b=54 shape=3 len=3 rev=0 spd=0.25 seed=12961690287914194486 act=1 org=hand
+  s=0 b=54.25 shape=3 len=0.5 rev=1 spd=3 seed=10525795256382891730 act=0 org=prepared
+  s=3 b=55 shape=1 len=4 rev=0 spd=1 seed=17272780055019451084 act=1 org=hand
+  s=2 b=55.000000499999999 shape=3 len=4 rev=1 spd=4 seed=11469452167743344321 act=1 org=hand
+  s=3 b=55.5 shape=3 len=3 rev=0 spd=3 seed=10721961917425152486 act=0 org=prepared
+  s=0 b=56 shape=0 len=4 rev=1 spd=3 seed=16805094971558787120 act=1 org=prepared
+  s=1 b=56 shape=3 len=0.25 rev=1 spd=3 seed=10962291502229984961 act=1 org=prepared
+  s=2 b=56 shape=0 len=2 rev=0 spd=1 seed=5562400096003718718 act=1 org=prepared
+  s=0 b=57 shape=3 len=8 rev=0 spd=0.25 seed=12024497519456857939 act=1 org=hand
+  s=3 b=57 shape=1 len=1 rev=1 spd=2 seed=17113834298450551105 act=1 org=prepared
+  s=1 b=57.5 shape=2 len=1 rev=0 spd=2 seed=2868590377949787378 act=1 org=prepared
+  s=3 b=57.5 shape=1 len=0.25 rev=0 spd=1 seed=11613493493312603728 act=1 org=prepared
+  s=2 b=58 shape=1 len=0.25 rev=0 spd=3 seed=16932059666352158887 act=1 org=hand
+  s=3 b=58 shape=2 len=8 rev=0 spd=1 seed=8810786036382844096 act=1 org=hand
+  s=3 b=59 shape=2 len=3 rev=1 spd=0.5 seed=18239078605639101879 act=1 org=hand
+  s=1 b=59.000000499999999 shape=1 len=8 rev=1 spd=2 seed=1101596990300826379 act=0 org=hand
+  s=3 b=60 shape=1 len=1 rev=1 spd=0.25 seed=18419629104814812953 act=1 org=hand
+  s=0 b=61 shape=0 len=3 rev=1 spd=2 seed=5862570155754436133 act=1 org=hand
+  s=1 b=61 shape=2 len=4 rev=1 spd=2 seed=3424836862305857509 act=1 org=hand
+  s=3 b=61 shape=2 len=1 rev=0 spd=0.5 seed=3849200004977279351 act=0 org=hand
+  s=3 b=61.25 shape=3 len=0.25 rev=1 spd=3 seed=11618616615724207205 act=1 org=hand
+  s=1 b=63 shape=2 len=4 rev=1 spd=1 seed=2776653154679154299 act=1 org=prepared
+  s=3 b=63.25 shape=3 len=2 rev=0 spd=2 seed=6319964795117883480 act=1 org=hand
+  s=0 b=64 shape=0 len=3 rev=1 spd=3 seed=14539161203212031178 act=1 org=hand
+  s=2 b=64 shape=3 len=8 rev=1 spd=3 seed=18420487141683521534 act=1 org=hand
+  s=0 b=65 shape=2 len=4 rev=0 spd=2 seed=756408623112145163 act=1 org=hand
+  s=2 b=65 shape=0 len=3 rev=0 spd=3 seed=16478255948496441856 act=1 org=prepared
+  s=3 b=65 shape=2 len=4 rev=1 spd=4 seed=14850784914492840329 act=0 org=prepared
+  s=0 b=66 shape=0 len=8 rev=1 spd=2 seed=3007513765697027774 act=1 org=hand
+  s=3 b=66 shape=3 len=0.5 rev=1 spd=1 seed=4903159235877233243 act=1 org=prepared
+  s=1 b=67 shape=2 len=1 rev=0 spd=3 seed=3283791369511886581 act=1 org=hand
+  s=0 b=68 shape=3 len=8 rev=0 spd=3 seed=6042170896384202009 act=1 org=hand
+  s=3 b=68.000000499999999 shape=1 len=2 rev=1 spd=4 seed=2011535705233541157 act=0 org=prepared
+  s=3 b=68.25 shape=2 len=2 rev=1 spd=0.5 seed=5715512955573650615 act=0 org=prepared
+  s=1 b=71 shape=0 len=4 rev=1 spd=0.5 seed=4098189449686531336 act=0 org=hand
+  s=3 b=72 shape=1 len=4 rev=0 spd=3 seed=305554036207185246 act=1 org=prepared
+  s=1 b=72.000000499999999 shape=2 len=3 rev=1 spd=0.25 seed=17559452935084006259 act=1 org=hand
+  s=1 b=72.5 shape=1 len=2 rev=1 spd=3 seed=8912683427334553181 act=1 org=hand
+  s=0 b=73 shape=1 len=8 rev=1 spd=3 seed=16203531661605287121 act=0 org=hand
+  s=1 b=73 shape=3 len=1 rev=0 spd=2 seed=1777897549935304489 act=1 org=hand
+  s=2 b=73 shape=1 len=4 rev=1 spd=0.5 seed=1585867500054267200 act=1 org=prepared
+  s=3 b=73 shape=2 len=1 rev=1 spd=2 seed=15630306674691855377 act=1 org=hand
+  s=0 b=76 shape=0 len=1 rev=1 spd=1 seed=3622830580050919528 act=1 org=prepared
+  s=1 b=76 shape=3 len=0.25 rev=1 spd=3 seed=9576317957343979893 act=1 org=hand
+  s=3 b=76 shape=3 len=0.25 rev=1 spd=2 seed=5418301594573042283 act=1 org=hand
+  s=2 b=76.000000499999999 shape=1 len=2 rev=1 spd=4 seed=8482567785966392550 act=0 org=prepared
+  s=3 b=76.25 shape=1 len=0.5 rev=1 spd=0.5 seed=17085275804462672094 act=1 org=hand
+  s=1 b=76.5 shape=3 len=8 rev=0 spd=1 seed=13066903968481812712 act=1 org=hand
+  s=1 b=77 shape=2 len=2 rev=1 spd=3 seed=13440529245186850529 act=1 org=hand
+  s=3 b=77 shape=2 len=1 rev=0 spd=1 seed=13094369483961160117 act=1 org=prepared
+  s=2 b=77.5 shape=3 len=4 rev=0 spd=0.25 seed=16740876876845780455 act=0 org=hand
+  s=3 b=78 shape=0 len=3 rev=0 spd=2 seed=7735168666619867983 act=1 org=hand
+  s=1 b=79 shape=1 len=4 rev=0 spd=3 seed=13516877229019557447 act=0 org=prepared
+  s=3 b=79 shape=1 len=0.5 rev=0 spd=3 seed=8315715067915952538 act=1 org=hand
+  s=3 b=80 shape=3 len=4 rev=0 spd=4 seed=10662760882781399749 act=1 org=prepared
+  s=3 b=81 shape=2 len=8 rev=1 spd=3 seed=7369134189959806083 act=1 org=hand
+  s=2 b=81.000000499999999 shape=2 len=8 rev=0 spd=1 seed=15789515958505127756 act=1 org=hand
+  s=1 b=82 shape=3 len=4 rev=0 spd=0.5 seed=4888404274668833355 act=0 org=hand
+  s=0 b=83 shape=0 len=4 rev=1 spd=0.25 seed=4599968725482720288 act=1 org=hand
+  s=2 b=83 shape=0 len=1 rev=0 spd=0.25 seed=6760517149067267588 act=1 org=hand
+  s=3 b=83 shape=2 len=2 rev=0 spd=4 seed=18033590445378110255 act=0 org=prepared
+  s=0 b=84 shape=3 len=8 rev=1 spd=2 seed=5548820725478923879 act=0 org=hand
+  s=2 b=84 shape=1 len=3 rev=1 spd=3 seed=17978989430755294028 act=0 org=prepared
+  s=0 b=85 shape=1 len=4 rev=1 spd=1 seed=12210574455238345586 act=1 org=hand
+  s=1 b=85 shape=0 len=0.5 rev=1 spd=1 seed=4060046475318320696 act=1 org=hand
+  s=0 b=86 shape=3 len=2 rev=1 spd=4 seed=9530754732259644886 act=1 org=prepared
+  s=1 b=86 shape=1 len=8 rev=1 spd=4 seed=13940832851956583701 act=1 org=hand
+  s=3 b=87.5 shape=1 len=4 rev=1 spd=0.25 seed=17364932444342896390 act=1 org=hand
+  s=0 b=88 shape=1 len=0.5 rev=1 spd=4 seed=15419218157679898853 act=0 org=hand
+  s=2 b=88 shape=0 len=0.25 rev=1 spd=1 seed=7390398514664213369 act=1 org=hand
+  s=2 b=89 shape=1 len=1 rev=1 spd=0.5 seed=9138638246560167199 act=1 org=prepared
+  s=0 b=90 shape=0 len=1 rev=0 spd=1 seed=475663435440542592 act=0 org=hand
+  s=2 b=90 shape=3 len=3 rev=0 spd=2 seed=11329116314709728072 act=1 org=hand
+  s=3 b=90 shape=1 len=3 rev=0 spd=2 seed=12230752719272121722 act=0 org=hand
+  s=1 b=90.000000499999999 shape=0 len=3 rev=0 spd=0.25 seed=4101137414048961343 act=1 org=prepared
+  s=2 b=91 shape=1 len=2 rev=1 spd=0.25 seed=16442637097643320415 act=1 org=hand
+  s=2 b=92 shape=0 len=3 rev=0 spd=2 seed=16209799508737659504 act=1 org=hand
+  s=0 b=94 shape=1 len=2 rev=1 spd=2 seed=2414922536509164162 act=1 org=prepared
+  s=1 b=94 shape=3 len=4 rev=1 spd=0.5 seed=8386009123378123390 act=1 org=prepared
+  s=2 b=94 shape=0 len=3 rev=1 spd=3 seed=878057386798751104 act=1 org=hand
+  s=3 b=94.000000499999999 shape=3 len=4 rev=0 spd=0.5 seed=18358720165927709989 act=1 org=prepared
+  s=3 b=96 shape=0 len=2 rev=1 spd=2 seed=8118100618963499302 act=0 org=hand
+  s=1 b=97 shape=2 len=1 rev=0 spd=1 seed=10654386078860179323 act=1 org=hand
+  s=0 b=98 shape=3 len=3 rev=1 spd=0.5 seed=2464610526937889686 act=1 org=prepared
+  s=1 b=98 shape=2 len=4 rev=0 spd=0.25 seed=2091248408623550181 act=1 org=hand
+  s=2 b=99 shape=2 len=0.25 rev=0 spd=0.5 seed=5237711001448634874 act=1 org=prepared
+  s=0 b=100 shape=1 len=0.5 rev=1 spd=2 seed=8921724866326361175 act=1 org=hand
+  s=2 b=100 shape=1 len=4 rev=1 spd=0.5 seed=16942821395728798553 act=1 org=hand
+  s=3 b=100 shape=1 len=4 rev=0 spd=0.5 seed=14362754470381863205 act=0 org=hand
+  s=0 b=101 shape=1 len=4 rev=0 spd=4 seed=17971653448290564441 act=1 org=hand
+  s=2 b=101 shape=1 len=8 rev=1 spd=0.5 seed=554152065083580750 act=0 org=hand
+  s=0 b=101.5 shape=0 len=0.5 rev=1 spd=0.5 seed=13491979098644293741 act=1 org=hand
+  s=0 b=102 shape=1 len=0.5 rev=1 spd=1 seed=6450843615896709829 act=1 org=hand
+  s=1 b=102 shape=1 len=8 rev=1 spd=0.5 seed=17975757559811065720 act=1 org=prepared
+  s=2 b=102 shape=0 len=2 rev=1 spd=0.5 seed=13965991944247191576 act=1 org=hand
+  s=3 b=102 shape=0 len=1 rev=0 spd=1 seed=13574944273310292123 act=1 org=prepared
+  s=1 b=103 shape=3 len=1 rev=0 spd=2 seed=7453915054112773834 act=1 org=hand
+  s=3 b=106.5 shape=0 len=1 rev=0 spd=1 seed=13402550982960619724 act=0 org=hand
+  s=0 b=107 shape=3 len=4 rev=0 spd=4 seed=11550001089950497411 act=1 org=prepared
+  s=1 b=107 shape=2 len=2 rev=0 spd=4 seed=1238833473225574189 act=1 org=hand
+  s=3 b=107 shape=2 len=0.25 rev=1 spd=4 seed=4850152154168225464 act=0 org=hand
+  s=2 b=107.25 shape=1 len=0.5 rev=0 spd=2 seed=7911901427781756276 act=1 org=prepared
+  s=0 b=108 shape=0 len=0.5 rev=1 spd=4 seed=6608507274421974973 act=1 org=hand
+  s=1 b=108 shape=0 len=0.25 rev=1 spd=0.25 seed=4144389678414993594 act=1 org=hand
+  s=2 b=108 shape=2 len=4 rev=0 spd=0.5 seed=12778764146027545383 act=1 org=hand
+  s=3 b=108 shape=3 len=0.5 rev=1 spd=4 seed=9832345962473760307 act=0 org=hand
+  s=3 b=108.5 shape=3 len=2 rev=0 spd=2 seed=11183241716168910555 act=1 org=hand
+  s=2 b=109 shape=2 len=0.5 rev=0 spd=4 seed=3059129742754734527 act=0 org=hand
+  s=3 b=109 shape=0 len=8 rev=1 spd=3 seed=13994810497749740843 act=1 org=hand
+  s=1 b=110 shape=3 len=0.25 rev=0 spd=0.25 seed=10984002634585364769 act=1 org=prepared
+  s=2 b=110 shape=0 len=0.25 rev=1 spd=2 seed=8948106146732460868 act=1 org=hand
+  s=3 b=112 shape=2 len=1 rev=0 spd=1 seed=1173424706595093475 act=1 org=prepared
+  s=0 b=112.25 shape=0 len=3 rev=0 spd=1 seed=13961495225324560589 act=1 org=prepared
+  s=0 b=113 shape=0 len=0.5 rev=0 spd=2 seed=9328287818305112358 act=1 org=hand
+  s=2 b=113 shape=1 len=8 rev=0 spd=1 seed=59557670034745202 act=1 org=hand
+  s=1 b=114 shape=0 len=1 rev=1 spd=2 seed=17474519652866381193 act=1 org=hand
+  s=2 b=115 shape=1 len=1 rev=0 spd=0.5 seed=644659387801849855 act=1 org=hand
+  s=3 b=115 shape=2 len=2 rev=0 spd=3 seed=2655589710586508223 act=0 org=hand
+  s=0 b=116 shape=2 len=0.25 rev=0 spd=0.25 seed=6088360627559764663 act=1 org=hand
+  s=1 b=116 shape=1 len=1 rev=0 spd=4 seed=5048332426869656585 act=1 org=prepared
+  s=3 b=116 shape=2 len=3 rev=1 spd=2 seed=973914410008094284 act=1 org=hand
+  s=0 b=116.5 shape=2 len=3 rev=1 spd=4 seed=5305197617429958059 act=1 org=prepared
+  s=2 b=117 shape=2 len=0.5 rev=1 spd=0.25 seed=2428241952680464013 act=1 org=hand
+  s=3 b=117.25 shape=3 len=8 rev=1 spd=4 seed=16231585783873893228 act=0 org=hand
+  s=0 b=118 shape=3 len=0.25 rev=1 spd=1 seed=17976472868207351803 act=0 org=prepared
+  s=1 b=118 shape=1 len=4 rev=0 spd=0.25 seed=5534180908872510209 act=1 org=hand
+  s=2 b=118 shape=3 len=3 rev=1 spd=4 seed=15896077286847982321 act=1 org=hand
+  s=3 b=118 shape=2 len=3 rev=0 spd=2 seed=4953417995029835060 act=1 org=prepared
+  s=0 b=119 shape=1 len=0.5 rev=0 spd=0.25 seed=2810536872807441522 act=1 org=prepared
+  s=2 b=119 shape=1 len=4 rev=1 spd=3 seed=10296740715553513395 act=1 org=hand
+  s=3 b=119.25 shape=1 len=1 rev=0 spd=4 seed=14952308729833081110 act=1 org=hand
+  s=1 b=120 shape=0 len=1 rev=1 spd=3 seed=17269762994246720743 act=1 org=prepared
+  s=3 b=120 shape=1 len=0.25 rev=1 spd=1 seed=1130702418396807090 act=0 org=hand
+  s=1 b=121 shape=0 len=4 rev=1 spd=4 seed=11964729193142355631 act=1 org=hand
+  s=2 b=121 shape=0 len=8 rev=0 spd=0.5 seed=890470027700169722 act=0 org=hand
+  s=3 b=121 shape=1 len=3 rev=1 spd=0.5 seed=772871284788644949 act=1 org=hand
+  s=2 b=121.25 shape=0 len=2 rev=1 spd=0.25 seed=527193205019913466 act=1 org=hand
+  s=3 b=121.25 shape=2 len=8 rev=1 spd=1 seed=3330459087964781740 act=1 org=hand
+  s=0 b=122 shape=2 len=8 rev=1 spd=3 seed=5983501235392138165 act=1 org=hand
+  s=1 b=122 shape=0 len=3 rev=1 spd=2 seed=13080620290030295891 act=1 org=hand
+  s=3 b=122 shape=0 len=1 rev=1 spd=0.5 seed=15193949855066962981 act=1 org=prepared
+  s=0 b=122.5 shape=1 len=1 rev=0 spd=0.25 seed=15175531861927389940 act=0 org=hand
+  s=1 b=122.5 shape=1 len=4 rev=0 spd=1 seed=12596437538531071329 act=1 org=prepared
+  s=3 b=123 shape=2 len=3 rev=0 spd=1 seed=787806635849876230 act=1 org=hand
+  s=0 b=124 shape=1 len=1 rev=0 spd=4 seed=8461873585514866539 act=0 org=prepared
+  s=1 b=124 shape=1 len=4 rev=1 spd=2 seed=3655226872275042076 act=1 org=hand
+  s=3 b=124 shape=2 len=4 rev=0 spd=3 seed=5611098676464544358 act=1 org=prepared
+  s=1 b=126 shape=0 len=0.5 rev=0 spd=3 seed=17264284749225785495 act=1 org=hand
+  s=3 b=126 shape=1 len=4 rev=1 spd=0.25 seed=9446409845575949249 act=1 org=hand
+  s=0 b=127 shape=2 len=0.5 rev=1 spd=2 seed=18311359269396510882 act=1 org=hand
+  s=0 b=128 shape=2 len=0.25 rev=1 spd=3 seed=370880255785202912 act=1 org=hand
+  s=3 b=128 shape=0 len=1 rev=1 spd=0.25 seed=4431397826495484475 act=1 org=prepared
+  s=0 b=129 shape=3 len=4 rev=0 spd=4 seed=13334509051092792068 act=0 org=hand
+  s=3 b=130 shape=3 len=8 rev=1 spd=3 seed=14057260761199671305 act=1 org=hand
+  s=2 b=130.25 shape=3 len=0.25 rev=1 spd=1 seed=6410881596648477526 act=1 org=hand
+  s=1 b=131 shape=1 len=0.25 rev=0 spd=2 seed=4320445998933182457 act=1 org=hand
+  s=0 b=132 shape=0 len=1 rev=0 spd=0.25 seed=17188549021859986277 act=1 org=hand
+  s=3 b=132.5 shape=0 len=3 rev=0 spd=2 seed=13575768860196803010 act=1 org=hand
+  s=2 b=133 shape=0 len=2 rev=1 spd=4 seed=9011197565934950741 act=1 org=hand
+  s=3 b=133 shape=3 len=2 rev=1 spd=1 seed=14493695256980416044 act=1 org=hand
+  s=2 b=134 shape=3 len=4 rev=0 spd=3 seed=10205278932280712653 act=1 org=hand
+  s=3 b=134 shape=1 len=0.25 rev=1 spd=3 seed=17285022899833412147 act=1 org=hand
+  s=3 b=135 shape=1 len=8 rev=1 spd=0.5 seed=1783680900769079785 act=1 org=hand
+  s=1 b=136 shape=3 len=4 rev=1 spd=4 seed=7686346431394781374 act=1 org=prepared
+  s=2 b=136 shape=2 len=4 rev=1 spd=0.25 seed=4477763198114883155 act=0 org=hand
+  s=3 b=136 shape=2 len=3 rev=1 spd=1 seed=9362215069835040851 act=0 org=hand
+  s=0 b=137 shape=1 len=2 rev=1 spd=2 seed=13195391571047839647 act=0 org=prepared
+  s=1 b=137 shape=1 len=2 rev=0 spd=4 seed=5962793187232063507 act=1 org=prepared
+  s=3 b=137 shape=2 len=0.5 rev=1 spd=2 seed=18440872413141861116 act=1 org=hand
+  s=0 b=138 shape=1 len=3 rev=1 spd=1 seed=2909519931782905457 act=1 org=hand
+  s=1 b=138 shape=1 len=0.25 rev=0 spd=0.25 seed=17346814915484650845 act=1 org=hand
+  s=2 b=138.25 shape=0 len=0.5 rev=1 spd=0.5 seed=10564942981924065278 act=0 org=prepared
+  s=0 b=139.0000005 shape=0 len=4 rev=1 spd=2 seed=1507314555682707423 act=0 org=hand
+  s=2 b=139.0000005 shape=0 len=1 rev=1 spd=4 seed=12027273600900623074 act=1 org=hand
+  s=0 b=140 shape=3 len=8 rev=0 spd=4 seed=8962059906873210679 act=1 org=hand
+  s=2 b=140 shape=3 len=3 rev=0 spd=0.25 seed=7500836391218753754 act=1 org=hand
+  s=3 b=140 shape=2 len=0.5 rev=1 spd=3 seed=2948228527599851341 act=1 org=hand
+  s=1 b=140.5 shape=0 len=3 rev=0 spd=0.5 seed=8153657525315417309 act=1 org=hand
+  s=3 b=140.5 shape=0 len=2 rev=0 spd=4 seed=2305316501080308625 act=0 org=hand
+  s=1 b=141 shape=1 len=4 rev=1 spd=0.5 seed=4810422390563247625 act=0 org=hand
+  s=2 b=141 shape=2 len=4 rev=1 spd=3 seed=9248765346578213456 act=1 org=hand
+  s=3 b=141 shape=3 len=0.5 rev=1 spd=4 seed=5654903599040474288 act=1 org=prepared
+  s=3 b=142.0000005 shape=1 len=0.5 rev=0 spd=2 seed=3152524387814388076 act=1 org=prepared
+  s=3 b=142.5 shape=2 len=0.5 rev=1 spd=0.5 seed=6418253158369823955 act=1 org=hand
+  s=2 b=143 shape=1 len=4 rev=1 spd=4 seed=13472717409594836645 act=1 org=hand
+  s=1 b=144 shape=0 len=0.25 rev=1 spd=0.25 seed=296567816164659267 act=0 org=prepared
+  s=0 b=144.5 shape=2 len=0.5 rev=1 spd=0.25 seed=13677358269396515371 act=1 org=hand
+  s=0 b=145 shape=3 len=2 rev=0 spd=3 seed=8282863312468150198 act=0 org=hand
+  s=3 b=146 shape=0 len=1 rev=0 spd=0.5 seed=11892754770537811802 act=1 org=hand
+  s=0 b=147 shape=0 len=0.25 rev=1 spd=0.5 seed=14678063516723902217 act=0 org=hand
+  s=2 b=147 shape=0 len=2 rev=1 spd=0.5 seed=6649750997152627909 act=1 org=hand
+  s=1 b=147.0000005 shape=2 len=1 rev=1 spd=0.25 seed=15788606125626657551 act=1 org=hand
+  s=1 b=148 shape=2 len=1 rev=1 spd=0.25 seed=942692555788151352 act=1 org=prepared
+  s=2 b=148 shape=1 len=3 rev=0 spd=1 seed=4551380885160638459 act=1 org=hand
+  s=3 b=148 shape=0 len=3 rev=1 spd=0.25 seed=1746577533646452916 act=1 org=prepared
+  s=2 b=148.25 shape=3 len=3 rev=1 spd=2 seed=4063211651042635311 act=1 org=prepared
+  s=0 b=149 shape=2 len=0.25 rev=1 spd=2 seed=12315358388981076797 act=0 org=prepared
+  s=0 b=150 shape=3 len=0.5 rev=0 spd=4 seed=15129339702844420504 act=1 org=prepared
+  s=1 b=150 shape=1 len=0.5 rev=1 spd=0.25 seed=4650619847635204192 act=1 org=prepared
+  s=3 b=150 shape=3 len=3 rev=1 spd=1 seed=13608404892332598049 act=1 org=hand
+  s=1 b=151 shape=0 len=8 rev=0 spd=4 seed=7901998806477147285 act=1 org=hand
+  s=2 b=151 shape=2 len=3 rev=0 spd=3 seed=5057156193952250293 act=1 org=prepared
+  s=0 b=151.25 shape=0 len=4 rev=0 spd=1 seed=1794403370366899959 act=0 org=hand
+  s=2 b=151.25 shape=0 len=2 rev=1 spd=2 seed=1041374189304286689 act=1 org=prepared
+  s=1 b=151.5 shape=0 len=2 rev=0 spd=0.25 seed=10258951190966493708 act=1 org=hand
+  s=2 b=153 shape=0 len=0.25 rev=0 spd=0.25 seed=14474311153048377006 act=1 org=hand
+  s=1 b=154 shape=1 len=0.25 rev=1 spd=0.25 seed=10327500368939430100 act=1 org=hand
+  s=2 b=154.0000005 shape=0 len=8 rev=1 spd=0.5 seed=2379137014316479200 act=1 org=prepared
+  s=3 b=154.25 shape=0 len=0.5 rev=1 spd=1 seed=15016085195911659113 act=1 org=prepared
+  s=3 b=155 shape=0 len=2 rev=1 spd=2 seed=9964498026767783964 act=1 org=hand
+  s=2 b=156 shape=1 len=2 rev=1 spd=3 seed=5689318441399387874 act=1 org=prepared
+  s=1 b=158 shape=3 len=0.25 rev=1 spd=2 seed=6769344684874913341 act=0 org=hand
+  s=3 b=158 shape=0 len=0.5 rev=1 spd=0.25 seed=8692945494139889191 act=1 org=hand
+  s=1 b=159 shape=0 len=2 rev=1 spd=3 seed=10455855439013733206 act=1 org=hand
+  s=3 b=159 shape=2 len=0.5 rev=0 spd=0.5 seed=6828655616765087246 act=1 org=hand
+  s=0 b=159.5 shape=3 len=2 rev=0 spd=3 seed=3338566663985179758 act=1 org=hand
+  s=0 b=160 shape=0 len=0.5 rev=1 spd=1 seed=9202582394347012850 act=1 org=prepared
+  s=3 b=160 shape=0 len=0.25 rev=0 spd=0.5 seed=6226970919406551557 act=1 org=hand
+  s=0 b=161 shape=2 len=0.25 rev=1 spd=4 seed=4461811714268867881 act=0 org=hand
+  s=1 b=161 shape=1 len=0.5 rev=1 spd=0.5 seed=1084898628968019128 act=1 org=hand
+  s=0 b=162 shape=0 len=3 rev=1 spd=3 seed=14671021665608485316 act=0 org=hand
+  s=1 b=162 shape=0 len=3 rev=1 spd=3 seed=911972604942489457 act=1 org=hand
+  s=0 b=163 shape=0 len=8 rev=0 spd=1 seed=10486946059943776583 act=1 org=hand
+  s=1 b=163 shape=0 len=2 rev=0 spd=2 seed=6629175806386694491 act=1 org=hand
+  s=2 b=163.25 shape=2 len=1 rev=0 spd=3 seed=15970919877071702913 act=0 org=prepared
+  s=0 b=164 shape=1 len=0.5 rev=0 spd=3 seed=16808463413539268603 act=1 org=hand
+  s=1 b=164 shape=3 len=1 rev=1 spd=3 seed=17105143001123493230 act=1 org=hand
+  s=2 b=164 shape=0 len=3 rev=0 spd=1 seed=5590928472272111801 act=1 org=prepared
+  s=1 b=165 shape=2 len=1 rev=1 spd=0.5 seed=17835011586078887161 act=1 org=prepared
+  s=0 b=167 shape=3 len=3 rev=0 spd=3 seed=3424040485968806806 act=1 org=hand
+  s=1 b=167 shape=3 len=8 rev=1 spd=3 seed=145197165823139418 act=1 org=hand
+  s=2 b=167 shape=2 len=2 rev=0 spd=1 seed=15294619249108110181 act=0 org=hand
+  s=2 b=168 shape=0 len=3 rev=0 spd=1 seed=622846369831184083 act=0 org=prepared
+  s=1 b=169 shape=3 len=1 rev=1 spd=2 seed=14356869232878537568 act=1 org=hand
+  s=2 b=169 shape=1 len=0.25 rev=0 spd=1 seed=5793064403830414573 act=0 org=hand
+  s=0 b=170 shape=1 len=3 rev=0 spd=1 seed=17821317370432943254 act=1 org=hand
+  s=3 b=170 shape=2 len=0.5 rev=0 spd=1 seed=17654147990683869276 act=1 org=hand
+  s=0 b=170.25 shape=3 len=0.5 rev=1 spd=0.25 seed=7632165391453570313 act=1 org=prepared
+  s=3 b=171 shape=3 len=1 rev=1 spd=3 seed=11710235681222271111 act=0 org=prepared
+  s=2 b=172 shape=1 len=0.5 rev=0 spd=4 seed=4092821632206460825 act=1 org=prepared
+  s=2 b=174 shape=2 len=4 rev=0 spd=4 seed=12127943370662973284 act=1 org=hand
+  s=0 b=176 shape=3 len=1 rev=1 spd=0.5 seed=15445587918142851548 act=1 org=hand
+  s=1 b=176 shape=2 len=0.25 rev=1 spd=0.25 seed=1423321005137388130 act=1 org=hand
+  s=0 b=177 shape=3 len=2 rev=1 spd=4 seed=4733425346007600191 act=1 org=prepared
+  s=2 b=177 shape=2 len=0.5 rev=0 spd=4 seed=1582324347224667011 act=1 org=prepared
+  s=1 b=178 shape=0 len=8 rev=0 spd=0.5 seed=1050040296856153906 act=0 org=hand
+  s=2 b=178 shape=3 len=1 rev=1 spd=2 seed=15068713961974428830 act=1 org=hand
+  s=3 b=179 shape=3 len=0.25 rev=1 spd=4 seed=6135390815616147431 act=0 org=hand
+  s=2 b=180.25 shape=1 len=1 rev=1 spd=3 seed=1092972601498118165 act=1 org=hand
+  s=0 b=181 shape=0 len=8 rev=1 spd=3 seed=16939558069612770330 act=0 org=prepared
+  s=0 b=182 shape=0 len=4 rev=1 spd=0.25 seed=6929190834283147461 act=1 org=hand
+  s=2 b=182 shape=1 len=2 rev=1 spd=0.5 seed=11674813074777529473 act=1 org=prepared
+  s=3 b=182 shape=2 len=3 rev=1 spd=2 seed=5471315804559558744 act=1 org=hand
+  s=3 b=183 shape=0 len=0.25 rev=1 spd=2 seed=2271404189237564758 act=1 org=hand
+  s=0 b=184 shape=0 len=8 rev=1 spd=2 seed=18392269911622941208 act=1 org=hand
+  s=3 b=184 shape=0 len=4 rev=0 spd=1 seed=8678674956855624465 act=1 org=hand
+  s=3 b=185 shape=0 len=1 rev=1 spd=4 seed=8074702398731610428 act=0 org=hand
+  s=1 b=186.25 shape=2 len=2 rev=0 spd=2 seed=3412644528722156041 act=1 org=hand
+  s=1 b=187 shape=0 len=1 rev=1 spd=3 seed=6551081749450897023 act=1 org=prepared
+  s=1 b=187.25 shape=2 len=8 rev=0 spd=3 seed=6888120059385546996 act=1 org=hand
+  s=1 b=189 shape=1 len=0.25 rev=0 spd=1 seed=3400708121966646654 act=1 org=prepared
+  s=3 b=189 shape=2 len=0.25 rev=0 spd=0.25 seed=16638629312601742506 act=0 org=hand
+  s=0 b=190 shape=3 len=1 rev=1 spd=0.5 seed=4869619484968501905 act=1 org=prepared
+  s=1 b=191 shape=0 len=4 rev=0 spd=2 seed=8433221824507872652 act=0 org=prepared
+  s=3 b=191 shape=1 len=0.25 rev=0 spd=2 seed=12209933232151953174 act=0 org=hand
+  s=1 b=191.25 shape=1 len=4 rev=1 spd=4 seed=9293448915813953208 act=1 org=prepared
+  s=3 b=191.5 shape=1 len=3 rev=0 spd=2 seed=15031733104369935485 act=1 org=hand
+  s=2 b=192 shape=2 len=0.5 rev=0 spd=1 seed=6632544895252890560 act=1 org=hand
+  s=3 b=192.0000005 shape=1 len=0.25 rev=0 spd=1 seed=582186334499678516 act=0 org=prepared
+  s=2 b=192.5 shape=0 len=4 rev=1 spd=1 seed=17854674597635503669 act=1 org=hand
+  s=0 b=193 shape=2 len=8 rev=1 spd=4 seed=18313405766457322445 act=1 org=prepared
+  s=3 b=193 shape=3 len=0.5 rev=1 spd=1 seed=12409575943973390157 act=0 org=hand
+  s=2 b=195 shape=3 len=3 rev=0 spd=3 seed=6204032490652161741 act=1 org=hand
+  s=3 b=196 shape=3 len=2 rev=0 spd=3 seed=10476343984081121035 act=1 org=hand
+  s=1 b=196.25 shape=2 len=0.25 rev=1 spd=2 seed=5767719699722707255 act=1 org=hand
+  s=0 b=197 shape=2 len=3 rev=0 spd=1 seed=13575517208525512129 act=1 org=prepared
+  s=2 b=197 shape=3 len=0.5 rev=0 spd=0.25 seed=16881836347533524405 act=1 org=prepared
+  s=3 b=197 shape=0 len=8 rev=1 spd=1 seed=2060297430079300700 act=1 org=hand
+  s=1 b=197.0000005 shape=3 len=0.5 rev=0 spd=4 seed=1905533182476609625 act=1 org=prepared
+  s=0 b=198 shape=3 len=2 rev=0 spd=0.5 seed=3776680155428837635 act=1 org=prepared
+  s=1 b=199 shape=3 len=2 rev=1 spd=4 seed=5575519725171114414 act=1 org=prepared
+  s=2 b=199 shape=1 len=0.25 rev=1 spd=0.25 seed=1418436510742064334 act=1 org=hand
+  s=1 b=200 shape=3 len=0.5 rev=0 spd=3 seed=973729748728348071 act=1 org=hand
+  s=0 b=201 shape=1 len=2 rev=1 spd=0.5 seed=2790475944428601820 act=1 org=prepared
+  s=3 b=202 shape=0 len=0.25 rev=1 spd=0.5 seed=1731935956529756005 act=1 org=prepared
+  s=3 b=202.25 shape=0 len=0.5 rev=1 spd=0.25 seed=4168733401051899789 act=0 org=hand
+  s=3 b=203 shape=3 len=2 rev=1 spd=1 seed=3499421961751490585 act=0 org=hand
+  s=3 b=204 shape=1 len=3 rev=1 spd=2 seed=10871741846897418193 act=1 org=prepared
+  s=3 b=204.25 shape=2 len=1 rev=0 spd=0.5 seed=82490580445088524 act=1 org=prepared
+  s=0 b=205 shape=1 len=4 rev=0 spd=3 seed=15188542977964736111 act=1 org=hand
+  s=0 b=206.25 shape=0 len=8 rev=1 spd=4 seed=3642575089135138650 act=1 org=hand
+  s=0 b=207 shape=2 len=0.5 rev=0 spd=2 seed=15910585402847510311 act=0 org=hand
+  s=0 b=207.5 shape=1 len=3 rev=0 spd=4 seed=11670946938113805976 act=1 org=hand
+  s=0 b=208 shape=0 len=4 rev=0 spd=2 seed=17751906943044601807 act=0 org=hand
+  s=1 b=208 shape=2 len=3 rev=1 spd=4 seed=2450722640212199633 act=0 org=prepared
+  s=0 b=209 shape=0 len=2 rev=1 spd=4 seed=16037576631958879105 act=1 org=hand
+  s=1 b=209 shape=0 len=0.25 rev=0 spd=3 seed=13823752361573061748 act=1 org=hand
+  s=0 b=210 shape=0 len=8 rev=0 spd=1 seed=8461079453226225452 act=0 org=prepared
+  s=2 b=210 shape=0 len=8 rev=1 spd=3 seed=7632263413854025716 act=1 org=hand
+  s=0 b=211 shape=3 len=0.5 rev=0 spd=3 seed=3754720194744795276 act=1 org=prepared
+  s=2 b=211 shape=3 len=3 rev=0 spd=3 seed=16653785004528602227 act=0 org=prepared
+  s=0 b=212 shape=2 len=0.25 rev=1 spd=4 seed=6424411393635790980 act=1 org=hand
+  s=2 b=212 shape=0 len=0.25 rev=0 spd=4 seed=4590340500650778206 act=1 org=hand
+  s=0 b=212.5 shape=0 len=8 rev=0 spd=2 seed=15185963878178443870 act=1 org=prepared
+  s=0 b=213 shape=2 len=2 rev=1 spd=0.25 seed=1999031805679332788 act=0 org=prepared
+  s=2 b=213 shape=3 len=0.25 rev=1 spd=3 seed=12765578473632046985 act=0 org=hand
+  s=2 b=213.25 shape=1 len=2 rev=0 spd=0.5 seed=11165727289408877094 act=0 org=prepared
+  s=1 b=214 shape=3 len=1 rev=0 spd=3 seed=17444644754448320921 act=0 org=hand
+  s=3 b=215.25 shape=3 len=0.25 rev=1 spd=0.25 seed=17682476371955930226 act=1 org=prepared
+  s=1 b=216 shape=3 len=0.5 rev=0 spd=2 seed=17336367881478270699 act=1 org=hand
+  s=2 b=217 shape=0 len=8 rev=0 spd=4 seed=11628198745871904275 act=0 org=prepared
+  s=3 b=217 shape=2 len=0.5 rev=1 spd=2 seed=9326784632576094965 act=1 org=prepared
+  s=0 b=218 shape=1 len=1 rev=0 spd=3 seed=1659426104741817582 act=1 org=prepared
+  s=1 b=218 shape=0 len=4 rev=0 spd=1 seed=10449575413590235363 act=1 org=hand
+  s=1 b=219 shape=3 len=3 rev=0 spd=0.5 seed=17997572837809743206 act=0 org=hand
+  s=3 b=219 shape=1 len=2 rev=0 spd=0.5 seed=2541155225519287112 act=0 org=hand
+  s=0 b=219.0000005 shape=3 len=4 rev=0 spd=3 seed=8014645469054801683 act=1 org=prepared
+  s=1 b=220 shape=0 len=2 rev=1 spd=3 seed=107672528491037723 act=1 org=hand
+  s=2 b=220 shape=1 len=1 rev=1 spd=4 seed=12384518898597260623 act=0 org=hand
+  s=2 b=221 shape=0 len=0.5 rev=1 spd=3 seed=11945360384139333775 act=1 org=hand
+  s=0 b=222 shape=2 len=0.25 rev=1 spd=0.5 seed=8276714602466950048 act=1 org=prepared
+  s=1 b=222 shape=3 len=0.25 rev=0 spd=0.5 seed=3521091502876574620 act=1 org=prepared
+  s=2 b=222 shape=0 len=4 rev=0 spd=1 seed=16434531646627173392 act=0 org=hand
+  s=2 b=223 shape=2 len=4 rev=0 spd=0.5 seed=13213451283244946035 act=1 org=hand
+  s=3 b=223 shape=3 len=4 rev=1 spd=4 seed=8866772878185354378 act=0 org=hand
+  s=0 b=223.5 shape=3 len=0.5 rev=1 spd=4 seed=3824345009798195993 act=0 org=hand
+  s=0 b=224 shape=3 len=3 rev=0 spd=0.5 seed=5268768667050938884 act=1 org=prepared
+  s=1 b=224 shape=0 len=1 rev=0 spd=4 seed=15188639135018188155 act=1 org=hand
+  s=0 b=224.5 shape=1 len=0.25 rev=0 spd=0.5 seed=3119541846962402198 act=1 org=hand
+  s=1 b=225 shape=2 len=1 rev=1 spd=1 seed=2430914270543727937 act=1 org=hand
+  s=2 b=225 shape=3 len=3 rev=0 spd=0.5 seed=5050779516619806164 act=1 org=hand
+  s=0 b=226 shape=1 len=0.5 rev=1 spd=2 seed=14303897057965817816 act=0 org=prepared
+  s=0 b=226.25 shape=1 len=8 rev=1 spd=4 seed=18179069374211830887 act=0 org=hand
+  s=0 b=227 shape=2 len=2 rev=0 spd=4 seed=14123786802926787406 act=1 org=prepared
+  s=2 b=227 shape=0 len=3 rev=1 spd=0.25 seed=17407143277182069343 act=1 org=prepared
+  s=3 b=227 shape=1 len=0.5 rev=1 spd=0.5 seed=7075930801232018034 act=1 org=prepared
+  s=2 b=228 shape=1 len=0.25 rev=0 spd=0.25 seed=12226426157920187908 act=1 org=hand
+  s=3 b=229 shape=3 len=1 rev=1 spd=0.25 seed=274888503310560055 act=1 org=hand
+  s=3 b=229.5 shape=3 len=0.25 rev=0 spd=2 seed=15333412861200094165 act=1 org=prepared
+  s=1 b=231 shape=3 len=2 rev=1 spd=4 seed=1227376741665945109 act=1 org=prepared
+  s=2 b=231 shape=2 len=3 rev=1 spd=2 seed=10629360990441080409 act=1 org=hand
+  s=0 b=232 shape=0 len=0.25 rev=0 spd=4 seed=3164930154393739511 act=1 org=hand
+  s=3 b=232.25 shape=3 len=4 rev=0 spd=1 seed=16898527084794204014 act=1 org=hand
+  s=0 b=233 shape=0 len=0.5 rev=1 spd=2 seed=1221801061050822771 act=1 org=hand
+  s=2 b=233 shape=0 len=3 rev=0 spd=2 seed=2049484777834240025 act=1 org=prepared
+  s=1 b=233.0000005 shape=3 len=0.25 rev=0 spd=2 seed=4527729671814371557 act=1 org=hand
+  s=1 b=234 shape=1 len=0.25 rev=1 spd=0.5 seed=349963512810022619 act=1 org=hand
+  s=2 b=234 shape=3 len=0.25 rev=0 spd=0.5 seed=3223624281255496245 act=1 org=prepared
+  s=0 b=234.5 shape=1 len=3 rev=1 spd=1 seed=9877764432797342527 act=1 org=hand
+  s=0 b=235 shape=3 len=8 rev=1 spd=0.25 seed=5378728230049530688 act=0 org=hand
+  s=2 b=235 shape=2 len=0.5 rev=0 spd=0.5 seed=4619105565606616592 act=0 org=hand
+  s=3 b=235.0000005 shape=0 len=2 rev=1 spd=0.5 seed=18062108505633260353 act=1 org=hand
+  s=0 b=236 shape=2 len=0.5 rev=0 spd=4 seed=3062127953486648516 act=0 org=hand
+  s=0 b=238 shape=3 len=3 rev=0 spd=1 seed=17046769626235609207 act=1 org=hand
+  s=1 b=238 shape=0 len=8 rev=1 spd=2 seed=2917077166857583251 act=1 org=hand
+  s=2 b=238 shape=1 len=4 rev=1 spd=2 seed=9034060829951801884 act=1 org=prepared
+  s=1 b=239 shape=3 len=3 rev=1 spd=1 seed=1410005784037331408 act=1 org=hand
+  s=0 b=240 shape=2 len=0.25 rev=0 spd=0.5 seed=12236425183978855984 act=0 org=prepared
+  s=0 b=241 shape=1 len=1 rev=1 spd=3 seed=1499692934305486029 act=1 org=hand
+  s=0 b=242 shape=3 len=8 rev=1 spd=2 seed=11451884268246010183 act=1 org=hand
+  s=1 b=243 shape=1 len=3 rev=0 spd=3 seed=9944138507201642598 act=1 org=prepared
+  s=2 b=243 shape=2 len=0.5 rev=0 spd=0.5 seed=7532081228384312099 act=1 org=hand
+  s=3 b=243 shape=2 len=0.25 rev=1 spd=1 seed=3101792468359555085 act=1 org=hand
+  s=0 b=243.5 shape=1 len=0.5 rev=1 spd=2 seed=11808386071977878367 act=1 org=prepared
+  s=3 b=244 shape=2 len=0.5 rev=1 spd=0.5 seed=4100789241046835361 act=1 org=hand
+  s=3 b=245 shape=0 len=4 rev=0 spd=4 seed=10918284964844699392 act=1 org=hand
+  s=1 b=245.25 shape=0 len=4 rev=0 spd=1 seed=9524070169226843763 act=1 org=prepared
+  s=3 b=245.5 shape=0 len=4 rev=0 spd=0.5 seed=17414358497230742674 act=1 org=prepared
+  s=0 b=246 shape=1 len=0.5 rev=1 spd=1 seed=16092074864169296026 act=1 org=hand
+  s=1 b=247 shape=0 len=0.25 rev=1 spd=0.5 seed=5995950760250610381 act=0 org=prepared
+  s=2 b=247 shape=3 len=0.5 rev=1 spd=4 seed=6003469260332652556 act=0 org=hand
+  s=3 b=247 shape=0 len=2 rev=1 spd=4 seed=14649247289016168796 act=1 org=hand
+  s=0 b=248 shape=3 len=8 rev=0 spd=0.5 seed=2953671762146080305 act=1 org=prepared
+  s=0 b=249 shape=0 len=8 rev=1 spd=4 seed=16912333656788819809 act=1 org=hand
+  s=2 b=249 shape=0 len=0.5 rev=0 spd=4 seed=14863200316212982402 act=1 org=prepared
+  s=1 b=250 shape=1 len=0.25 rev=1 spd=3 seed=17732570532067277384 act=1 org=prepared
+  s=3 b=250 shape=1 len=1 rev=1 spd=0.25 seed=13236927321072193713 act=1 org=hand
+  s=0 b=251 shape=2 len=2 rev=0 spd=1 seed=5619537783987261042 act=1 org=hand
+  s=1 b=251 shape=0 len=8 rev=0 spd=4 seed=6387619494543741910 act=0 org=hand
+  s=0 b=252 shape=2 len=4 rev=1 spd=0.25 seed=7296476787518056332 act=1 org=hand
+  s=1 b=252 shape=3 len=8 rev=0 spd=1 seed=4336644864860202525 act=1 org=prepared
+  s=2 b=252 shape=2 len=3 rev=1 spd=0.5 seed=13063048165371640415 act=1 org=prepared
+  s=0 b=253.5 shape=1 len=8 rev=0 spd=2 seed=11256352968527640619 act=1 org=hand
+  s=2 b=254 shape=3 len=3 rev=0 spd=2 seed=1010008979823923209 act=1 org=prepared
+  s=3 b=254 shape=1 len=1 rev=0 spd=3 seed=2213084970758211927 act=1 org=prepared
+  s=1 b=255 shape=1 len=2 rev=0 spd=0.5 seed=6130499190179717987 act=1 org=prepared
+  s=3 b=255.0000005 shape=2 len=3 rev=0 spd=0.25 seed=161944360382702957 act=1 org=hand
+  s=1 b=256 shape=3 len=2 rev=1 spd=2 seed=13145497462517084859 act=1 org=hand
+  s=1 b=256.5 shape=3 len=1 rev=0 spd=2 seed=12473009656104682499 act=1 org=hand
+  s=1 b=258 shape=1 len=1 rev=0 spd=1 seed=5644472217286056972 act=1 org=hand
+  s=3 b=258 shape=3 len=8 rev=0 spd=0.25 seed=14621225166413722034 act=1 org=hand
+  s=2 b=258.25 shape=3 len=1 rev=0 spd=3 seed=14626152589296944287 act=1 org=prepared
+  s=0 b=259 shape=2 len=2 rev=0 spd=1 seed=14524925430792547980 act=1 org=hand
+  s=2 b=259 shape=0 len=2 rev=1 spd=4 seed=6606516285892258363 act=1 org=prepared
+  s=3 b=259 shape=1 len=3 rev=1 spd=0.5 seed=14556443166251054812 act=1 org=hand
+  s=0 b=260 shape=2 len=8 rev=1 spd=4 seed=6124099363505828148 act=0 org=hand
+  s=3 b=260 shape=1 len=2 rev=0 spd=4 seed=18147498036636218888 act=1 org=hand
+  s=3 b=261.25 shape=3 len=0.5 rev=1 spd=1 seed=7125149402599552767 act=0 org=hand
+  s=0 b=262 shape=3 len=1 rev=0 spd=3 seed=1491821415685241650 act=1 org=hand
+  s=3 b=262 shape=0 len=0.25 rev=0 spd=1 seed=3207622430557109132 act=0 org=hand
+  s=0 b=263 shape=3 len=0.5 rev=1 spd=0.25 seed=9613012033010183089 act=1 org=prepared
+0 add s=0 b=79.25 shape=1 len=2 rev=0 spd=0.5 seed=440665693551185567 act=1 org=prepared -> full n=512
+1 remove i=189 -> true n=511
+2 nudge i=101 by=0 -> true n=511
+3 add s=3 b=185 shape=0 len=4 rev=0 spd=0.5 seed=6000699259152308646 act=1 org=hand -> occupied n=511
+4 add s=0 b=109 shape=2 len=0.25 rev=0 spd=0.5 seed=4435797313500754716 act=1 org=prepared -> added n=512
+5 setShot i=321 shape=2 len=3 rev=1 spd=0.5 -> false n=512
+6 add s=2 b=3 shape=2 len=3 rev=1 spd=4 seed=7549366924066288437 act=1 org=hand -> occupied n=512
+7 add s=1 b=4 shape=1 len=0.5 rev=1 spd=4 seed=7578839155545301008 act=0 org=hand -> full n=512
+8 remove i=109 -> true n=511
+9 nudge i=-1 by=-1 -> false n=511
+10 nudge i=148 by=4 -> true n=511
+11 setActive i=101 to=false -> true n=511
+12 add s=1 b=203 shape=3 len=2 rev=0 spd=0.5 seed=18122329362719956550 act=1 org=hand -> added n=512
+13 setActive i=220 to=false -> true n=512
+14 remove i=142 -> true n=511
+15 setActive i=104 to=false -> true n=511
+16 remove i=506 -> true n=510
+17 remove i=157 -> true n=509
+18 setShot i=145 shape=2 len=4 rev=1 spd=0.5 -> true n=509
+19 setShot i=403 shape=1 len=0.25 rev=1 spd=2 -> true n=509
+20 nudge i=374 by=1 -> true n=509
+21 add s=2 b=81 shape=0 len=2 rev=1 spd=2 seed=14850964858401431072 act=1 org=hand -> occupied n=509
+22 nudge i=448 by=0 -> true n=509
+23 remove i=509 -> false n=509
+24 add s=1 b=260 shape=1 len=0.5 rev=1 spd=4 seed=14036662707417111256 act=1 org=hand -> added n=510
+25 remove i=101 -> true n=509
+26 setShot i=281 shape=1 len=0.25 rev=0 spd=2 -> true n=509
+27 setShot i=362 shape=2 len=4 rev=0 spd=0.5 -> true n=509
+28 remove i=41 -> true n=508
+29 add s=3 b=172 shape=3 len=8 rev=1 spd=0.25 seed=17698226345759635771 act=1 org=prepared -> added n=509
+30 remove i=60 -> true n=508
+31 setActive i=485 to=false -> true n=508
+32 add s=1 b=80 shape=1 len=2 rev=0 spd=0.5 seed=11057573521270312949 act=1 org=hand -> added n=509
+33 add s=3 b=140.0000005 shape=1 len=3 rev=0 spd=2 seed=42262504153417096 act=1 org=hand -> occupied n=509
+34 setShot i=405 shape=2 len=3 rev=0 spd=4 -> false n=509
+35 nudge i=61 by=0 -> true n=509
+36 nudge i=280 by=0 -> true n=509
+37 setShot i=451 shape=0 len=4 rev=1 spd=4 -> true n=509
+38 nudge i=-1 by=1 -> false n=509
+39 nudge i=270 by=1 -> true n=509
+40 remove i=95 -> true n=508
+41 add s=1 b=129 shape=1 len=0.5 rev=1 spd=4 seed=13961558200969950220 act=1 org=hand -> added n=509
+42 add s=1 b=-2 shape=1 len=8 rev=1 spd=4 seed=5690038734091646109 act=1 org=hand -> added n=510
+43 setActive i=482 to=true -> true n=510
+44 add s=3 b=14 shape=0 len=2 rev=0 spd=1 seed=7552084397400822465 act=1 org=hand -> occupied n=510
+45 nudge i=199 by=0 -> true n=510
+46 setShot i=-1 shape=0 len=0.5 rev=1 spd=1 -> false n=510
+47 setActive i=287 to=false -> true n=510
+48 remove i=-1 -> false n=510
+49 setShot i=419 shape=1 len=0.25 rev=1 spd=4 -> true n=510
+50 nudge i=317 by=-1 -> true n=510
+51 add s=1 b=34.5 shape=3 len=1 rev=0 spd=0.5 seed=14156850832423574860 act=1 org=hand -> added n=511
+52 setActive i=402 to=false -> true n=511
+53 setShot i=40 shape=3 len=2 rev=1 spd=4 -> true n=511
+54 remove i=399 -> true n=510
+55 add s=2 b=45 shape=3 len=0.25 rev=1 spd=1 seed=17816832895574159398 act=1 org=hand -> occupied n=510
+56 setActive i=348 to=true -> true n=510
+57 setActive i=35 to=true -> true n=510
+58 remove i=443 -> true n=509
+59 add s=1 b=208 shape=0 len=8 rev=1 spd=3 seed=8829098002773489246 act=0 org=hand -> occupied n=509
+60 add s=0 b=199 shape=0 len=1 rev=1 spd=0.25 seed=16760579834525420322 act=0 org=prepared -> added n=510
+61 add s=1 b=254.0000005 shape=3 len=0.25 rev=0 spd=4 seed=15618263873867793596 act=1 org=hand -> added n=511
+62 setShot i=498 shape=2 len=0.25 rev=1 spd=0.5 -> true n=511
+63 add s=0 b=13 shape=3 len=2 rev=0 spd=1 seed=12647296944340249766 act=1 org=prepared -> added n=512
+64 nudge i=512 by=-1 -> false n=512
+65 setActive i=361 to=false -> true n=512
+66 add s=0 b=84 shape=2 len=0.25 rev=0 spd=4 seed=5323591581530978949 act=1 org=hand -> occupied n=512
+67 remove i=-1 -> false n=512
+68 add s=3 b=192 shape=2 len=4 rev=1 spd=4 seed=1257992104646958203 act=0 org=prepared -> occupied n=512
+69 nudge i=19 by=0.5 -> true n=512
+70 setActive i=99 to=true -> true n=512
+71 remove i=397 -> true n=511
+72 setShot i=187 shape=1 len=2 rev=0 spd=1 -> true n=511
+73 nudge i=339 by=-1 -> true n=511
+74 setActive i=168 to=true -> true n=511
+75 add s=0 b=253 shape=3 len=0.5 rev=1 spd=4 seed=504824306445838677 act=1 org=prepared -> added n=512
+76 add s=2 b=253 shape=3 len=8 rev=1 spd=3 seed=9459331424356506892 act=1 org=hand -> full n=512
+77 remove i=143 -> true n=511
+78 add s=3 b=191 shape=0 len=4 rev=1 spd=3 seed=12858392051401988954 act=1 org=hand -> occupied n=511
+79 nudge i=380 by=-4 -> false n=511
+80 setShot i=121 shape=1 len=1 rev=1 spd=0.5 -> true n=511
+81 add s=1 b=-0.5 shape=1 len=0.25 rev=0 spd=0.5 seed=11125034483466509677 act=1 org=hand -> added n=512
+82 nudge i=6 by=-1 -> true n=512
+83 remove i=459 -> true n=511
+84 setShot i=59 shape=0 len=3 rev=0 spd=1 -> false n=511
+85 remove i=471 -> true n=510
+86 remove i=155 -> true n=509
+87 add s=2 b=66 shape=0 len=2 rev=0 spd=3 seed=5838168480527128798 act=1 org=hand -> added n=510
+88 add s=0 b=258 shape=3 len=1 rev=1 spd=0.25 seed=8237945578412139343 act=1 org=prepared -> added n=511
+89 nudge i=414 by=-1 -> false n=511
+90 add s=1 b=55.5 shape=1 len=2 rev=0 spd=1 seed=13038638261231491126 act=0 org=hand -> added n=512
+91 nudge i=370 by=4 -> false n=512
+92 remove i=107 -> true n=511
+93 nudge i=135 by=4 -> true n=511
+94 add s=2 b=169 shape=3 len=8 rev=1 spd=0.5 seed=14271187857573516975 act=1 org=prepared -> occupied n=511
+95 add s=3 b=88 shape=3 len=1 rev=0 spd=2 seed=16528119343579222009 act=1 org=hand -> added n=512
+96 add s=2 b=-8 shape=1 len=0.5 rev=0 spd=0.25 seed=3941416978037257720 act=1 org=prepared -> full n=512
+97 add s=1 b=123 shape=1 len=2 rev=0 spd=0.5 seed=14179948561611850257 act=1 org=prepared -> full n=512
+98 add s=3 b=1.0000005000000001 shape=0 len=4 rev=0 spd=2 seed=7812696482896571034 act=1 org=hand -> full n=512
+99 add s=0 b=198.25 shape=0 len=2 rev=1 spd=0.25 seed=417388702469215935 act=1 org=hand -> full n=512
+100 nudge i=502 by=1 -> true n=512
+101 add s=0 b=52.5 shape=0 len=4 rev=0 spd=3 seed=4209872717734835556 act=0 org=hand -> full n=512
+102 setActive i=166 to=false -> true n=512
+103 remove i=57 -> true n=511
+104 setActive i=-1 to=false -> false n=511
+105 setShot i=28 shape=1 len=1 rev=0 spd=3 -> false n=511
+106 add s=3 b=242 shape=2 len=1 rev=0 spd=2 seed=7725098185683980742 act=1 org=hand -> added n=512
+107 add s=0 b=0 shape=1 len=2 rev=1 spd=3 seed=8619459461159425320 act=0 org=hand -> occupied n=512
+108 add s=0 b=159 shape=3 len=1 rev=1 spd=0.25 seed=3229339731216079078 act=1 org=prepared -> full n=512
+109 add s=0 b=24 shape=0 len=4 rev=0 spd=1 seed=17302398376883491903 act=1 org=hand -> occupied n=512
+110 nudge i=346 by=4 -> true n=512
+111 setActive i=335 to=false -> true n=512
+112 add s=1 b=146 shape=2 len=1 rev=0 spd=2 seed=282816897901344518 act=1 org=prepared -> full n=512
+113 remove i=84 -> true n=511
+114 nudge i=406 by=4 -> true n=511
+115 add s=1 b=204 shape=3 len=0.25 rev=0 spd=0.25 seed=17938002810781531443 act=1 org=hand -> added n=512
+116 add s=0 b=163 shape=3 len=8 rev=1 spd=0.25 seed=5154250345592761753 act=1 org=hand -> occupied n=512
+117 setShot i=446 shape=1 len=4 rev=1 spd=0.25 -> true n=512
+118 add s=2 b=203 shape=3 len=0.25 rev=1 spd=3 seed=997010093940932822 act=1 org=hand -> full n=512
+119 setShot i=512 shape=0 len=1 rev=1 spd=2 -> false n=512
+120 add s=0 b=119 shape=0 len=0.5 rev=0 spd=3 seed=5979524756212577183 act=1 org=prepared -> occupied n=512
+121 setShot i=480 shape=3 len=0.5 rev=0 spd=3 -> false n=512
+122 nudge i=319 by=4 -> false n=512
+123 remove i=190 -> true n=511
+124 add s=2 b=246 shape=1 len=3 rev=1 spd=4 seed=12080839821335805053 act=1 org=prepared -> added n=512
+125 setActive i=212 to=false -> true n=512
+126 nudge i=287 by=-1 -> false n=512
+127 setShot i=348 shape=0 len=1 rev=1 spd=0.5 -> true n=512
+128 nudge i=427 by=0.5 -> true n=512
+129 add s=1 b=62.000000499999999 shape=1 len=0.25 rev=0 spd=4 seed=83151116336587214 act=1 org=hand -> full n=512
+130 add s=3 b=154 shape=0 len=2 rev=0 spd=3 seed=4072209732884844470 act=1 org=hand -> full n=512
+131 add s=2 b=81 shape=2 len=8 rev=0 spd=0.5 seed=16114172916418073465 act=0 org=hand -> occupied n=512
+132 remove i=404 -> true n=511
+133 remove i=182 -> true n=510
+134 add s=3 b=115 shape=1 len=4 rev=0 spd=0.5 seed=3060680922548397594 act=0 org=hand -> occupied n=510
+135 setShot i=206 shape=3 len=0.25 rev=0 spd=2 -> true n=510
+136 nudge i=474 by=-4 -> true n=510
+137 setActive i=129 to=false -> true n=510
+138 nudge i=41 by=0.5 -> true n=510
+139 remove i=-1 -> false n=510
+140 add s=3 b=190 shape=2 len=1 rev=1 spd=0.5 seed=16952532202724650844 act=1 org=hand -> added n=511
+141 nudge i=110 by=0 -> true n=511
+142 nudge i=4 by=-1 -> false n=511
+143 nudge i=141 by=1 -> true n=511
+144 add s=1 b=213 shape=2 len=8 rev=0 spd=0.5 seed=3132381285867879111 act=1 org=hand -> added n=512
+145 setActive i=41 to=false -> true n=512
+146 add s=1 b=31 shape=0 len=8 rev=0 spd=0.25 seed=9704735703779248103 act=1 org=hand -> occupied n=512
+147 add s=0 b=143 shape=3 len=2 rev=1 spd=0.25 seed=7027328863743588082 act=0 org=prepared -> full n=512
+148 add s=1 b=-8 shape=0 len=1 rev=1 spd=2 seed=12363701945397106673 act=1 org=hand -> occupied n=512
+149 setShot i=437 shape=0 len=2 rev=1 spd=1 -> true n=512
+150 setActive i=51 to=false -> true n=512
+151 setActive i=106 to=false -> true n=512
+152 nudge i=219 by=0 -> true n=512
+153 add s=1 b=205 shape=0 len=4 rev=0 spd=4 seed=11556536739378283987 act=0 org=prepared -> full n=512
+154 nudge i=175 by=0.5 -> true n=512
+155 add s=2 b=82 shape=2 len=3 rev=1 spd=4 seed=16413017878812253798 act=1 org=prepared -> full n=512
+156 setActive i=24 to=false -> true n=512
+157 nudge i=376 by=4 -> true n=512
+158 remove i=302 -> true n=511
+159 setShot i=474 shape=3 len=2 rev=0 spd=3 -> false n=511
+160 setActive i=347 to=true -> true n=511
+161 setActive i=276 to=true -> true n=511
+162 setShot i=239 shape=0 len=0.5 rev=1 spd=3 -> false n=511
+163 setShot i=199 shape=2 len=0.25 rev=1 spd=0.5 -> true n=511
+164 setActive i=70 to=true -> true n=511
+165 add s=0 b=24 shape=0 len=0.5 rev=0 spd=3 seed=994846340174841500 act=0 org=hand -> occupied n=511
+166 add s=0 b=222 shape=2 len=0.5 rev=1 spd=0.25 seed=13608964576999070297 act=0 org=hand -> occupied n=511
+167 setShot i=458 shape=3 len=2 rev=0 spd=2 -> true n=511
+168 nudge i=262 by=-4 -> false n=511
+169 add s=0 b=198 shape=2 len=4 rev=0 spd=4 seed=16953634526459558804 act=1 org=hand -> occupied n=511
+170 setShot i=349 shape=3 len=2 rev=1 spd=0.5 -> true n=511
+171 remove i=411 -> true n=510
+172 remove i=149 -> true n=509
+173 nudge i=406 by=4 -> true n=509
+174 remove i=451 -> true n=508
+175 setShot i=298 shape=3 len=3 rev=1 spd=3 -> false n=508
+176 nudge i=388 by=-4 -> false n=508
+177 add s=3 b=155.25 shape=2 len=0.25 rev=0 spd=0.25 seed=14105555387105293679 act=1 org=hand -> added n=509
+178 add s=1 b=-6 shape=0 len=4 rev=1 spd=0.5 seed=13064741270587640531 act=1 org=prepared -> added n=510
+179 setShot i=293 shape=2 len=3 rev=1 spd=1 -> false n=510
+180 remove i=455 -> true n=509
+181 setShot i=26 shape=3 len=1 rev=0 spd=2 -> true n=509
+182 setShot i=404 shape=0 len=0.25 rev=0 spd=0.5 -> true n=509
+183 remove i=294 -> true n=508
+184 setActive i=30 to=false -> true n=508
+185 nudge i=355 by=-4 -> false n=508
+186 remove i=43 -> true n=507
+187 setShot i=-1 shape=1 len=4 rev=0 spd=2 -> false n=507
+188 setActive i=-1 to=false -> false n=507
+189 nudge i=406 by=-1 -> false n=507
+190 setShot i=205 shape=2 len=4 rev=0 spd=3 -> false n=507
+191 remove i=392 -> true n=506
+192 setActive i=159 to=true -> true n=506
+193 add s=0 b=122.5 shape=2 len=8 rev=0 spd=4 seed=662595521937632485 act=1 org=hand -> occupied n=506
+194 remove i=357 -> true n=505
+195 nudge i=324 by=4 -> true n=505
+196 nudge i=40 by=1 -> false n=505
+197 remove i=355 -> true n=504
+198 remove i=122 -> true n=503
+199 add s=1 b=197 shape=0 len=2 rev=0 spd=0.25 seed=1212017995281716662 act=1 org=prepared -> occupied n=503
+200 add s=1 b=196.0000005 shape=2 len=8 rev=1 spd=1 seed=2697349847729031239 act=0 org=hand -> added n=504
+201 setActive i=386 to=true -> true n=504
+202 setShot i=272 shape=3 len=3 rev=1 spd=1 -> false n=504
+203 setActive i=420 to=false -> true n=504
+204 nudge i=456 by=0.5 -> true n=504
+205 add s=0 b=171 shape=0 len=2 rev=1 spd=3 seed=3037847602901267322 act=1 org=prepared -> added n=505
+206 setShot i=48 shape=2 len=1 rev=0 spd=1 -> true n=505
+207 add s=0 b=230.25 shape=2 len=3 rev=0 spd=3 seed=4208601467672134231 act=0 org=hand -> added n=506
+208 setActive i=232 to=true -> true n=506
+209 nudge i=234 by=1 -> false n=506
+210 nudge i=203 by=0 -> true n=506
+211 setShot i=164 shape=0 len=4 rev=0 spd=0.5 -> true n=506
+212 add s=3 b=167 shape=3 len=0.25 rev=1 spd=0.5 seed=15397210580906054805 act=1 org=hand -> added n=507
+213 setActive i=400 to=false -> true n=507
+214 add s=0 b=29 shape=0 len=2 rev=1 spd=0.25 seed=3098180022837058543 act=1 org=hand -> added n=508
+215 setShot i=261 shape=0 len=1 rev=0 spd=3 -> false n=508
+216 nudge i=-1 by=0 -> false n=508
+217 add s=2 b=132 shape=1 len=0.5 rev=0 spd=0.5 seed=7860108320213536220 act=1 org=hand -> added n=509
+218 add s=0 b=149 shape=1 len=0.25 rev=1 spd=0.25 seed=2352963327799648671 act=1 org=prepared -> added n=510
+219 nudge i=392 by=-4 -> false n=510
+220 setShot i=117 shape=3 len=8 rev=1 spd=2 -> true n=510
+221 add s=3 b=143 shape=0 len=3 rev=1 spd=1 seed=6360432523525531939 act=1 org=hand -> added n=511
+222 nudge i=-1 by=0 -> false n=511
+223 add s=2 b=20 shape=1 len=8 rev=1 spd=1 seed=10694754154228730226 act=1 org=hand -> added n=512
+224 remove i=328 -> true n=511
+225 setActive i=391 to=true -> true n=511
+226 add s=3 b=85 shape=1 len=4 rev=1 spd=1 seed=934102148179307982 act=1 org=hand -> added n=512
+227 setShot i=227 shape=3 len=2 rev=1 spd=3 -> false n=512
+228 nudge i=65 by=-4 -> true n=512
+229 setActive i=122 to=true -> true n=512
+230 nudge i=-1 by=1 -> false n=512
+231 nudge i=425 by=1 -> true n=512
+232 nudge i=476 by=0.5 -> true n=512
+233 remove i=44 -> true n=511
+234 remove i=121 -> true n=510
+235 nudge i=461 by=4 -> false n=510
+236 setShot i=432 shape=1 len=8 rev=0 spd=0.5 -> true n=510
+237 setActive i=-1 to=false -> false n=510
+238 nudge i=388 by=0 -> true n=510
+239 setActive i=108 to=true -> true n=510
+240 add s=1 b=71.000000499999999 shape=0 len=2 rev=0 spd=0.5 seed=17659084301259210209 act=1 org=hand -> occupied n=510
+241 setActive i=421 to=false -> true n=510
+242 remove i=365 -> true n=509
+243 setShot i=151 shape=1 len=3 rev=1 spd=1 -> false n=509
+244 nudge i=-1 by=-1 -> false n=509
+245 nudge i=509 by=4 -> false n=509
+246 add s=3 b=236.0000005 shape=0 len=2 rev=0 spd=0.5 seed=15174324240416190445 act=0 org=prepared -> added n=510
+247 add s=0 b=162.5 shape=3 len=0.5 rev=1 spd=4 seed=12202680286281648743 act=1 org=prepared -> added n=511
+248 add s=1 b=41.25 shape=1 len=4 rev=0 spd=1 seed=13636113538552355341 act=1 org=hand -> added n=512
+249 nudge i=39 by=-4 -> true n=512
+250 remove i=313 -> true n=511
+251 remove i=315 -> true n=510
+252 setShot i=346 shape=0 len=4 rev=1 spd=0.25 -> true n=510
+253 add s=0 b=121 shape=1 len=1 rev=1 spd=4 seed=7480420890050581245 act=1 org=prepared -> added n=511
+254 nudge i=348 by=0.5 -> true n=511
+255 setShot i=33 shape=3 len=1 rev=1 spd=3 -> false n=511
+256 add s=3 b=148 shape=3 len=2 rev=1 spd=2 seed=10493229036329917626 act=1 org=hand -> occupied n=511
+257 nudge i=66 by=1 -> true n=511
+258 remove i=320 -> true n=510
+259 add s=1 b=174 shape=2 len=2 rev=0 spd=1 seed=13550829221834054116 act=1 org=prepared -> added n=511
+260 setShot i=138 shape=3 len=3 rev=0 spd=4 -> false n=511
+261 add s=1 b=141 shape=3 len=0.25 rev=1 spd=0.25 seed=15560276616657146299 act=1 org=prepared -> occupied n=511
+262 remove i=511 -> false n=511
+263 setShot i=42 shape=3 len=4 rev=1 spd=0.25 -> true n=511
+264 add s=3 b=3 shape=0 len=4 rev=0 spd=0.5 seed=5667184927619867886 act=1 org=hand -> added n=512
+265 add s=1 b=221 shape=1 len=4 rev=0 spd=3 seed=7465772036227806570 act=0 org=hand -> full n=512
+266 remove i=483 -> true n=511
+267 setShot i=111 shape=2 len=8 rev=1 spd=3 -> false n=511
+268 add s=0 b=161.25 shape=3 len=0.25 rev=0 spd=2 seed=13150227565011068614 act=1 org=prepared -> added n=512
+269 remove i=440 -> true n=511
+270 nudge i=32 by=-1 -> true n=511
+271 add s=0 b=235 shape=1 len=0.5 rev=1 spd=3 seed=16088069035397849998 act=1 org=hand -> added n=512
+272 remove i=33 -> true n=511
+273 setActive i=149 to=false -> true n=511
+274 setShot i=403 shape=3 len=3 rev=0 spd=4 -> false n=511
+275 setActive i=212 to=false -> true n=511
+276 setShot i=511 shape=0 len=0.25 rev=0 spd=4 -> false n=511
+277 add s=3 b=201 shape=3 len=0.5 rev=1 spd=1 seed=1493738640026992730 act=1 org=prepared -> added n=512
+278 nudge i=-1 by=1 -> false n=512
+279 add s=3 b=71 shape=3 len=0.5 rev=1 spd=3 seed=17649889183839008687 act=0 org=hand -> full n=512
+280 nudge i=194 by=0.5 -> true n=512
+281 add s=1 b=262 shape=3 len=2 rev=1 spd=3 seed=4651956835857616463 act=0 org=prepared -> full n=512
+282 setActive i=26 to=false -> true n=512
+283 remove i=-1 -> false n=512
+284 setActive i=493 to=false -> true n=512
+285 nudge i=347 by=0 -> true n=512
+286 remove i=280 -> true n=511
+287 add s=2 b=178 shape=0 len=0.25 rev=1 spd=0.5 seed=14557563542599475492 act=1 org=hand -> occupied n=511
+288 nudge i=133 by=-1 -> false n=511
+289 setShot i=-1 shape=1 len=1 rev=1 spd=2 -> false n=511
+290 nudge i=404 by=4 -> true n=511
+291 nudge i=391 by=4 -> true n=511
+292 nudge i=511 by=0 -> false n=511
+293 remove i=177 -> true n=510
+294 remove i=180 -> true n=509
+295 remove i=112 -> true n=508
+296 add s=1 b=46 shape=2 len=8 rev=1 spd=3 seed=12753157300525900249 act=1 org=hand -> added n=509
+297 nudge i=408 by=0.5 -> false n=509
+298 nudge i=187 by=0 -> true n=509
+299 add s=3 b=47 shape=1 len=0.25 rev=1 spd=4 seed=11039084909177023116 act=1 org=hand -> added n=510
+out 510
+  s=1 b=-8 shape=1 len=0.5 rev=0 spd=3 seed=12371266574495217800 act=1 org=hand
+  s=3 b=-7 shape=0 len=1 rev=0 spd=3 seed=11452310791706097758 act=1 org=prepared
+  s=0 b=-6 shape=0 len=0.5 rev=1 spd=0.25 seed=10554780507826807397 act=1 org=prepared
+  s=1 b=-6 shape=0 len=4 rev=1 spd=0.5 seed=13064741270587640531 act=1 org=prepared
+  s=2 b=-6 shape=0 len=2 rev=0 spd=4 seed=10608198638322966182 act=1 org=hand
+  s=3 b=-6 shape=1 len=4 rev=1 spd=0.5 seed=4561799888850077789 act=0 org=hand
+  s=0 b=-5 shape=1 len=2 rev=0 spd=1 seed=1191019311888149592 act=0 org=hand
+  s=2 b=-5 shape=1 len=3 rev=1 spd=0.5 seed=12090393818159314327 act=0 org=hand
+  s=1 b=-4 shape=1 len=3 rev=1 spd=1 seed=6664276641243251620 act=1 org=prepared
+  s=2 b=-3 shape=1 len=3 rev=0 spd=4 seed=998016373713484123 act=0 org=hand
+  s=1 b=-2.9999994999999999 shape=0 len=0.25 rev=1 spd=2 seed=2123688986898882654 act=1 org=hand
+  s=0 b=-2 shape=1 len=0.5 rev=0 spd=0.5 seed=7406388368437646347 act=0 org=prepared
+  s=1 b=-2 shape=1 len=8 rev=1 spd=4 seed=5690038734091646109 act=1 org=hand
+  s=2 b=-2 shape=1 len=0.5 rev=1 spd=1 seed=9611057565226405769 act=1 org=hand
+  s=3 b=-2 shape=3 len=0.5 rev=1 spd=1 seed=542756058024964690 act=0 org=prepared
+  s=2 b=-1 shape=2 len=0.25 rev=1 spd=3 seed=1499111383287363034 act=1 org=hand
+  s=1 b=-0.5 shape=1 len=0.25 rev=0 spd=0.5 seed=11125034483466509677 act=1 org=hand
+  s=0 b=0 shape=3 len=0.25 rev=0 spd=2 seed=14523222723549087193 act=1 org=hand
+  s=1 b=0 shape=2 len=2 rev=1 spd=0.5 seed=4808363353048380871 act=1 org=hand
+  s=0 b=0.25 shape=1 len=4 rev=1 spd=4 seed=12706509451581924637 act=1 org=hand
+  s=2 b=1 shape=3 len=0.5 rev=1 spd=2 seed=5738167268059430914 act=1 org=prepared
+  s=3 b=1.5 shape=1 len=2 rev=0 spd=1 seed=2264589725155884228 act=1 org=hand
+  s=0 b=2 shape=2 len=4 rev=1 spd=0.5 seed=13418363708196210858 act=1 org=hand
+  s=3 b=2 shape=0 len=8 rev=0 spd=0.25 seed=15360987521758842644 act=1 org=hand
+  s=1 b=3 shape=1 len=3 rev=0 spd=1 seed=12168304086986625999 act=0 org=hand
+  s=2 b=3 shape=3 len=3 rev=1 spd=0.5 seed=11127322998846187452 act=0 org=hand
+  s=3 b=3 shape=0 len=4 rev=0 spd=0.5 seed=5667184927619867886 act=0 org=hand
+  s=2 b=4 shape=3 len=1 rev=0 spd=2 seed=207934759646927432 act=0 org=hand
+  s=1 b=5 shape=3 len=2 rev=1 spd=0.5 seed=10470530798045872795 act=1 org=prepared
+  s=3 b=5.25 shape=0 len=3 rev=1 spd=3 seed=5960433921655560961 act=1 org=hand
+  s=2 b=5.5 shape=2 len=0.5 rev=0 spd=0.25 seed=4796847784049917334 act=1 org=prepared
+  s=0 b=6.0000004999999996 shape=3 len=4 rev=1 spd=0.25 seed=191438387420003007 act=0 org=hand
+  s=0 b=7 shape=0 len=8 rev=1 spd=0.25 seed=517271883733925344 act=1 org=hand
+  s=0 b=10 shape=2 len=0.5 rev=1 spd=1 seed=1856176297655361057 act=1 org=prepared
+  s=1 b=10 shape=3 len=0.25 rev=0 spd=2 seed=11703550722355128324 act=1 org=hand
+  s=3 b=10 shape=0 len=1 rev=0 spd=0.5 seed=6509569054750430874 act=1 org=hand
+  s=0 b=11.25 shape=1 len=4 rev=0 spd=0.25 seed=17881820821026076019 act=0 org=hand
+  s=0 b=13 shape=3 len=2 rev=0 spd=1 seed=12647296944340249766 act=1 org=prepared
+  s=1 b=13.000000500000001 shape=3 len=8 rev=0 spd=0.25 seed=10053904795391550192 act=1 org=hand
+  s=0 b=14 shape=3 len=8 rev=1 spd=4 seed=822537231679875239 act=1 org=hand
+  s=0 b=15 shape=1 len=3 rev=1 spd=0.5 seed=6848921046164362607 act=0 org=hand
+  s=0 b=16.000000499999999 shape=2 len=4 rev=1 spd=0.5 seed=15557497843984357280 act=1 org=prepared
+  s=3 b=17 shape=3 len=4 rev=1 spd=0.25 seed=10538120486723223665 act=0 org=hand
+  s=3 b=17.5 shape=3 len=3 rev=0 spd=0.5 seed=4349492522235530549 act=1 org=hand
+  s=2 b=19 shape=1 len=0.25 rev=0 spd=0.5 seed=903734730105939063 act=1 org=hand
+  s=0 b=20 shape=2 len=1 rev=1 spd=4 seed=5389052571077316532 act=0 org=hand
+  s=2 b=20 shape=1 len=8 rev=1 spd=1 seed=10694754154228730226 act=1 org=hand
+  s=3 b=20 shape=3 len=2 rev=0 spd=4 seed=517054922454392714 act=1 org=hand
+  s=0 b=21 shape=2 len=1 rev=0 spd=1 seed=12370262990968025042 act=1 org=hand
+  s=3 b=21 shape=1 len=1 rev=1 spd=3 seed=11627888799121529360 act=1 org=hand
+  s=3 b=21.25 shape=2 len=2 rev=0 spd=0.25 seed=5771076130309912232 act=1 org=prepared
+  s=1 b=22 shape=3 len=1 rev=1 spd=0.25 seed=13166046476522478179 act=0 org=hand
+  s=2 b=22 shape=2 len=8 rev=0 spd=3 seed=1651854989729743329 act=1 org=prepared
+  s=0 b=22.5 shape=3 len=2 rev=0 spd=0.5 seed=1937538675386930271 act=1 org=hand
+  s=1 b=22.5 shape=3 len=0.5 rev=0 spd=3 seed=17742303899416066460 act=1 org=prepared
+  s=3 b=23 shape=2 len=1 rev=0 spd=3 seed=15197524129352621735 act=0 org=hand
+  s=0 b=24 shape=2 len=4 rev=0 spd=1 seed=5980774852994747024 act=1 org=prepared
+  s=3 b=24.25 shape=2 len=3 rev=0 spd=4 seed=9340977747731035301 act=1 org=hand
+  s=0 b=25 shape=0 len=2 rev=1 spd=0.25 seed=3098180022837058543 act=1 org=hand
+  s=3 b=25 shape=3 len=8 rev=0 spd=4 seed=11830220297711016767 act=1 org=hand
+  s=2 b=26.000000499999999 shape=3 len=2 rev=1 spd=1 seed=8581699542028393380 act=1 org=hand
+  s=1 b=27 shape=2 len=0.25 rev=1 spd=3 seed=18122264280655332892 act=1 org=prepared
+  s=3 b=27.25 shape=2 len=3 rev=0 spd=2 seed=18327715896932447347 act=1 org=hand
+  s=2 b=28 shape=1 len=3 rev=0 spd=1 seed=6021135602527261804 act=1 org=hand
+  s=3 b=28 shape=3 len=0.25 rev=1 spd=4 seed=3080989416279307701 act=1 org=hand
+  s=2 b=29 shape=2 len=4 rev=0 spd=3 seed=483146308584448982 act=1 org=hand
+  s=1 b=30 shape=2 len=0.5 rev=0 spd=2 seed=10285796400698846701 act=0 org=hand
+  s=3 b=30.25 shape=2 len=1 rev=1 spd=4 seed=12996494338285309503 act=0 org=prepared
+  s=0 b=31 shape=1 len=4 rev=1 spd=3 seed=16897597950847345048 act=1 org=hand
+  s=1 b=31 shape=0 len=2 rev=0 spd=3 seed=5424728361086593527 act=1 org=hand
+  s=2 b=31 shape=0 len=1 rev=1 spd=0.5 seed=14355518407036881686 act=1 org=hand
+  s=0 b=32 shape=1 len=0.5 rev=1 spd=0.25 seed=17302165929248326885 act=1 org=hand
+  s=2 b=32 shape=3 len=0.5 rev=0 spd=3 seed=6398019690848153249 act=1 org=hand
+  s=3 b=32 shape=0 len=3 rev=0 spd=2 seed=4837217909921168483 act=1 org=hand
+  s=1 b=33 shape=0 len=4 rev=1 spd=4 seed=10552276105382684504 act=1 org=hand
+  s=2 b=33 shape=2 len=3 rev=0 spd=4 seed=3288086040248613252 act=1 org=prepared
+  s=3 b=33 shape=3 len=8 rev=1 spd=1 seed=8726581412653576232 act=1 org=hand
+  s=0 b=34 shape=0 len=8 rev=1 spd=0.25 seed=12887379952710671398 act=1 org=hand
+  s=1 b=34.5 shape=3 len=1 rev=0 spd=0.5 seed=14156850832423574860 act=1 org=hand
+  s=0 b=35 shape=1 len=1 rev=0 spd=0.25 seed=6332203196457835375 act=1 org=prepared
+  s=1 b=35 shape=3 len=3 rev=0 spd=2 seed=10933679141786468520 act=1 org=hand
+  s=3 b=35 shape=1 len=1 rev=1 spd=2 seed=1066176353738891147 act=1 org=hand
+  s=0 b=36 shape=1 len=0.25 rev=1 spd=1 seed=3525034464959983956 act=1 org=prepared
+  s=1 b=36 shape=2 len=0.25 rev=1 spd=2 seed=2784293064901972613 act=1 org=hand
+  s=2 b=37 shape=1 len=4 rev=1 spd=3 seed=566761903653220374 act=1 org=hand
+  s=2 b=38 shape=2 len=4 rev=1 spd=0.5 seed=15448447809342541010 act=1 org=hand
+  s=3 b=38 shape=0 len=2 rev=1 spd=2 seed=1875244922121001274 act=1 org=prepared
+  s=0 b=39 shape=1 len=8 rev=1 spd=2 seed=7205599802901696674 act=1 org=hand
+  s=3 b=39 shape=0 len=4 rev=0 spd=0.25 seed=17194598006319036170 act=1 org=hand
+  s=0 b=39.25 shape=1 len=0.25 rev=1 spd=0.25 seed=13688049829238824949 act=1 org=hand
+  s=1 b=40.25 shape=3 len=8 rev=0 spd=3 seed=4699581734488726183 act=1 org=prepared
+  s=1 b=41.25 shape=1 len=4 rev=0 spd=1 seed=13636113538552355341 act=1 org=hand
+  s=1 b=42 shape=2 len=3 rev=1 spd=4 seed=11184694284410794863 act=1 org=hand
+  s=3 b=43 shape=1 len=4 rev=1 spd=4 seed=7822942822565044678 act=1 org=prepared
+  s=2 b=44.5 shape=0 len=3 rev=0 spd=2 seed=5518240594583166403 act=1 org=hand
+  s=2 b=45 shape=2 len=3 rev=1 spd=0.5 seed=15750158624712160118 act=1 org=hand
+  s=1 b=45.000000499999999 shape=0 len=4 rev=0 spd=0.5 seed=17159387227384367532 act=1 org=prepared
+  s=1 b=46 shape=2 len=8 rev=1 spd=3 seed=12753157300525900249 act=1 org=hand
+  s=3 b=47 shape=1 len=0.25 rev=1 spd=4 seed=11039084909177023116 act=1 org=hand
+  s=1 b=48 shape=2 len=0.5 rev=0 spd=2 seed=16622803034399048642 act=1 org=hand
+  s=3 b=48.25 shape=3 len=1 rev=0 spd=3 seed=12713981961636891751 act=0 org=hand
+  s=3 b=49 shape=3 len=1 rev=1 spd=4 seed=3602251996641545053 act=1 org=hand
+  s=2 b=49.000000499999999 shape=1 len=4 rev=1 spd=2 seed=14196407484188478529 act=1 org=hand
+  s=0 b=50 shape=1 len=4 rev=0 spd=4 seed=11448690787314137224 act=1 org=prepared
+  s=0 b=50.5 shape=2 len=4 rev=1 spd=0.25 seed=13580173791459253342 act=1 org=hand
+  s=1 b=51 shape=3 len=3 rev=0 spd=1 seed=4731163779200320178 act=0 org=hand
+  s=0 b=52 shape=2 len=1 rev=1 spd=0.5 seed=4726090519268247471 act=0 org=hand
+  s=1 b=52 shape=3 len=1 rev=1 spd=4 seed=7104537421834588780 act=1 org=hand
+  s=3 b=52 shape=1 len=0.5 rev=0 spd=0.25 seed=5153570468537735403 act=1 org=hand
+  s=0 b=53 shape=2 len=1 rev=0 spd=1 seed=14993692375016050549 act=1 org=hand
+  s=3 b=53.25 shape=3 len=2 rev=0 spd=2 seed=5176486875960889388 act=0 org=hand
+  s=2 b=54 shape=3 len=3 rev=0 spd=0.25 seed=12961690287914194486 act=1 org=hand
+  s=0 b=54.25 shape=3 len=0.5 rev=1 spd=3 seed=10525795256382891730 act=0 org=prepared
+  s=3 b=55 shape=1 len=4 rev=0 spd=1 seed=17272780055019451084 act=1 org=hand
+  s=1 b=55.5 shape=1 len=2 rev=0 spd=1 seed=13038638261231491126 act=0 org=hand
+  s=3 b=55.5 shape=3 len=3 rev=0 spd=3 seed=10721961917425152486 act=0 org=prepared
+  s=0 b=56 shape=0 len=4 rev=1 spd=3 seed=16805094971558787120 act=1 org=prepared
+  s=1 b=56 shape=3 len=0.25 rev=1 spd=3 seed=10962291502229984961 act=1 org=prepared
+  s=2 b=56 shape=0 len=2 rev=0 spd=1 seed=5562400096003718718 act=1 org=prepared
+  s=0 b=57 shape=3 len=8 rev=1 spd=2 seed=12024497519456857939 act=1 org=hand
+  s=3 b=57 shape=1 len=1 rev=1 spd=2 seed=17113834298450551105 act=1 org=prepared
+  s=1 b=57.5 shape=2 len=1 rev=0 spd=2 seed=2868590377949787378 act=1 org=prepared
+  s=3 b=57.5 shape=1 len=0.25 rev=0 spd=1 seed=11613493493312603728 act=1 org=prepared
+  s=3 b=58 shape=2 len=8 rev=0 spd=1 seed=8810786036382844096 act=1 org=hand
+  s=1 b=59.000000499999999 shape=1 len=8 rev=1 spd=2 seed=1101596990300826379 act=0 org=hand
+  s=3 b=60 shape=1 len=1 rev=1 spd=0.25 seed=18419629104814812953 act=1 org=hand
+  s=0 b=61 shape=0 len=3 rev=1 spd=2 seed=5862570155754436133 act=1 org=hand
+  s=1 b=61 shape=2 len=4 rev=1 spd=2 seed=3424836862305857509 act=1 org=hand
+  s=3 b=61 shape=2 len=1 rev=0 spd=0.5 seed=3849200004977279351 act=0 org=hand
+  s=3 b=61.25 shape=3 len=0.25 rev=1 spd=3 seed=11618616615724207205 act=1 org=hand
+  s=1 b=63 shape=2 len=4 rev=1 spd=1 seed=2776653154679154299 act=0 org=hand
+  s=3 b=63.25 shape=3 len=2 rev=0 spd=2 seed=6319964795117883480 act=1 org=hand
+  s=0 b=64 shape=0 len=3 rev=1 spd=3 seed=14539161203212031178 act=1 org=hand
+  s=2 b=64 shape=3 len=8 rev=1 spd=3 seed=18420487141683521534 act=1 org=hand
+  s=2 b=65 shape=0 len=3 rev=0 spd=3 seed=16478255948496441856 act=1 org=prepared
+  s=3 b=65 shape=2 len=4 rev=1 spd=4 seed=14850784914492840329 act=0 org=prepared
+  s=0 b=66 shape=0 len=8 rev=1 spd=2 seed=3007513765697027774 act=1 org=hand
+  s=2 b=66 shape=0 len=2 rev=0 spd=3 seed=5838168480527128798 act=1 org=hand
+  s=3 b=66 shape=3 len=0.5 rev=1 spd=1 seed=4903159235877233243 act=1 org=prepared
+  s=1 b=67 shape=2 len=1 rev=0 spd=3 seed=3283791369511886581 act=1 org=hand
+  s=0 b=68 shape=3 len=8 rev=0 spd=3 seed=6042170896384202009 act=1 org=hand
+  s=3 b=68.25 shape=2 len=2 rev=1 spd=0.5 seed=5715512955573650615 act=0 org=prepared
+  s=0 b=70 shape=2 len=4 rev=0 spd=2 seed=756408623112145163 act=1 org=hand
+  s=1 b=71 shape=0 len=4 rev=1 spd=0.5 seed=4098189449686531336 act=0 org=hand
+  s=1 b=72.000000499999999 shape=2 len=4 rev=1 spd=0.5 seed=17559452935084006259 act=1 org=hand
+  s=1 b=72.5 shape=1 len=2 rev=1 spd=3 seed=8912683427334553181 act=1 org=hand
+  s=1 b=73 shape=3 len=1 rev=0 spd=2 seed=1777897549935304489 act=1 org=hand
+  s=2 b=73 shape=1 len=4 rev=1 spd=0.5 seed=1585867500054267200 act=1 org=prepared
+  s=3 b=73 shape=2 len=1 rev=1 spd=2 seed=15630306674691855377 act=1 org=hand
+  s=0 b=76 shape=0 len=1 rev=1 spd=1 seed=3622830580050919528 act=1 org=prepared
+  s=3 b=76 shape=3 len=0.25 rev=1 spd=2 seed=5418301594573042283 act=0 org=hand
+  s=2 b=76.000000499999999 shape=1 len=2 rev=1 spd=4 seed=8482567785966392550 act=0 org=prepared
+  s=3 b=76.25 shape=1 len=0.5 rev=1 spd=0.5 seed=17085275804462672094 act=1 org=hand
+  s=1 b=76.5 shape=3 len=8 rev=0 spd=1 seed=13066903968481812712 act=1 org=hand
+  s=3 b=77 shape=2 len=1 rev=0 spd=1 seed=13094369483961160117 act=1 org=prepared
+  s=2 b=77.5 shape=3 len=4 rev=0 spd=0.25 seed=16740876876845780455 act=0 org=hand
+  s=3 b=78 shape=0 len=3 rev=0 spd=2 seed=7735168666619867983 act=1 org=hand
+  s=1 b=79 shape=1 len=4 rev=0 spd=3 seed=13516877229019557447 act=0 org=prepared
+  s=3 b=79 shape=1 len=0.5 rev=0 spd=3 seed=8315715067915952538 act=1 org=hand
+  s=1 b=80 shape=1 len=2 rev=0 spd=0.5 seed=11057573521270312949 act=1 org=hand
+  s=3 b=80 shape=3 len=4 rev=0 spd=4 seed=10662760882781399749 act=1 org=hand
+  s=3 b=81 shape=2 len=8 rev=1 spd=3 seed=7369134189959806083 act=1 org=hand
+  s=2 b=81.000000499999999 shape=2 len=8 rev=0 spd=1 seed=15789515958505127756 act=1 org=hand
+  s=1 b=82 shape=3 len=4 rev=0 spd=0.5 seed=4888404274668833355 act=0 org=hand
+  s=0 b=83 shape=0 len=4 rev=1 spd=0.25 seed=4599968725482720288 act=0 org=hand
+  s=2 b=83 shape=0 len=1 rev=0 spd=0.25 seed=6760517149067267588 act=1 org=hand
+  s=3 b=83 shape=0 len=4 rev=0 spd=0.5 seed=18033590445378110255 act=1 org=hand
+  s=0 b=84 shape=3 len=8 rev=1 spd=2 seed=5548820725478923879 act=0 org=hand
+  s=2 b=84 shape=1 len=3 rev=1 spd=3 seed=17978989430755294028 act=0 org=prepared
+  s=0 b=85 shape=1 len=4 rev=1 spd=1 seed=12210574455238345586 act=1 org=hand
+  s=1 b=85 shape=0 len=0.5 rev=1 spd=1 seed=4060046475318320696 act=1 org=hand
+  s=3 b=85 shape=1 len=4 rev=1 spd=1 seed=934102148179307982 act=1 org=hand
+  s=0 b=86 shape=3 len=2 rev=1 spd=4 seed=9530754732259644886 act=1 org=prepared
+  s=1 b=86 shape=1 len=8 rev=1 spd=4 seed=13940832851956583701 act=1 org=hand
+  s=3 b=87.5 shape=1 len=4 rev=1 spd=0.25 seed=17364932444342896390 act=1 org=hand
+  s=0 b=88 shape=1 len=0.5 rev=1 spd=4 seed=15419218157679898853 act=0 org=hand
+  s=3 b=88 shape=3 len=1 rev=0 spd=2 seed=16528119343579222009 act=1 org=hand
+  s=2 b=88.5 shape=0 len=0.25 rev=1 spd=1 seed=7390398514664213369 act=1 org=hand
+  s=0 b=90 shape=0 len=1 rev=0 spd=1 seed=475663435440542592 act=0 org=hand
+  s=2 b=90 shape=3 len=3 rev=0 spd=2 seed=11329116314709728072 act=1 org=hand
+  s=3 b=90 shape=1 len=3 rev=0 spd=2 seed=12230752719272121722 act=0 org=hand
+  s=2 b=92 shape=0 len=3 rev=0 spd=2 seed=16209799508737659504 act=1 org=hand
+  s=0 b=94 shape=1 len=2 rev=1 spd=2 seed=2414922536509164162 act=1 org=prepared
+  s=2 b=94 shape=0 len=3 rev=1 spd=3 seed=878057386798751104 act=1 org=hand
+  s=3 b=94.000000499999999 shape=1 len=2 rev=0 spd=1 seed=18358720165927709989 act=1 org=hand
+  s=3 b=96 shape=0 len=2 rev=1 spd=2 seed=8118100618963499302 act=0 org=hand
+  s=1 b=97 shape=2 len=1 rev=0 spd=1 seed=10654386078860179323 act=1 org=hand
+  s=0 b=98 shape=3 len=3 rev=1 spd=0.5 seed=2464610526937889686 act=1 org=prepared
+  s=2 b=99 shape=2 len=0.25 rev=0 spd=0.5 seed=5237711001448634874 act=1 org=hand
+  s=0 b=100 shape=1 len=0.5 rev=1 spd=2 seed=8921724866326361175 act=1 org=hand
+  s=2 b=100 shape=1 len=4 rev=1 spd=0.5 seed=16942821395728798553 act=1 org=hand
+  s=3 b=100 shape=1 len=4 rev=0 spd=0.5 seed=14362754470381863205 act=0 org=hand
+  s=0 b=101 shape=1 len=4 rev=0 spd=4 seed=17971653448290564441 act=1 org=hand
+  s=0 b=101.5 shape=0 len=0.5 rev=1 spd=0.5 seed=13491979098644293741 act=1 org=hand
+  s=2 b=101.5 shape=1 len=8 rev=1 spd=0.5 seed=554152065083580750 act=0 org=hand
+  s=0 b=102 shape=1 len=0.5 rev=1 spd=1 seed=6450843615896709829 act=1 org=hand
+  s=1 b=102 shape=1 len=8 rev=1 spd=0.5 seed=17975757559811065720 act=1 org=prepared
+  s=2 b=102 shape=0 len=2 rev=1 spd=0.5 seed=13965991944247191576 act=1 org=hand
+  s=3 b=102 shape=2 len=0.25 rev=1 spd=0.5 seed=13574944273310292123 act=1 org=hand
+  s=1 b=103 shape=3 len=1 rev=0 spd=2 seed=7453915054112773834 act=1 org=hand
+  s=3 b=106.5 shape=0 len=1 rev=0 spd=1 seed=13402550982960619724 act=0 org=hand
+  s=0 b=107 shape=3 len=4 rev=0 spd=4 seed=11550001089950497411 act=1 org=prepared
+  s=1 b=107 shape=2 len=2 rev=0 spd=4 seed=1238833473225574189 act=1 org=hand
+  s=3 b=107 shape=2 len=0.25 rev=1 spd=4 seed=4850152154168225464 act=0 org=hand
+  s=2 b=107.25 shape=1 len=0.5 rev=0 spd=2 seed=7911901427781756276 act=1 org=hand
+  s=0 b=108 shape=3 len=0.25 rev=0 spd=2 seed=6608507274421974973 act=1 org=hand
+  s=1 b=108 shape=0 len=0.25 rev=1 spd=0.25 seed=4144389678414993594 act=1 org=hand
+  s=2 b=108 shape=2 len=4 rev=0 spd=0.5 seed=12778764146027545383 act=1 org=hand
+  s=3 b=108 shape=3 len=0.5 rev=1 spd=4 seed=9832345962473760307 act=0 org=hand
+  s=3 b=108.5 shape=3 len=2 rev=0 spd=2 seed=11183241716168910555 act=1 org=hand
+  s=0 b=109 shape=2 len=0.25 rev=0 spd=0.5 seed=4435797313500754716 act=0 org=hand
+  s=2 b=109 shape=2 len=0.5 rev=0 spd=4 seed=3059129742754734527 act=0 org=hand
+  s=3 b=109 shape=0 len=8 rev=1 spd=3 seed=13994810497749740843 act=1 org=hand
+  s=1 b=110 shape=3 len=0.25 rev=0 spd=0.25 seed=10984002634585364769 act=1 org=prepared
+  s=2 b=110 shape=0 len=0.25 rev=1 spd=2 seed=8948106146732460868 act=0 org=hand
+  s=3 b=112 shape=2 len=1 rev=0 spd=1 seed=1173424706595093475 act=1 org=prepared
+  s=0 b=112.25 shape=0 len=3 rev=0 spd=1 seed=13961495225324560589 act=1 org=prepared
+  s=0 b=113 shape=0 len=0.5 rev=0 spd=2 seed=9328287818305112358 act=1 org=hand
+  s=2 b=113 shape=1 len=8 rev=0 spd=1 seed=59557670034745202 act=1 org=hand
+  s=1 b=114 shape=0 len=1 rev=1 spd=2 seed=17474519652866381193 act=1 org=hand
+  s=2 b=115 shape=1 len=1 rev=0 spd=0.5 seed=644659387801849855 act=1 org=hand
+  s=3 b=115 shape=2 len=2 rev=0 spd=3 seed=2655589710586508223 act=0 org=hand
+  s=0 b=116 shape=2 len=0.25 rev=0 spd=0.25 seed=6088360627559764663 act=1 org=hand
+  s=1 b=116 shape=1 len=1 rev=0 spd=4 seed=5048332426869656585 act=1 org=prepared
+  s=3 b=116 shape=2 len=3 rev=1 spd=2 seed=973914410008094284 act=1 org=hand
+  s=0 b=116.5 shape=2 len=3 rev=1 spd=4 seed=5305197617429958059 act=1 org=prepared
+  s=2 b=117 shape=2 len=0.5 rev=1 spd=0.25 seed=2428241952680464013 act=1 org=hand
+  s=3 b=117.25 shape=3 len=8 rev=1 spd=4 seed=16231585783873893228 act=0 org=hand
+  s=0 b=118 shape=3 len=0.25 rev=1 spd=1 seed=17976472868207351803 act=0 org=prepared
+  s=1 b=118 shape=1 len=4 rev=0 spd=0.25 seed=5534180908872510209 act=1 org=hand
+  s=2 b=118 shape=3 len=3 rev=1 spd=4 seed=15896077286847982321 act=1 org=hand
+  s=3 b=118 shape=2 len=3 rev=0 spd=2 seed=4953417995029835060 act=1 org=prepared
+  s=0 b=119 shape=1 len=0.5 rev=0 spd=0.25 seed=2810536872807441522 act=1 org=prepared
+  s=2 b=119 shape=1 len=4 rev=1 spd=3 seed=10296740715553513395 act=1 org=hand
+  s=3 b=119.25 shape=1 len=1 rev=0 spd=4 seed=14952308729833081110 act=1 org=hand
+  s=1 b=120 shape=0 len=1 rev=1 spd=3 seed=17269762994246720743 act=1 org=prepared
+  s=3 b=120 shape=1 len=0.25 rev=1 spd=1 seed=1130702418396807090 act=0 org=hand
+  s=0 b=121 shape=1 len=1 rev=1 spd=4 seed=7480420890050581245 act=1 org=prepared
+  s=1 b=121 shape=0 len=4 rev=1 spd=4 seed=11964729193142355631 act=1 org=hand
+  s=2 b=121 shape=0 len=8 rev=0 spd=0.5 seed=890470027700169722 act=0 org=hand
+  s=3 b=121 shape=1 len=3 rev=1 spd=0.5 seed=772871284788644949 act=1 org=hand
+  s=2 b=121.25 shape=0 len=2 rev=1 spd=0.25 seed=527193205019913466 act=1 org=hand
+  s=3 b=121.25 shape=2 len=8 rev=1 spd=1 seed=3330459087964781740 act=1 org=hand
+  s=0 b=122 shape=2 len=8 rev=1 spd=3 seed=5983501235392138165 act=1 org=hand
+  s=1 b=122 shape=0 len=3 rev=1 spd=2 seed=13080620290030295891 act=1 org=hand
+  s=3 b=122 shape=0 len=1 rev=1 spd=0.5 seed=15193949855066962981 act=1 org=prepared
+  s=0 b=122.5 shape=1 len=1 rev=0 spd=0.25 seed=15175531861927389940 act=0 org=hand
+  s=1 b=122.5 shape=1 len=4 rev=0 spd=1 seed=12596437538531071329 act=1 org=prepared
+  s=3 b=123 shape=2 len=3 rev=0 spd=1 seed=787806635849876230 act=1 org=hand
+  s=0 b=124 shape=1 len=1 rev=0 spd=4 seed=8461873585514866539 act=0 org=prepared
+  s=1 b=124 shape=1 len=4 rev=1 spd=2 seed=3655226872275042076 act=1 org=hand
+  s=3 b=124 shape=2 len=4 rev=0 spd=3 seed=5611098676464544358 act=1 org=prepared
+  s=1 b=126 shape=0 len=0.5 rev=0 spd=3 seed=17264284749225785495 act=1 org=hand
+  s=3 b=126 shape=1 len=4 rev=1 spd=0.25 seed=9446409845575949249 act=1 org=hand
+  s=0 b=127 shape=2 len=0.5 rev=1 spd=2 seed=18311359269396510882 act=1 org=hand
+  s=0 b=128 shape=2 len=0.25 rev=1 spd=3 seed=370880255785202912 act=1 org=hand
+  s=3 b=128 shape=0 len=1 rev=1 spd=0.25 seed=4431397826495484475 act=1 org=prepared
+  s=0 b=129 shape=3 len=4 rev=0 spd=4 seed=13334509051092792068 act=0 org=hand
+  s=1 b=129 shape=1 len=0.5 rev=1 spd=4 seed=13961558200969950220 act=1 org=hand
+  s=3 b=130 shape=3 len=8 rev=1 spd=3 seed=14057260761199671305 act=1 org=hand
+  s=2 b=130.25 shape=3 len=0.25 rev=1 spd=1 seed=6410881596648477526 act=1 org=hand
+  s=1 b=131 shape=1 len=0.25 rev=0 spd=2 seed=4320445998933182457 act=1 org=hand
+  s=0 b=132 shape=0 len=1 rev=0 spd=0.25 seed=17188549021859986277 act=1 org=hand
+  s=2 b=132 shape=1 len=0.5 rev=0 spd=0.5 seed=7860108320213536220 act=1 org=hand
+  s=3 b=132.5 shape=0 len=3 rev=0 spd=2 seed=13575768860196803010 act=1 org=hand
+  s=2 b=133 shape=0 len=2 rev=1 spd=4 seed=9011197565934950741 act=1 org=hand
+  s=3 b=133 shape=3 len=2 rev=1 spd=1 seed=14493695256980416044 act=1 org=hand
+  s=2 b=134 shape=3 len=4 rev=0 spd=3 seed=10205278932280712653 act=1 org=hand
+  s=3 b=134 shape=1 len=0.25 rev=1 spd=3 seed=17285022899833412147 act=1 org=hand
+  s=3 b=135 shape=1 len=8 rev=1 spd=0.5 seed=1783680900769079785 act=1 org=hand
+  s=1 b=136 shape=3 len=4 rev=1 spd=4 seed=7686346431394781374 act=1 org=prepared
+  s=3 b=136 shape=2 len=3 rev=1 spd=1 seed=9362215069835040851 act=0 org=hand
+  s=0 b=137 shape=1 len=2 rev=1 spd=2 seed=13195391571047839647 act=0 org=prepared
+  s=1 b=137 shape=1 len=2 rev=0 spd=4 seed=5962793187232063507 act=1 org=prepared
+  s=2 b=137 shape=2 len=4 rev=1 spd=0.25 seed=4477763198114883155 act=0 org=hand
+  s=3 b=137 shape=2 len=0.5 rev=1 spd=2 seed=18440872413141861116 act=1 org=hand
+  s=0 b=138 shape=1 len=3 rev=1 spd=1 seed=2909519931782905457 act=1 org=hand
+  s=1 b=138 shape=1 len=0.25 rev=0 spd=0.25 seed=17346814915484650845 act=1 org=hand
+  s=2 b=138.25 shape=0 len=0.5 rev=1 spd=0.5 seed=10564942981924065278 act=0 org=prepared
+  s=2 b=139.0000005 shape=0 len=1 rev=1 spd=4 seed=12027273600900623074 act=1 org=hand
+  s=0 b=140 shape=1 len=0.25 rev=0 spd=2 seed=8962059906873210679 act=1 org=hand
+  s=2 b=140 shape=3 len=3 rev=0 spd=0.25 seed=7500836391218753754 act=1 org=hand
+  s=3 b=140 shape=2 len=0.5 rev=1 spd=3 seed=2948228527599851341 act=1 org=hand
+  s=1 b=140.5 shape=0 len=3 rev=0 spd=0.5 seed=8153657525315417309 act=1 org=hand
+  s=3 b=140.5 shape=0 len=2 rev=0 spd=4 seed=2305316501080308625 act=0 org=hand
+  s=1 b=141 shape=1 len=4 rev=1 spd=0.5 seed=4810422390563247625 act=0 org=hand
+  s=2 b=141 shape=2 len=4 rev=1 spd=3 seed=9248765346578213456 act=0 org=hand
+  s=3 b=141 shape=3 len=0.5 rev=1 spd=4 seed=5654903599040474288 act=1 org=prepared
+  s=3 b=142.0000005 shape=1 len=0.5 rev=0 spd=2 seed=3152524387814388076 act=1 org=prepared
+  s=3 b=142.5 shape=2 len=0.5 rev=1 spd=0.5 seed=6418253158369823955 act=1 org=hand
+  s=2 b=143 shape=1 len=4 rev=1 spd=4 seed=13472717409594836645 act=1 org=hand
+  s=3 b=143 shape=0 len=3 rev=1 spd=1 seed=6360432523525531939 act=1 org=hand
+  s=1 b=144 shape=0 len=0.25 rev=1 spd=0.25 seed=296567816164659267 act=0 org=prepared
+  s=0 b=144.5 shape=2 len=0.5 rev=1 spd=0.25 seed=13677358269396515371 act=1 org=hand
+  s=0 b=145 shape=3 len=2 rev=0 spd=3 seed=8282863312468150198 act=0 org=hand
+  s=0 b=147 shape=0 len=0.25 rev=1 spd=0.5 seed=14678063516723902217 act=0 org=hand
+  s=2 b=147 shape=0 len=2 rev=1 spd=0.5 seed=6649750997152627909 act=1 org=hand
+  s=1 b=147.0000005 shape=2 len=1 rev=1 spd=0.25 seed=15788606125626657551 act=1 org=hand
+  s=1 b=148 shape=2 len=1 rev=1 spd=0.25 seed=942692555788151352 act=1 org=prepared
+  s=2 b=148 shape=1 len=3 rev=0 spd=1 seed=4551380885160638459 act=1 org=hand
+  s=3 b=148 shape=0 len=3 rev=1 spd=0.25 seed=1746577533646452916 act=1 org=prepared
+  s=2 b=148.25 shape=3 len=3 rev=1 spd=2 seed=4063211651042635311 act=1 org=prepared
+  s=0 b=149 shape=1 len=0.25 rev=1 spd=0.25 seed=2352963327799648671 act=1 org=prepared
+  s=0 b=150 shape=3 len=0.5 rev=0 spd=4 seed=15129339702844420504 act=1 org=prepared
+  s=1 b=150 shape=1 len=0.5 rev=1 spd=0.25 seed=4650619847635204192 act=1 org=prepared
+  s=3 b=150 shape=3 len=3 rev=1 spd=1 seed=13608404892332598049 act=1 org=hand
+  s=1 b=151 shape=0 len=8 rev=0 spd=4 seed=7901998806477147285 act=1 org=hand
+  s=2 b=151 shape=2 len=3 rev=0 spd=3 seed=5057156193952250293 act=1 org=prepared
+  s=0 b=151.25 shape=0 len=4 rev=0 spd=1 seed=1794403370366899959 act=0 org=hand
+  s=2 b=151.25 shape=0 len=2 rev=1 spd=2 seed=1041374189304286689 act=1 org=prepared
+  s=1 b=151.5 shape=0 len=2 rev=0 spd=0.25 seed=10258951190966493708 act=1 org=hand
+  s=2 b=153 shape=0 len=0.25 rev=0 spd=0.25 seed=14474311153048377006 act=1 org=hand
+  s=2 b=154.0000005 shape=0 len=8 rev=1 spd=0.5 seed=2379137014316479200 act=1 org=prepared
+  s=3 b=154.25 shape=0 len=0.5 rev=1 spd=1 seed=15016085195911659113 act=1 org=prepared
+  s=3 b=155 shape=0 len=2 rev=1 spd=2 seed=9964498026767783964 act=1 org=hand
+  s=3 b=155.25 shape=2 len=0.25 rev=0 spd=0.25 seed=14105555387105293679 act=1 org=hand
+  s=1 b=158 shape=3 len=0.25 rev=1 spd=2 seed=6769344684874913341 act=0 org=hand
+  s=3 b=158 shape=0 len=0.5 rev=1 spd=0.25 seed=8692945494139889191 act=1 org=hand
+  s=3 b=159 shape=2 len=0.5 rev=0 spd=0.5 seed=6828655616765087246 act=1 org=hand
+  s=0 b=159.5 shape=3 len=2 rev=0 spd=3 seed=3338566663985179758 act=1 org=hand
+  s=0 b=160 shape=0 len=0.5 rev=1 spd=1 seed=9202582394347012850 act=1 org=prepared
+  s=3 b=160 shape=0 len=0.25 rev=0 spd=0.5 seed=6226970919406551557 act=1 org=hand
+  s=0 b=161 shape=2 len=0.25 rev=1 spd=4 seed=4461811714268867881 act=0 org=hand
+  s=1 b=161 shape=1 len=0.5 rev=1 spd=0.5 seed=1084898628968019128 act=1 org=hand
+  s=0 b=161.25 shape=3 len=0.25 rev=0 spd=2 seed=13150227565011068614 act=1 org=prepared
+  s=0 b=162.5 shape=3 len=0.5 rev=1 spd=4 seed=12202680286281648743 act=1 org=prepared
+  s=0 b=163 shape=0 len=8 rev=0 spd=1 seed=10486946059943776583 act=1 org=hand
+  s=1 b=163 shape=0 len=2 rev=0 spd=2 seed=6629175806386694491 act=1 org=hand
+  s=2 b=163.25 shape=2 len=1 rev=0 spd=3 seed=15970919877071702913 act=0 org=prepared
+  s=0 b=164 shape=1 len=0.5 rev=0 spd=3 seed=16808463413539268603 act=1 org=hand
+  s=1 b=164 shape=3 len=1 rev=1 spd=3 seed=17105143001123493230 act=0 org=hand
+  s=2 b=164 shape=0 len=3 rev=0 spd=1 seed=5590928472272111801 act=1 org=prepared
+  s=1 b=165 shape=2 len=1 rev=1 spd=0.5 seed=17835011586078887161 act=1 org=prepared
+  s=0 b=166 shape=0 len=3 rev=1 spd=3 seed=14671021665608485316 act=0 org=hand
+  s=1 b=166 shape=3 len=8 rev=1 spd=3 seed=145197165823139418 act=1 org=hand
+  s=0 b=167 shape=3 len=3 rev=0 spd=3 seed=3424040485968806806 act=1 org=hand
+  s=2 b=167 shape=2 len=2 rev=0 spd=1 seed=15294619249108110181 act=0 org=hand
+  s=3 b=167 shape=3 len=0.25 rev=1 spd=0.5 seed=15397210580906054805 act=1 org=hand
+  s=2 b=168 shape=0 len=3 rev=0 spd=1 seed=622846369831184083 act=0 org=prepared
+  s=1 b=169 shape=3 len=1 rev=1 spd=2 seed=14356869232878537568 act=1 org=hand
+  s=2 b=169 shape=1 len=0.25 rev=0 spd=1 seed=5793064403830414573 act=0 org=hand
+  s=0 b=170 shape=1 len=3 rev=0 spd=1 seed=17821317370432943254 act=1 org=hand
+  s=3 b=170 shape=2 len=0.5 rev=0 spd=1 seed=17654147990683869276 act=1 org=hand
+  s=0 b=171 shape=0 len=2 rev=1 spd=3 seed=3037847602901267322 act=1 org=prepared
+  s=3 b=171 shape=3 len=1 rev=1 spd=3 seed=11710235681222271111 act=0 org=prepared
+  s=2 b=172 shape=0 len=4 rev=1 spd=0.25 seed=4092821632206460825 act=1 org=hand
+  s=3 b=172.5 shape=3 len=8 rev=1 spd=0.25 seed=17698226345759635771 act=1 org=hand
+  s=1 b=174 shape=2 len=2 rev=0 spd=1 seed=13550829221834054116 act=1 org=prepared
+  s=2 b=174 shape=2 len=4 rev=0 spd=4 seed=12127943370662973284 act=1 org=hand
+  s=0 b=174.25 shape=0 len=1 rev=1 spd=0.5 seed=7632165391453570313 act=1 org=hand
+  s=0 b=176 shape=3 len=1 rev=1 spd=0.5 seed=15445587918142851548 act=1 org=hand
+  s=1 b=176 shape=2 len=0.25 rev=1 spd=0.25 seed=1423321005137388130 act=1 org=hand
+  s=0 b=177 shape=3 len=2 rev=1 spd=0.5 seed=4733425346007600191 act=1 org=hand
+  s=2 b=177 shape=2 len=0.5 rev=0 spd=4 seed=1582324347224667011 act=1 org=prepared
+  s=1 b=178 shape=0 len=8 rev=0 spd=0.5 seed=1050040296856153906 act=0 org=hand
+  s=2 b=178 shape=3 len=1 rev=1 spd=2 seed=15068713961974428830 act=1 org=hand
+  s=3 b=179 shape=3 len=0.25 rev=1 spd=4 seed=6135390815616147431 act=0 org=hand
+  s=2 b=180.25 shape=1 len=1 rev=1 spd=3 seed=1092972601498118165 act=1 org=hand
+  s=0 b=181 shape=0 len=8 rev=1 spd=3 seed=16939558069612770330 act=0 org=prepared
+  s=2 b=182 shape=1 len=2 rev=1 spd=0.5 seed=11674813074777529473 act=0 org=hand
+  s=3 b=183 shape=0 len=0.25 rev=1 spd=2 seed=2271404189237564758 act=1 org=hand
+  s=0 b=184 shape=0 len=8 rev=1 spd=2 seed=18392269911622941208 act=1 org=hand
+  s=3 b=184 shape=2 len=4 rev=0 spd=0.5 seed=8678674956855624465 act=1 org=hand
+  s=3 b=185 shape=0 len=1 rev=1 spd=4 seed=8074702398731610428 act=0 org=hand
+  s=1 b=186.25 shape=2 len=2 rev=0 spd=2 seed=3412644528722156041 act=1 org=hand
+  s=1 b=187.25 shape=2 len=8 rev=0 spd=3 seed=6888120059385546996 act=1 org=hand
+  s=1 b=189 shape=1 len=0.25 rev=0 spd=1 seed=3400708121966646654 act=1 org=prepared
+  s=3 b=189 shape=2 len=0.25 rev=0 spd=0.25 seed=16638629312601742506 act=0 org=hand
+  s=0 b=190 shape=3 len=1 rev=1 spd=0.5 seed=4869619484968501905 act=1 org=prepared
+  s=3 b=190 shape=2 len=1 rev=1 spd=0.5 seed=16952532202724650844 act=1 org=hand
+  s=1 b=191 shape=0 len=4 rev=0 spd=2 seed=8433221824507872652 act=0 org=prepared
+  s=3 b=191 shape=1 len=0.25 rev=0 spd=2 seed=12209933232151953174 act=0 org=hand
+  s=1 b=191.25 shape=1 len=4 rev=1 spd=4 seed=9293448915813953208 act=1 org=prepared
+  s=2 b=192 shape=2 len=0.5 rev=0 spd=1 seed=6632544895252890560 act=1 org=hand
+  s=3 b=192.0000005 shape=1 len=0.25 rev=0 spd=1 seed=582186334499678516 act=0 org=prepared
+  s=3 b=192.5 shape=1 len=3 rev=0 spd=2 seed=15031733104369935485 act=1 org=hand
+  s=0 b=193 shape=2 len=8 rev=1 spd=4 seed=18313405766457322445 act=1 org=prepared
+  s=3 b=193 shape=3 len=0.5 rev=1 spd=1 seed=12409575943973390157 act=0 org=hand
+  s=2 b=195 shape=3 len=3 rev=0 spd=3 seed=6204032490652161741 act=1 org=hand
+  s=3 b=196 shape=3 len=2 rev=0 spd=3 seed=10476343984081121035 act=1 org=hand
+  s=1 b=196.0000005 shape=2 len=8 rev=1 spd=1 seed=2697349847729031239 act=0 org=hand
+  s=1 b=196.25 shape=2 len=0.25 rev=1 spd=2 seed=5767719699722707255 act=1 org=hand
+  s=2 b=196.5 shape=0 len=4 rev=1 spd=1 seed=17854674597635503669 act=1 org=hand
+  s=0 b=197 shape=2 len=3 rev=0 spd=1 seed=13575517208525512129 act=1 org=prepared
+  s=2 b=197 shape=3 len=0.5 rev=0 spd=0.25 seed=16881836347533524405 act=1 org=prepared
+  s=3 b=197 shape=0 len=8 rev=1 spd=1 seed=2060297430079300700 act=1 org=hand
+  s=1 b=197.0000005 shape=3 len=0.5 rev=0 spd=4 seed=1905533182476609625 act=1 org=prepared
+  s=0 b=198 shape=3 len=2 rev=0 spd=0.5 seed=3776680155428837635 act=1 org=hand
+  s=0 b=199 shape=0 len=1 rev=1 spd=0.25 seed=16760579834525420322 act=0 org=prepared
+  s=1 b=199 shape=3 len=2 rev=1 spd=4 seed=5575519725171114414 act=1 org=hand
+  s=1 b=200 shape=3 len=0.5 rev=0 spd=3 seed=973729748728348071 act=1 org=hand
+  s=0 b=201 shape=1 len=2 rev=1 spd=0.5 seed=2790475944428601820 act=1 org=prepared
+  s=3 b=201 shape=3 len=0.5 rev=1 spd=1 seed=1493738640026992730 act=1 org=prepared
+  s=3 b=202 shape=0 len=0.25 rev=1 spd=0.5 seed=1731935956529756005 act=1 org=prepared
+  s=2 b=203 shape=1 len=0.25 rev=1 spd=0.25 seed=1418436510742064334 act=1 org=hand
+  s=3 b=203 shape=3 len=2 rev=1 spd=1 seed=3499421961751490585 act=0 org=hand
+  s=1 b=204 shape=3 len=0.25 rev=0 spd=0.25 seed=17938002810781531443 act=1 org=hand
+  s=3 b=204 shape=1 len=3 rev=1 spd=2 seed=10871741846897418193 act=1 org=prepared
+  s=3 b=204.25 shape=2 len=1 rev=0 spd=0.5 seed=82490580445088524 act=1 org=prepared
+  s=0 b=206.25 shape=0 len=8 rev=1 spd=4 seed=3642575089135138650 act=1 org=hand
+  s=0 b=207 shape=2 len=0.5 rev=0 spd=2 seed=15910585402847510311 act=0 org=hand
+  s=0 b=207.5 shape=1 len=3 rev=0 spd=4 seed=11670946938113805976 act=0 org=hand
+  s=0 b=208 shape=0 len=4 rev=0 spd=2 seed=17751906943044601807 act=0 org=hand
+  s=1 b=209 shape=0 len=0.25 rev=0 spd=0.5 seed=13823752361573061748 act=1 org=hand
+  s=2 b=210 shape=0 len=8 rev=1 spd=3 seed=7632263413854025716 act=1 org=hand
+  s=0 b=211 shape=3 len=0.5 rev=0 spd=3 seed=3754720194744795276 act=1 org=prepared
+  s=2 b=211 shape=3 len=3 rev=0 spd=3 seed=16653785004528602227 act=0 org=prepared
+  s=1 b=212 shape=1 len=0.25 rev=1 spd=2 seed=2450722640212199633 act=0 org=hand
+  s=2 b=212 shape=0 len=0.25 rev=0 spd=4 seed=4590340500650778206 act=1 org=hand
+  s=0 b=212.5 shape=0 len=8 rev=0 spd=2 seed=15185963878178443870 act=1 org=prepared
+  s=0 b=213 shape=2 len=2 rev=1 spd=0.25 seed=1999031805679332788 act=0 org=prepared
+  s=2 b=213 shape=3 len=0.25 rev=1 spd=3 seed=12765578473632046985 act=0 org=hand
+  s=2 b=213.25 shape=1 len=2 rev=0 spd=0.5 seed=11165727289408877094 act=0 org=prepared
+  s=0 b=214 shape=0 len=8 rev=0 spd=1 seed=8461079453226225452 act=0 org=hand
+  s=1 b=214 shape=3 len=1 rev=0 spd=3 seed=17444644754448320921 act=0 org=hand
+  s=3 b=215.25 shape=3 len=0.25 rev=1 spd=0.25 seed=17682476371955930226 act=1 org=prepared
+  s=0 b=216 shape=2 len=0.25 rev=1 spd=4 seed=6424411393635790980 act=1 org=hand
+  s=1 b=216 shape=3 len=0.5 rev=0 spd=2 seed=17336367881478270699 act=1 org=hand
+  s=2 b=217 shape=1 len=0.25 rev=1 spd=4 seed=11628198745871904275 act=0 org=hand
+  s=3 b=217 shape=2 len=0.5 rev=1 spd=2 seed=9326784632576094965 act=1 org=prepared
+  s=0 b=218 shape=1 len=1 rev=0 spd=3 seed=1659426104741817582 act=1 org=prepared
+  s=1 b=218 shape=0 len=4 rev=0 spd=1 seed=10449575413590235363 act=0 org=hand
+  s=1 b=219 shape=3 len=3 rev=0 spd=0.5 seed=17997572837809743206 act=0 org=hand
+  s=0 b=219.0000005 shape=3 len=4 rev=0 spd=3 seed=8014645469054801683 act=1 org=prepared
+  s=1 b=220 shape=0 len=2 rev=1 spd=3 seed=107672528491037723 act=0 org=hand
+  s=3 b=220 shape=1 len=2 rev=0 spd=0.5 seed=2541155225519287112 act=0 org=hand
+  s=2 b=220.5 shape=1 len=1 rev=1 spd=4 seed=12384518898597260623 act=0 org=hand
+  s=2 b=221 shape=0 len=0.5 rev=1 spd=3 seed=11945360384139333775 act=1 org=hand
+  s=0 b=222 shape=2 len=0.25 rev=1 spd=0.5 seed=8276714602466950048 act=1 org=prepared
+  s=1 b=222 shape=3 len=0.25 rev=0 spd=0.5 seed=3521091502876574620 act=1 org=prepared
+  s=2 b=222 shape=0 len=4 rev=0 spd=1 seed=16434531646627173392 act=0 org=hand
+  s=2 b=223 shape=2 len=4 rev=0 spd=0.5 seed=13213451283244946035 act=1 org=hand
+  s=3 b=223 shape=1 len=8 rev=0 spd=0.5 seed=8866772878185354378 act=0 org=hand
+  s=0 b=223.5 shape=3 len=0.5 rev=1 spd=4 seed=3824345009798195993 act=0 org=hand
+  s=0 b=224 shape=3 len=3 rev=0 spd=0.5 seed=5268768667050938884 act=1 org=prepared
+  s=1 b=224 shape=0 len=1 rev=0 spd=4 seed=15188639135018188155 act=1 org=hand
+  s=0 b=224.5 shape=0 len=2 rev=1 spd=1 seed=3119541846962402198 act=1 org=hand
+  s=1 b=225 shape=2 len=1 rev=1 spd=1 seed=2430914270543727937 act=1 org=hand
+  s=0 b=226 shape=1 len=0.5 rev=1 spd=2 seed=14303897057965817816 act=0 org=prepared
+  s=0 b=226.25 shape=1 len=8 rev=1 spd=4 seed=18179069374211830887 act=0 org=hand
+  s=0 b=227 shape=2 len=2 rev=0 spd=4 seed=14123786802926787406 act=1 org=prepared
+  s=3 b=227 shape=1 len=0.5 rev=1 spd=0.5 seed=7075930801232018034 act=1 org=prepared
+  s=2 b=228 shape=1 len=0.25 rev=0 spd=0.25 seed=12226426157920187908 act=1 org=hand
+  s=3 b=229 shape=1 len=4 rev=1 spd=0.25 seed=274888503310560055 act=1 org=hand
+  s=3 b=229.5 shape=3 len=0.25 rev=0 spd=2 seed=15333412861200094165 act=1 org=prepared
+  s=0 b=230.25 shape=2 len=3 rev=0 spd=3 seed=4208601467672134231 act=0 org=hand
+  s=1 b=231 shape=3 len=2 rev=1 spd=4 seed=1227376741665945109 act=1 org=hand
+  s=2 b=231 shape=2 len=3 rev=1 spd=2 seed=10629360990441080409 act=1 org=hand
+  s=0 b=232 shape=0 len=0.25 rev=0 spd=4 seed=3164930154393739511 act=1 org=hand
+  s=3 b=232.25 shape=3 len=4 rev=0 spd=1 seed=16898527084794204014 act=1 org=hand
+  s=0 b=233 shape=0 len=4 rev=1 spd=4 seed=1221801061050822771 act=1 org=hand
+  s=2 b=233 shape=0 len=3 rev=0 spd=2 seed=2049484777834240025 act=1 org=prepared
+  s=1 b=233.0000005 shape=3 len=0.25 rev=0 spd=2 seed=4527729671814371557 act=1 org=hand
+  s=2 b=234 shape=3 len=0.25 rev=0 spd=0.5 seed=3223624281255496245 act=1 org=prepared
+  s=0 b=234.5 shape=1 len=3 rev=1 spd=1 seed=9877764432797342527 act=1 org=hand
+  s=0 b=235 shape=1 len=0.5 rev=1 spd=3 seed=16088069035397849998 act=1 org=hand
+  s=3 b=235.0000005 shape=0 len=2 rev=1 spd=0.5 seed=18062108505633260353 act=1 org=hand
+  s=0 b=236 shape=3 len=2 rev=0 spd=2 seed=3062127953486648516 act=0 org=hand
+  s=3 b=236.0000005 shape=0 len=2 rev=0 spd=0.5 seed=15174324240416190445 act=0 org=prepared
+  s=0 b=238 shape=3 len=3 rev=0 spd=1 seed=17046769626235609207 act=1 org=hand
+  s=1 b=238 shape=0 len=8 rev=1 spd=2 seed=2917077166857583251 act=1 org=hand
+  s=2 b=238 shape=1 len=4 rev=1 spd=2 seed=9034060829951801884 act=1 org=prepared
+  s=1 b=239 shape=3 len=3 rev=1 spd=1 seed=1410005784037331408 act=1 org=hand
+  s=0 b=240.5 shape=2 len=0.25 rev=0 spd=0.5 seed=12236425183978855984 act=0 org=hand
+  s=0 b=241 shape=1 len=1 rev=1 spd=3 seed=1499692934305486029 act=1 org=hand
+  s=0 b=242 shape=3 len=8 rev=1 spd=2 seed=11451884268246010183 act=1 org=hand
+  s=2 b=242 shape=1 len=3 rev=1 spd=4 seed=12080839821335805053 act=1 org=hand
+  s=3 b=242 shape=2 len=1 rev=0 spd=2 seed=7725098185683980742 act=1 org=hand
+  s=1 b=243 shape=1 len=3 rev=0 spd=3 seed=9944138507201642598 act=1 org=prepared
+  s=2 b=243 shape=2 len=0.5 rev=0 spd=0.5 seed=7532081228384312099 act=1 org=hand
+  s=3 b=243 shape=2 len=0.25 rev=1 spd=1 seed=3101792468359555085 act=1 org=hand
+  s=3 b=244 shape=2 len=0.5 rev=1 spd=0.5 seed=4100789241046835361 act=1 org=hand
+  s=3 b=245 shape=0 len=4 rev=0 spd=4 seed=10918284964844699392 act=1 org=hand
+  s=1 b=245.25 shape=0 len=4 rev=0 spd=1 seed=9524070169226843763 act=1 org=prepared
+  s=3 b=245.5 shape=0 len=4 rev=0 spd=0.5 seed=17414358497230742674 act=1 org=prepared
+  s=0 b=246.5 shape=1 len=0.5 rev=1 spd=1 seed=16092074864169296026 act=1 org=hand
+  s=1 b=247 shape=0 len=0.25 rev=1 spd=0.5 seed=5995950760250610381 act=0 org=prepared
+  s=2 b=247 shape=3 len=0.5 rev=1 spd=4 seed=6003469260332652556 act=0 org=hand
+  s=3 b=247 shape=0 len=2 rev=1 spd=4 seed=14649247289016168796 act=1 org=hand
+  s=0 b=248 shape=3 len=8 rev=0 spd=0.5 seed=2953671762146080305 act=1 org=prepared
+  s=0 b=249 shape=0 len=8 rev=1 spd=4 seed=16912333656788819809 act=1 org=hand
+  s=2 b=249 shape=0 len=0.5 rev=0 spd=4 seed=14863200316212982402 act=1 org=prepared
+  s=3 b=250 shape=1 len=1 rev=1 spd=0.25 seed=13236927321072193713 act=1 org=hand
+  s=0 b=251 shape=2 len=2 rev=0 spd=1 seed=5619537783987261042 act=1 org=hand
+  s=1 b=251 shape=0 len=8 rev=0 spd=4 seed=6387619494543741910 act=0 org=hand
+  s=0 b=252 shape=2 len=4 rev=1 spd=0.25 seed=7296476787518056332 act=1 org=hand
+  s=1 b=252 shape=3 len=8 rev=0 spd=1 seed=4336644864860202525 act=1 org=prepared
+  s=2 b=252 shape=2 len=3 rev=1 spd=0.5 seed=13063048165371640415 act=1 org=prepared
+  s=0 b=253 shape=3 len=0.5 rev=1 spd=4 seed=504824306445838677 act=1 org=prepared
+  s=0 b=253.5 shape=1 len=8 rev=0 spd=2 seed=11256352968527640619 act=1 org=hand
+  s=2 b=254 shape=3 len=3 rev=0 spd=2 seed=1010008979823923209 act=1 org=prepared
+  s=3 b=254 shape=1 len=1 rev=0 spd=3 seed=2213084970758211927 act=0 org=hand
+  s=1 b=254.0000005 shape=3 len=0.25 rev=0 spd=4 seed=15618263873867793596 act=1 org=hand
+  s=1 b=255 shape=1 len=2 rev=0 spd=0.5 seed=6130499190179717987 act=1 org=prepared
+  s=3 b=255.0000005 shape=2 len=3 rev=0 spd=0.25 seed=161944360382702957 act=1 org=hand
+  s=1 b=256 shape=3 len=2 rev=1 spd=2 seed=13145497462517084859 act=1 org=hand
+  s=1 b=256.5 shape=2 len=0.25 rev=1 spd=0.5 seed=12473009656104682499 act=1 org=hand
+  s=0 b=258 shape=3 len=1 rev=1 spd=0.25 seed=8237945578412139343 act=1 org=prepared
+  s=1 b=258 shape=1 len=1 rev=0 spd=1 seed=5644472217286056972 act=1 org=hand
+  s=3 b=258 shape=3 len=8 rev=0 spd=0.25 seed=14621225166413722034 act=1 org=hand
+  s=0 b=259 shape=2 len=2 rev=0 spd=1 seed=14524925430792547980 act=1 org=hand
+  s=2 b=259 shape=0 len=2 rev=1 spd=4 seed=6606516285892258363 act=1 org=prepared
+  s=3 b=259 shape=1 len=3 rev=1 spd=0.5 seed=14556443166251054812 act=1 org=hand
+  s=2 b=259.25 shape=3 len=1 rev=0 spd=3 seed=14626152589296944287 act=1 org=hand
+  s=0 b=260 shape=2 len=8 rev=1 spd=4 seed=6124099363505828148 act=0 org=hand
+  s=1 b=260 shape=1 len=0.5 rev=1 spd=4 seed=14036662707417111256 act=1 org=hand
+  s=3 b=261.25 shape=3 len=0.5 rev=1 spd=1 seed=7125149402599552767 act=0 org=hand
+  s=0 b=262 shape=3 len=1 rev=0 spd=3 seed=1491821415685241650 act=1 org=hand
+  s=3 b=262 shape=0 len=0.25 rev=0 spd=1 seed=3207622430557109132 act=0 org=hand
+  s=0 b=263 shape=3 len=0.5 rev=1 spd=0.25 seed=9613012033010183089 act=1 org=prepared
