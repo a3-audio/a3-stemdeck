@@ -187,26 +187,170 @@ TEST (EventBank, ReaderNeverSeesATornListUnderAWriter)
 	EXPECT_GT (viewsChecked, 0);
 }
 
-// An .a3mkv's setpos / resetpos travel the way the shots do, with the same cap.
-TEST (EventBank, PositionsTravelLikeTheShots)
+//==============================================================================
+// A whole table (events and their path points) swaps as one value.
+namespace
+{
+	// Full: every event slot and every pool point, values a function of the index.
+	template <typename Table, typename Event, typename Point, typename Fill>
+	std::unique_ptr<Table> fullTable (Fill fill)
+	{
+		auto table = std::make_unique<Table>();
+		const int perEvent = a3tadapter::maxPathPointsPerTable / maxEvents;
+		std::vector<Point> points ((size_t) perEvent);
+		for (int i = 0; i < maxEvents; ++i)
+		{
+			Event e;
+			fill (e, points, i);
+			EXPECT_TRUE (table->add (e, points.data(), perEvent));
+		}
+		return table;
+	}
+
+	std::unique_ptr<a3tadapter::PositionTable> fullPositionTable()
+	{
+		return fullTable<a3tadapter::PositionTable, a3tadapter::PositionEvent, a3tadapter::PathPoint> (
+			[] (a3tadapter::PositionEvent& e, std::vector<a3tadapter::PathPoint>& points, int i)
+		{
+			e.stem = i % 4;
+			e.beat = (double) i;
+			e.azimuth = (float) (i % 180);
+			for (size_t k = 0; k < points.size(); ++k)
+				points[k] = { 0.25 * (double) (k + 1), (float) i, (float) k };
+		});
+	}
+
+	std::unique_ptr<a3tadapter::WidthTable> fullWidthTable()
+	{
+		return fullTable<a3tadapter::WidthTable, a3tadapter::WidthEvent, a3tadapter::WidthPoint> (
+			[] (a3tadapter::WidthEvent& e, std::vector<a3tadapter::WidthPoint>& points, int i)
+		{
+			e.stem = i % 4;
+			e.beat = (double) i;
+			e.width = (float) (i % 360);
+			for (size_t k = 0; k < points.size(); ++k)
+				points[k] = { 0.25 * (double) (k + 1), (float) (k % 360) };
+		});
+	}
+}
+
+TEST (TripleTable, AcquireBeforePublishIsEmpty)
 {
 	auto bank = std::make_unique<PositionBank>();
-	std::vector<a3tadapter::PositionEvent> positions ((size_t) maxEvents + 5);
-	for (int i = 0; i < (int) positions.size(); ++i)
-	{
-		positions[(size_t) i].stem = i % 4;
-		positions[(size_t) i].beat = (double) i;
-		positions[(size_t) i].azimuth = (float) (i % 180);
-	}
-	positions[1].reset = true;
-	bank->publish (positions);
-	const auto view = bank->acquire();
-	ASSERT_EQ (view.count, maxEvents);
-	EXPECT_EQ (view.events[1].stem, 1);
-	EXPECT_TRUE (view.events[1].reset);
-	EXPECT_FLOAT_EQ (view.events[100].azimuth, 100.0f);
-	EXPECT_EQ (view.events[maxEvents - 1].beat, (double) (maxEvents - 1));
+	EXPECT_TRUE (bank->acquire().empty());
+	EXPECT_EQ (bank->acquire().poolCount, 0);
+}
 
-	bank->publish ({});
-	EXPECT_EQ (bank->acquire().count, 0) << "a new track empties it";
+// An .a3mkv's setpos / resetpos with their paths: the whole table, events and pool, arrives.
+TEST (TripleTable, PositionsTravelWithTheirPaths)
+{
+	auto bank = std::make_unique<PositionBank>();
+	const auto table = fullPositionTable();
+	ASSERT_EQ (table->poolCount, a3tadapter::maxPathPointsPerTable);
+	bank->publish (*table);
+	const auto& seen = bank->acquire();
+	ASSERT_EQ (seen.size(), maxEvents);
+	ASSERT_EQ (seen.poolCount, a3tadapter::maxPathPointsPerTable);
+	EXPECT_EQ (seen[1].stem, 1);
+	EXPECT_FLOAT_EQ (seen[100].azimuth, 100.0f);
+	const auto& last = seen[maxEvents - 1];
+	EXPECT_FLOAT_EQ (seen.pool[(size_t) (last.pathStart + last.pathCount - 1)].azimuth, (float) (maxEvents - 1));
+
+	auto empty = std::make_unique<a3tadapter::PositionTable>();
+	bank->publish (*empty);
+	EXPECT_TRUE (bank->acquire().empty()) << "a new track empties it";
+}
+
+TEST (TripleTable, WidthsTravelWithTheirPaths)
+{
+	auto bank = std::make_unique<WidthBank>();
+	const auto table = fullWidthTable();
+	bank->publish (*table);
+	const auto& seen = bank->acquire();
+	ASSERT_EQ (seen.size(), maxEvents);
+	ASSERT_EQ (seen.poolCount, a3tadapter::maxPathPointsPerTable);
+	EXPECT_FLOAT_EQ (seen[300].width, 300.0f);
+	EXPECT_EQ (seen[300].pathCount, a3tadapter::maxPathPointsPerTable / maxEvents);
+}
+
+TEST (TripleTable, TableStaysStableWhilePublishing)
+{
+	auto bank = std::make_unique<WidthBank>();
+	auto table = std::make_unique<a3tadapter::WidthTable>();
+	a3tadapter::WidthEvent e;
+	e.width = 10.0f;
+	table->add (e, nullptr, 0);
+	bank->publish (*table);
+	const auto& held = bank->acquire();
+	table->clear();
+	e.width = 20.0f;
+	table->add (e, nullptr, 0);
+	table->add (e, nullptr, 0);
+	bank->publish (*table);
+	bank->publish (*table);
+	ASSERT_EQ (held.size(), 1);
+	EXPECT_FLOAT_EQ (held[0].width, 10.0f);
+	const auto& next = bank->acquire();
+	ASSERT_EQ (next.size(), 2);
+	EXPECT_FLOAT_EQ (next[0].width, 20.0f);
+}
+
+TEST (TripleTable, AcquireWithoutNewPublishKeepsTheTable)
+{
+	auto bank = std::make_unique<WidthBank>();
+	bank->publish (*fullWidthTable());
+	const auto* first = &bank->acquire();
+	EXPECT_EQ (&bank->acquire(), first);
+}
+
+// The table is a function of its count, so a torn one shows: count events, each
+// stem == count, one path point each whose width == count.
+TEST (TripleTable, ReaderNeverSeesATornTableUnderAWriter)
+{
+	constexpr int tableCount = 3000;
+	auto bank = std::make_unique<WidthBank>();
+	std::atomic<bool> writerDone { false };
+
+	std::thread writer ([&]
+	{
+		auto table = std::make_unique<a3tadapter::WidthTable>();
+		for (int n = 1; n <= tableCount; ++n)
+		{
+			table->clear();
+			const int count = 1 + n % maxEvents;
+			for (int i = 0; i < count; ++i)
+			{
+				a3tadapter::WidthEvent e;
+				e.stem = n;
+				const a3tadapter::WidthPoint point { 1.0, (float) n };
+				table->add (e, &point, 1);
+			}
+			bank->publish (*table);
+		}
+		writerDone.store (true, std::memory_order_release);
+	});
+
+	int torn = 0, checked = 0, backward = 0, lastN = 0;
+	auto check = [&] (const a3tadapter::WidthTable& t)
+	{
+		if (t.empty())
+			return;
+		const int n = t[0].stem;
+		backward += n < lastN ? 1 : 0;
+		lastN = n;
+		++checked;
+		bool whole = t.size() == 1 + n % maxEvents && t.poolCount == t.size();
+		for (int i = 0; i < t.size(); ++i)
+			whole = whole && t[i].stem == n && t.pool[(size_t) i].width == (float) n;
+		torn += whole ? 0 : 1;
+	};
+	while (! writerDone.load (std::memory_order_acquire))
+		check (bank->acquire());
+	writer.join();
+	check (bank->acquire());
+
+	EXPECT_EQ (torn, 0);
+	EXPECT_EQ (backward, 0);
+	EXPECT_EQ (lastN, tableCount);
+	EXPECT_GT (checked, 0);
 }
