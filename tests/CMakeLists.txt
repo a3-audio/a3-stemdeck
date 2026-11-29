@@ -20,6 +20,7 @@ add_executable(stemdeck-tests
     EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
     DeckEventEditing.cpp
+    DeckGoldenOnDocument.cpp
     EventBank.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     TitleLayout.cpp
