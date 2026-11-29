@@ -178,16 +178,23 @@ void DeckMotion::advance (const motionlite::Clock& clock, double blockSeconds, c
 }
 
 // Before the events, so a shot on a setpos's beat starts from the new home. A
-// track not ready yet plays the settings home: an old track's positions never
-// apply to the new one. The bank is taken every block, ready or not, so it
-// follows the producer.
+// track not ready yet plays the settings home: an old track's positions and
+// widths never apply to the new one. The banks are taken every block, ready or
+// not, so they follow the producer. The width in force is the home's, so RISE
+// narrows from it and the other shapes keep it.
 void DeckMotion::applyHomes (const motionlite::Clock& clock, const DeckSpatial::Controls& settings, bool live)
 {
 	const auto& positions = positionBank.acquire();
+	const auto& widths = widthBank.acquire();
 	for (size_t s = 0; s < (size_t) stems; ++s)
 	{
-		const auto settingsHome = homeOf (settings, s);
-		motions[s].setHome (live ? a3tadapter::homeAt (positions, (int) s, clock.beat, settingsHome) : settingsHome);
+		auto home = homeOf (settings, s);
+		if (live)
+		{
+			home = a3tadapter::homeAt (positions, (int) s, clock.beat, home);
+			home.width = a3tadapter::widthAt (widths, (int) s, clock.beat, home.width);
+		}
+		motions[s].setHome (home);
 	}
 }
 

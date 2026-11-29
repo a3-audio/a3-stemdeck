@@ -591,3 +591,114 @@ TEST_F (DeckMotionPositions, AJumpIntoThePathSamplesThere)
 	advance (jumpedTo (14.0));
 	EXPECT_TRUE (playsAt (motion, 1, 130.0f, 25.0f, 120.0f)) << "the first block, mid-path: sampled, not the start";
 }
+
+//==============================================================================
+// Format v1.5: setwidth / resetwidth and their paths give the stem's width, the
+// settings' width when none is in force; RISE narrows from it.
+namespace
+{
+a3tadapter::WidthEvent setwidth (int stem, double beat, float width)
+{
+	a3tadapter::WidthEvent w;
+	w.stem = stem;
+	w.beat = beat;
+	w.width = width;
+	return w;
+}
+
+a3tadapter::WidthEvent resetwidth (int stem, double beat)
+{
+	a3tadapter::WidthEvent w;
+	w.stem = stem;
+	w.beat = beat;
+	w.reset = true;
+	return w;
+}
+
+std::unique_ptr<a3tadapter::WidthTable> widthsOf (std::initializer_list<a3tadapter::WidthEvent> events)
+{
+	auto table = std::make_unique<a3tadapter::WidthTable>();
+	for (const auto& e : events)
+		table->add (e, nullptr, 0);
+	return table;
+}
+}
+
+TEST_F (DeckMotionPositions, ASetwidthChangesTheWidthPlayed)
+{
+	auto widths = std::make_unique<a3tadapter::WidthTable>();
+	const a3tadapter::WidthPoint points[] = { { 8.0, 40.0f } };
+	widths->add (setwidth (1, 8.0, 360.0f), points, 1);
+	motion.setWidths (*widths);
+	advance (at (7.5));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "before it: the settings width";
+	advance (at (8.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 360.0f)) << "its start value; the position stays the settings'";
+	EXPECT_FLOAT_EQ (played.width[1].load(), 360.0f);
+	advance (at (12.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 200.0f)) << "along its path";
+	advance (at (30.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 40.0f)) << "held after its last point";
+	EXPECT_TRUE (playsAt (motion, 2, 20.0f, 5.0f, 120.0f));
+}
+
+TEST_F (DeckMotionPositions, AResetwidthGivesTheSettingsWidthBack)
+{
+	motion.setWidths (*widthsOf ({ setwidth (1, 4.0, 30.0f), resetwidth (1, 8.0) }));
+	advance (at (5.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 30.0f));
+	advance (at (8.0));
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f));
+}
+
+TEST_F (DeckMotionPositions, PositionAndWidthOnOneBeatAreIndependent)
+{
+	motion.setPositions (*positionsOf ({ setpos (3, 4.0, -60.0f, 30.0f) }));
+	motion.setWidths (*widthsOf ({ setwidth (3, 4.0, 15.0f) }));
+	advance (at (4.0));
+	EXPECT_TRUE (playsAt (motion, 3, -60.0f, 30.0f, 15.0f));
+}
+
+// RISE narrows to a fraction of the width in force, and gives that width back.
+TEST_F (DeckMotionPositions, ARiseNarrowsFromTheWidthInForce)
+{
+	motion.setWidths (*widthsOf ({ setwidth (2, 0.0, 200.0f) }));
+	motion.setEvents ({ event (2, 8.0, Shape::rise) });
+	advance (at (7.9));
+	advance (at (8.1), 6.0 * oneBeatAt120 * 2.0);   // 12 beats on: the top
+	advance (at (20.1), 4.0 * oneBeatAt120 * 2.0);
+	EXPECT_NEAR (motion.posePlayed (2).width, motionlite::riseWidthFraction * 200.0f, 1e-2f);
+	advance (at (24.1));
+	EXPECT_FLOAT_EQ (played.width[2].load(), 200.0f) << "the shot is over: the event's width, not the settings'";
+}
+
+TEST_F (DeckMotionPositions, NewTrackDropsTheOldTracksWidths)
+{
+	motion.setWidths (*widthsOf ({ setwidth (0, 0.0, 30.0f) }));
+	advance (at (1.0));
+	ASSERT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 30.0f));
+	motion.newTrack();
+	advance (at (1.5));
+	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
+}
+
+TEST_F (DeckMotionPositions, WidthsDoNotApplyBeforeTrackReady)
+{
+	motion.newTrack();
+	motion.setWidths (*widthsOf ({ setwidth (1, 0.0, 30.0f) }));
+	auto clock = at (1.0);
+	clock.track = 1;
+	advance (clock);
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 120.0f)) << "published, but not said ready";
+	motion.trackReady (1);
+	clock.beat = 1.5;
+	advance (clock);
+	EXPECT_TRUE (playsAt (motion, 1, 10.0f, 5.0f, 30.0f));
+}
+
+TEST_F (DeckMotionPositions, NoGridMeansSettingsWidth)
+{
+	motion.setWidths (*widthsOf ({ setwidth (0, 0.0, 30.0f) }));
+	advance (motionlite::Clock {});
+	EXPECT_TRUE (playsAt (motion, 0, 0.0f, 5.0f, 120.0f));
+}

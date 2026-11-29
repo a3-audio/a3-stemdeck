@@ -74,8 +74,9 @@ public:
 	// Never while advance() can run.
 	void dropPendingPresses();
 
-	// Audio thread, once per block: settings give each stem's home and width;
-	// played gets the pose, the width and the envelope. Allocation-free.
+	// Audio thread, once per block: settings give each stem's home and width, unless
+	// a position or width event is in force; played gets the pose, the width in
+	// force (narrowed by RISE) and the envelope. Allocation-free.
 	void advance (const motionlite::Clock&, double blockSeconds, const DeckSpatial::Controls& settings,
 				  DeckSpatial::Controls& played);
 

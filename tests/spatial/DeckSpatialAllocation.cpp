@@ -322,6 +322,7 @@ TEST (DeckMotionAllocation, AdvanceDoesNotAllocateWithPositionsSet)
 	EXPECT_TRUE (moved) << "the counted blocks played the positions";
 	// Beat 124.75: the last of stem 1 at or before it is index 497 (beat 124), a setpos.
 	EXPECT_FLOAT_EQ (motion->posePlayed (1).azimuth, (float) (497 % 360) - 180.0f);
+	EXPECT_FLOAT_EQ (motion->posePlayed (1).width, (float) (497 % 300 + pointsPerEvent - 1)) << "held at its path's end";
 }
 
 // B1: the aux send moves, mutes and stops under the counter, the aux bed with it.

@@ -261,6 +261,103 @@ TEST_F (A3mkvLoad, SetLoadsPlaysAndPublishesPositions)
 	settle();
 }
 
+// Format v1.5, the whole way: a setpos's path and a setwidth's path reach the
+// motion at load (DeckHost wires both tables) and the played pose follows them.
+namespace
+{
+a3t::A3tData pathAndWidth()
+{
+	a3t::Event position;
+	position.type = a3t::EventType::setpos;
+	position.stem = 1;
+	position.beat = 4.0;   // 2 s at 120 BPM
+	position.azimuth = 0.0;
+	position.elevation = 10.0;
+	position.path = { { 2.0, 90.0, 10.0 } };
+	a3t::Event width;
+	width.type = a3t::EventType::setwidth;
+	width.stem = 2;
+	width.beat = 4.0;
+	width.width = 300.0;
+	width.widthPath = { { 2.0, 100.0 } };
+	a3t::A3tData data;
+	data.analysis.grid = a3t::Grid {};
+	data.analysis.grid->bpm = 120.0;
+	data.analysis.grid->firstBeat = 0.0;
+	data.events = std::vector<a3t::Event> { position, width };
+	return data;
+}
+
+struct PlayedDeck
+{
+	static constexpr int block = 128;
+	static constexpr double rate = 44100.0;
+
+	PlayedDeck (juce::AudioFormatManager& formats, juce::ThreadPool& pool, AnalysisCache& cache)
+		: host (formats, pool, cache)
+	{
+		if (host.createSpatial().isNotEmpty())
+			throw std::runtime_error ("no spatial");
+		host.prepare (rate, block);
+		auto& settings = host.spatialPorts().settings();
+		settings.azimuth[1] = -10.0f;
+		settings.elevation[1] = 5.0f;
+		settings.width[2] = 120.0f;
+	}
+
+	void renderSeconds (double seconds)
+	{
+		for (int i = 0; i < (int) (seconds * rate / block); ++i)
+			host.render (spatial, outputs::spatialFirstChannel (0), block);
+	}
+
+	const DeckSpatial::Controls& played() { return host.spatialPorts().deckSpatial()->controls(); }
+
+	DeckHost host;
+	juce::AudioBuffer<float> spatial { outputs::channelCount(), block };
+};
+}
+
+TEST_F (A3mkvLoad, SetPlaysItsPathAndItsWidth)
+{
+	const auto set = setOf (makeA3mkv (temp, "Moving.a3mkv", pathAndWidth(), 5.0));
+	PlayedDeck deck (formats, pool, cache);
+	ASSERT_EQ (deck.host.load (set), juce::String());
+	ASSERT_TRUE (dispatchUntil ([&deck] { return deck.host.player().isReady(); }));
+	deck.host.player().play();
+
+	deck.renderSeconds (1.0);
+	EXPECT_FLOAT_EQ (deck.played().azimuth[1].load(), -10.0f) << "before beat 4: the settings' home";
+	EXPECT_FLOAT_EQ (deck.played().width[2].load(), 120.0f) << "before beat 4: the settings' width";
+	deck.renderSeconds (1.5);   // 2.5 s: beat 5, halfway along both paths
+	EXPECT_NEAR (deck.played().azimuth[1].load(), 45.0f, 3.0f);
+	EXPECT_FLOAT_EQ (deck.played().elevation[1].load(), 10.0f);
+	EXPECT_NEAR (deck.played().width[2].load(), 200.0f, 5.0f);
+	deck.renderSeconds (1.5);   // 4 s: beat 8, past both ends
+	EXPECT_FLOAT_EQ (deck.played().azimuth[1].load(), 90.0f);
+	EXPECT_FLOAT_EQ (deck.played().width[2].load(), 100.0f);
+	EXPECT_FLOAT_EQ (deck.played().width[1].load(), 60.0f) << "the width is per stem";
+	settle();
+}
+
+// A damaged a3t.json plays plain, as before format v1.5: settings home and width.
+TEST_F (A3mkvLoad, ADamagedSetPlaysTheSettings)
+{
+	const auto file = makeA3mkv (temp, "Broken.a3mkv", pathAndWidth(), 5.0);
+	patchBytes (file, "\"version\": 1", "\"version\": x");
+	const auto set = setOf (file);
+	PlayedDeck deck (formats, pool, cache);
+	ASSERT_EQ (deck.host.load (set), juce::String());
+	ASSERT_TRUE (dispatchUntil ([&deck] { return deck.host.player().isReady(); }));
+	deck.host.player().play();
+
+	deck.renderSeconds (4.0);
+	EXPECT_FLOAT_EQ (deck.played().azimuth[1].load(), -10.0f);
+	EXPECT_FLOAT_EQ (deck.played().elevation[1].load(), 5.0f);
+	EXPECT_FLOAT_EQ (deck.played().width[2].load(), 120.0f);
+	settle();
+}
+
 // A memory cue past the set's end is no cue: never handed to the player (1e300 included).
 TEST_F (A3mkvLoad, AMemoryCueBeyondTheSetIsIgnored)
 {
