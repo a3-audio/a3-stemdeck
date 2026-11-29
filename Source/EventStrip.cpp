@@ -228,6 +228,29 @@ void EventStrip::pressDelete()
 	showLights();
 }
 
+void EventStrip::undo()
+{
+	if (host.undoEvents())
+		steppedThroughHistory();
+}
+
+void EventStrip::redo()
+{
+	if (host.redoEvents())
+		steppedThroughHistory();
+}
+
+// The list is another one now: a selected slot an undo emptied goes, and an
+// armed DELETE lets go, so its second press never hits what the DJ did not arm.
+void EventStrip::steppedThroughHistory()
+{
+	deleteArm.drop();
+	if (selection && selected() < 0)
+		selection.reset();
+	showLights();
+	showEvents();
+}
+
 void EventStrip::refused (double& noteUntil)
 {
 	noteUntil = secondsNow() + refusedNoteSeconds;

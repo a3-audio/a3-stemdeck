@@ -106,6 +106,13 @@ public:
 	// The event strip's edits (nudge, active, delete); saved like a recording.
 	bool changeEvents (const std::function<bool (stemevents::EventList&)>& edit);
 	const TrackEvents& trackEvents() const { return events; }
+	// The track's edits back and forth (TrackEvents::undo/redo): every record and
+	// change since the load, one step each; saved like a change. False, and nothing
+	// done, when there is nothing to undo or redo (a new load clears the history).
+	bool undoEvents();
+	bool redoEvents();
+	bool canUndoEvents() const { return events.canUndo(); }
+	bool canRedoEvents() const { return events.canRedo(); }
 	// The held set's position and width changes as markers for the waveforms: a copy of the
 	// tables the motion plays, made once per load on the message thread (empty for a set
 	// that is not an .a3mkv); the waveforms never read the audio thread's tables.
@@ -123,6 +130,7 @@ private:
 	};
 
 	void takeOn (const StemSet& newSet);
+	bool stepEvents (bool stepped);
 	std::optional<BeatGrid> gridFor (const StemSet& next) const;
 	double playheadNow() const;
 	void startAnalysis();

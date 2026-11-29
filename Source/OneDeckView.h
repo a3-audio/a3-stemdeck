@@ -80,6 +80,10 @@ public:
 	// pressed on the key going down only -- never on a repeat, never while
 	// typing (a space in the library's search is a space). True when pressed.
 	bool spaceKey (bool down, bool typing);
+	// The event strip's undo and redo from the keyboard
+	// (EventStrip::undoCharacter, redoCharacter), the same way: on the key going
+	// down only, never while typing. True when one of them was pressed.
+	bool historyKeys (bool undoDown, bool redoDown, bool typing);
 
 	void paint (juce::Graphics&) override;
 	void resized() override;
@@ -100,6 +104,7 @@ private:
 	juce::Rectangle<int> deckCard;   // the deck panel's card, under DeckPanel and its band parts
 	juce::Rectangle<int> transportTile;   // under the transport keys in the foot row
 	bool spaceWasDown = false;
+	bool undoWasDown = false, redoWasDown = false;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OneDeckView)
 };

@@ -149,6 +149,19 @@ bool OneDeckView::spaceKey (bool down, bool typing)
 	return pressed;
 }
 
+bool OneDeckView::historyKeys (bool undoDown, bool redoDown, bool typing)
+{
+	const auto undoPressed = undoDown && ! undoWasDown && ! typing;
+	const auto redoPressed = redoDown && ! redoWasDown && ! typing;
+	undoWasDown = undoDown;
+	redoWasDown = redoDown;
+	if (undoPressed)
+		events.undo();
+	if (redoPressed)
+		events.redo();
+	return undoPressed || redoPressed;
+}
+
 void OneDeckView::setSet (const StemSet& set)
 {
 	thumbnails.setSet (set);

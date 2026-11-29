@@ -665,17 +665,44 @@ void OneDeckComponent::timerCallback()
 }
 
 //==============================================================================
+namespace
+{
+	// One deck on this screen: either hand's undo and redo keys reach it, as
+	// Space plays whichever deck it is.
+	bool isHistoryCharacter (juce::juce_wchar c, int (*characterOf) (int))
+	{
+		const auto lower = juce::CharacterFunctions::toLowerCase (c);
+		return lower == characterOf (0) || lower == characterOf (1);
+	}
+
+	bool isCharacterDown (int (*characterOf) (int))
+	{
+		for (const auto deck : { 0, 1 })
+		{
+			const auto c = characterOf (deck);
+			if (juce::KeyPress::isKeyCurrentlyDown (c)
+				|| juce::KeyPress::isKeyCurrentlyDown (juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) c)))
+				return true;
+		}
+		return false;
+	}
+}
+
 bool OneDeckComponent::keyPressed (const juce::KeyPress& key)
 {
 	// Handled edge-triggered in keyStateChanged; swallow the repeats here.
-	return key.getKeyCode() == juce::KeyPress::spaceKey;
+	const auto c = key.getTextCharacter();
+	return key.getKeyCode() == juce::KeyPress::spaceKey || isHistoryCharacter (c, EventStrip::undoCharacter)
+		|| isHistoryCharacter (c, EventStrip::redoCharacter);
 }
 
 bool OneDeckComponent::keyStateChanged (bool)
 {
 	// Typing in the search box must not play the deck.
 	const auto typing = dynamic_cast<juce::TextEditor*> (getCurrentlyFocusedComponent()) != nullptr;
-	return view.spaceKey (juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::spaceKey), typing);
+	const auto played = view.spaceKey (juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::spaceKey), typing);
+	const auto stepped = view.historyKeys (isCharacterDown (EventStrip::undoCharacter), isCharacterDown (EventStrip::redoCharacter), typing);
+	return played || stepped;
 }
 
 //==============================================================================

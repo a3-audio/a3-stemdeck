@@ -506,6 +506,27 @@ bool DeckHost::changeEvents (const std::function<bool (stemevents::EventList&)>&
 	return true;
 }
 
+bool DeckHost::undoEvents()
+{
+	return stepEvents (events.undo (nowSeconds()));
+}
+
+bool DeckHost::redoEvents()
+{
+	return stepEvents (events.redo (nowSeconds()));
+}
+
+// An undo or redo is a change: saved a second after it, like one. The last
+// recorded press may be what it took back, so it is no longer "the last one".
+bool DeckHost::stepEvents (bool stepped)
+{
+	if (! stepped)
+		return false;
+	recorded.reset();
+	eventsSaver.startTimer (saveCheckMs);
+	return true;
+}
+
 std::optional<juce::String> DeckHost::eventsNote() const
 {
 	if (! set)

@@ -160,6 +160,13 @@ MainComponent::MainComponent()
 		bind ("7890"[s], [this, s] (bool down) { if (down) mixer.strip (1).toggleMute (s); });
 	}
 
+	// The event strips' undo and redo, the same place under each hand: Z/X and M/,.
+	for (int d = 0; d < numDecks; ++d)
+	{
+		bind (EventStrip::undoCharacter (d), [this, d] (bool down) { if (down) eventStrips[(size_t) d]->undo(); });
+		bind (EventStrip::redoCharacter (d), [this, d] (bool down) { if (down) eventStrips[(size_t) d]->redo(); });
+	}
+
 	createSpatialPorts();
 	for (int d = 0; d < numDecks; ++d)
 	{

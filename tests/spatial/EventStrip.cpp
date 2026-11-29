@@ -8,6 +8,8 @@
 #include "OneDeckAudio.h"
 #include "OneDeckView.h"
 #include "StemThumbnails.h"
+#include "SurfaceJuce.h"
+#include "SurfaceLayout.h"
 #include "Theme.h"
 #include "TwoDeckFixture.h"
 #include "Waveforms.h"
@@ -278,7 +280,7 @@ TEST_F (EventStripTest, NothingSelectedDisablesTheEventKeys)
 		EXPECT_TRUE (key->isEnabled()) << key->getButtonText();
 }
 
-// No undo in the booth: DELETE arms (lit), a second press within two seconds deletes.
+// DELETE arms (lit), a second press within two seconds deletes.
 TEST_F (EventStripTest, DeleteTakesTwoDeliberatePresses)
 {
 	addEvent (3, 1.0);
@@ -1026,4 +1028,215 @@ TEST_F (EventStripTest, AStripEditOnAnA3mkvGoesToTheSidecar)
 	EXPECT_EQ ((*loaded.sidecar.events)[0].stem, 3);
 	EXPECT_DOUBLE_EQ ((*loaded.sidecar.events)[0].beat, 3.0);
 	EXPECT_EQ (strip.note(), juce::String());
+}
+
+//==============================================================================
+// Undo and redo (plan 11, task 6.3): the track's edits since its load, one
+// step each -- a recording, a nudge, ACTIVE, a delete -- back and forth, from
+// the keyboard (and later the editor sheet). The strip has no keys for them
+// (2026-11-29): its layout stays as it was.
+
+TEST_F (EventStripTest, UndoRevertsARecordedEvent)
+{
+	strip.recKey().onClick();
+	const auto before = waveShot();
+	strip.pressRecorded (1, motionlite::Shape::ping, false, 7);
+	ASSERT_EQ (events().size(), 1u);
+	const auto recorded = waveShot();
+	const auto marker = markerArea (events()[0]);
+	EXPECT_TRUE (host().canUndoEvents());
+
+	strip.undo();
+	EXPECT_TRUE (events().empty()) << "the recording is gone";
+	const auto undone = waveShot();
+	EXPECT_TRUE (differenceBounds (recorded, undone).intersects (marker)) << "its marker is taken off at once";
+	EXPECT_TRUE (differenceBounds (before, undone).isEmpty()) << "the waveform as before the press";
+	EXPECT_FALSE (host().canUndoEvents()) << "nothing more to undo";
+	EXPECT_TRUE (host().canRedoEvents());
+	EXPECT_FALSE (host().lastRecorded().has_value()) << "the press it took back is not the last one any more";
+	EXPECT_EQ (strip.note(), juce::String());
+}
+
+TEST_F (EventStripTest, RedoReapplies)
+{
+	strip.recKey().onClick();
+	strip.pressRecorded (2, motionlite::Shape::scat, false, 9);
+	ASSERT_EQ (events().size(), 1u);
+	const auto event = events()[0];
+	const auto marker = markerArea (event);
+
+	strip.undo();
+	ASSERT_TRUE (events().empty());
+	const auto undone = waveShot();
+	strip.redo();
+	ASSERT_EQ (events().size(), 1u);
+	EXPECT_EQ (events()[0].stem, event.stem);
+	EXPECT_DOUBLE_EQ (events()[0].beat, event.beat);
+	EXPECT_EQ (events()[0].shape, event.shape);
+	EXPECT_TRUE (differenceBounds (undone, waveShot()).intersects (marker)) << "its marker is back at once";
+	EXPECT_FALSE (host().canRedoEvents()) << "nothing more to redo";
+	EXPECT_TRUE (host().canUndoEvents());
+
+	strip.redo();   // nothing to redo: nothing happens, nothing is said
+	EXPECT_FALSE (host().redoEvents());
+	EXPECT_EQ (events().size(), 1u);
+	EXPECT_EQ (strip.note(), juce::String());
+}
+
+TEST_F (EventStripTest, HistoryClearedOnNewTrack)
+{
+	addEvent (0, 1.0);
+	addEvent (1, 2.0);
+	ASSERT_TRUE (host().canUndoEvents());
+	ASSERT_EQ (host().load (set), juce::String());   // the same set again is a new load
+	strip.refresh();
+	ASSERT_EQ (events().size(), 2u) << "saved on the way out, loaded again";
+	EXPECT_FALSE (host().canUndoEvents());
+	EXPECT_FALSE (host().canRedoEvents());
+	strip.undo();
+	EXPECT_FALSE (host().undoEvents());
+	EXPECT_EQ (events().size(), 2u) << "the old track's edits are not this one's";
+	EXPECT_EQ (strip.note(), juce::String());
+}
+
+TEST_F (EventStripTest, UndoRestoresADeletedEvent)
+{
+	addEvent (3, 1.0);
+	addEvent (3, 3.0);
+	strip.select (0);
+	strip.deleteKey().onClick();
+	clock += 0.5;
+	strip.deleteKey().onClick();
+	ASSERT_EQ (events().size(), 1u);
+
+	strip.undo();
+	ASSERT_EQ (events().size(), 2u);
+	EXPECT_GE (host().trackEvents().list().indexAt (3, 1.0), 0) << "the deleted one is back";
+	EXPECT_GE (host().trackEvents().list().indexAt (3, 3.0), 0);
+	EXPECT_EQ (strip.selected(), -1) << "nothing selected came back with it";
+
+	// ACTIVE and a nudge are a step each, too.
+	strip.select (host().trackEvents().list().indexAt (3, 1.0));
+	strip.activeKey().onClick();
+	strip.nudgeKey (EventStrip::Nudge::beatForward).onClick();
+	ASSERT_GE (host().trackEvents().list().indexAt (3, 2.0), 0);
+	strip.undo();
+	EXPECT_GE (host().trackEvents().list().indexAt (3, 1.0), 0) << "the nudge went back";
+	EXPECT_FALSE (events()[(size_t) host().trackEvents().list().indexAt (3, 1.0)].active);
+	strip.undo();
+	EXPECT_TRUE (events()[(size_t) host().trackEvents().list().indexAt (3, 1.0)].active) << "and ACTIVE";
+}
+
+// The selection is a slot: after an undo it is still an event of the list, or
+// none -- never a slot that is empty now; an armed DELETE lets go.
+TEST_F (EventStripTest, SelectionNeverDanglesAfterUndo)
+{
+	addEvent (2, 1.0);
+	strip.select (0);
+	strip.nudgeKey (EventStrip::Nudge::beatForward).onClick();
+	ASSERT_EQ (strip.selected(), 0);
+	strip.deleteKey().onClick();
+	ASSERT_TRUE (strip.deleteKey().getToggleState());
+
+	strip.undo();   // the nudge: the selected slot (2, 2.0) is empty now
+	ASSERT_EQ (events().size(), 1u);
+	EXPECT_DOUBLE_EQ (events()[0].beat, 1.0);
+	EXPECT_EQ (strip.selected(), -1);
+	EXPECT_FALSE (strip.deleteKey().isEnabled());
+	EXPECT_FALSE (strip.deleteKey().getToggleState());
+	EXPECT_FALSE (strip.activeKey().isEnabled());
+
+	// A selection whose event an undo leaves alone stays, its arm does not.
+	strip.select (0);
+	addEvent (0, 4.0);
+	strip.deleteKey().onClick();
+	ASSERT_TRUE (strip.deleteKey().getToggleState());
+	strip.undo();   // the event at (0, 4.0)
+	ASSERT_EQ (events().size(), 1u);
+	EXPECT_EQ (strip.selected(), 0) << "its event is still there";
+	EXPECT_FALSE (strip.deleteKey().getToggleState()) << "an undo drops the arm";
+	clock += 0.5;
+	strip.deleteKey().onClick();
+	EXPECT_EQ (events().size(), 1u) << "the next press only arms again";
+
+	// A placed press is selected; its undo takes the selection with it.
+	strip.recKey().onClick();
+	host().player().setPosition (2.2 * 60.0 / bpm);
+	strip.pressRecorded (1, motionlite::Shape::rise, false, 3);
+	ASSERT_EQ (events().size(), 2u);
+	ASSERT_GE (strip.selected(), 0);
+	strip.undo();
+	EXPECT_EQ (events().size(), 1u);
+	EXPECT_EQ (strip.selected(), -1);
+	for (size_t n = 0; n < 4; ++n)
+		EXPECT_FALSE (strip.nudgeKey ((EventStrip::Nudge) n).isEnabled());
+}
+
+// The keyboard: Z undoes on deck A (M on deck B), X redoes (, on deck B); on
+// the key going down only, never while typing.
+TEST_F (EventStripTest, KeyboardBindingTriggersUndo)
+{
+	EXPECT_EQ (EventStrip::undoCharacter (0), 'z');
+	EXPECT_EQ (EventStrip::redoCharacter (0), 'x');
+	EXPECT_EQ (EventStrip::undoCharacter (1), 'm');
+	EXPECT_EQ (EventStrip::redoCharacter (1), ',');
+
+	OneDeckView view (audio, formats, 0);
+	view.setSize (756, 718);
+	ASSERT_TRUE (host().changeEvents ([] (stemevents::EventList& list)
+	{
+		stemevents::Event e;
+		e.stem = 1;
+		e.beat = 2.0;
+		return list.add (e) == stemevents::EventList::Add::added;
+	}));
+	view.eventStrip().refresh();
+
+	EXPECT_FALSE (view.historyKeys (true, false, true)) << "typing: a z in the search is a z";
+	EXPECT_EQ (events().size(), 1u);
+	EXPECT_FALSE (view.historyKeys (false, false, false));
+	EXPECT_TRUE (view.historyKeys (true, false, false));
+	EXPECT_TRUE (events().empty()) << "undone";
+	EXPECT_FALSE (view.historyKeys (true, false, false)) << "held: no second undo";
+	EXPECT_FALSE (view.historyKeys (false, false, false));
+	EXPECT_TRUE (view.historyKeys (false, true, false));
+	EXPECT_EQ (events().size(), 1u) << "redone";
+	EXPECT_TRUE (host().canUndoEvents());
+}
+
+// An undo is a change: the save second starts again, and the file follows the
+// reverted list -- also when the save of the change before it had already run.
+TEST_F (EventStripTest, UndoRestartsTheSaveTimer)
+{
+	const auto file = stemevents::fileFor (set.files[0]);
+	addEvent (2, 4.0);
+	ASSERT_TRUE (waitFor ([&] { return ! host().trackEvents().hasUnsaved(); }));
+	ASSERT_EQ (stemevents::load (file).list.indexAt (2, 4.0), 0) << "the change is written";
+
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_TRUE (host().trackEvents().hasUnsaved()) << "the undo waits to be saved";
+	EXPECT_EQ (stemevents::load (file).list.indexAt (2, 4.0), 0) << "not at once";
+	ASSERT_TRUE (waitFor ([&] { return ! host().trackEvents().hasUnsaved(); })) << "the deck's timer saves it";
+	EXPECT_FALSE (file.existsAsFile()) << "the reverted list is empty: no file";
+
+	ASSERT_TRUE (host().redoEvents());
+	EXPECT_TRUE (host().trackEvents().hasUnsaved());
+	ASSERT_EQ (host().load (set), juce::String());   // a new load flushes
+	EXPECT_EQ (stemevents::load (file).list.indexAt (2, 4.0), 0) << "the redo is written";
+}
+
+// No keys for undo and redo: the strip holds the nine keys it had, each where
+// surface::eventStrip puts it, in one row and in two.
+TEST_F (EventStripTest, TheStripKeepsItsNineKeysWhereTheyWere)
+{
+	juce::Component window;
+	window.setSize (768, 1024);
+	window.addAndMakeVisible (strip);
+	strip.setSize (756, 47);   // the rig's one-deck row
+	EXPECT_EQ (strip.getNumChildComponents(), 9);
+	const auto k = surface::eventStrip (surface::fromJuce (strip.getLocalBounds()), surface::metrics (768), 1);
+	EXPECT_EQ (strip.recKey().getBounds(), surface::toJuce (k.rec));
+	EXPECT_EQ (strip.deleteKey().getBounds(), surface::toJuce (k.remove));
+	EXPECT_EQ (strip.nudgeKey (EventStrip::Nudge::barForward).getBounds(), surface::toJuce (k.nudge[3]));
+	window.removeChildComponent (&strip);
 }

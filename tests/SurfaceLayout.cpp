@@ -838,3 +838,27 @@ TEST (SurfaceLayout, EventStripRowsKeepTheirOrder)
 	EXPECT_LT (two.nudge[3].right(), two.note.x + 1);
 	EXPECT_EQ (two.remove.right(), two.note.right()) << "the rows end alike";
 }
+
+// The strip's layout as it stood before undo and redo came to the deck (plan
+// 11, task 6.3, 2026-11-29: no keys for them in the strip): ten slots of one
+// size, numbers pinned, on both screens and in both rows.
+TEST (SurfaceLayout, EventStripKeepsItsTenSlots)
+{
+	struct Case { int windowWidth; Rect tile; int rows; int slotWidth, upperHeight, lowerHeight; };
+	const auto rig = surface::sections (rigWidth, rigHeight), small = surface::sections (600, 1024);
+	for (const auto& c : { Case { 756, { 0, 0, 756, 47 }, 1, 73, 43, 43 },
+						   Case { 592, { 0, 0, 592, 47 }, 1, 57, 43, 43 },
+						   Case { rigWidth, { 0, 0, rig.events[0].w, rig.events[0].h }, 2, 57, 29, 29 },
+						   Case { 600, { 0, 0, small.events[0].w, small.events[0].h }, 2, 46, 30, 31 } })
+	{
+		const auto k = surface::eventStrip (c.tile, surface::metrics (c.windowWidth), c.rows);
+		auto all = stripKeys (k);
+		all.push_back (k.note);
+		for (const auto& slot : all)
+		{
+			const auto upper = slot.y == k.rec.y;
+			EXPECT_EQ (slot.w, c.slotWidth) << c.windowWidth << ", " << c.rows << " rows";
+			EXPECT_EQ (slot.h, upper ? c.upperHeight : c.lowerHeight) << c.windowWidth << ", " << c.rows << " rows";
+		}
+	}
+}

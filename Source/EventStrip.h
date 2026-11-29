@@ -23,7 +23,10 @@ class OverviewWaveform;
 // State is light, never text: a switch is lit when on, ACTIVE when the
 // selected event plays, DELETE while it is armed. Without a grid 3D REC, EVENTS
 // and QUANTIZE are dark and not pressable; without a selection the event
-// keys are. DELETE takes two presses (DeleteArm). Both screens show one per
+// keys are. DELETE takes two presses (DeleteArm). The track's edits since its
+// load are undone and redone from the keyboard (undo, redo); the strip has no
+// keys for them (decided 2026-11-29: the editor sheet, plan 11 task 6.4, gets
+// them). Both screens show one per
 // deck: the one-deck screen in one row under the overview, the two-deck
 // screen in two under the deck's tile in the band (surface::eventStrip).
 class EventStrip : public juce::Component
@@ -59,6 +62,19 @@ public:
 	// Both, for a stem's one-shot keys (OneShotKeys::event).
 	OneShotKeys::EventLink eventLink (int stem);
 
+	// The track's edits back and forth (DeckHost::undoEvents), from the
+	// keyboard and later the editor sheet: the markers are redrawn at once, a
+	// selected slot an undo emptied is dropped (a selection whose event is still
+	// there stays) and an armed DELETE lets go. Nothing to undo: nothing
+	// happens and nothing is said.
+	void undo();
+	void redo();
+	// The keyboard's keys for them, per deck as the play and cue keys are
+	// (MainComponent: D/L play, S/K cue): Z/X on deck A, M/, on deck B, the
+	// same place under each hand.
+	static int undoCharacter (int deckIndex) { return deckIndex == 0 ? 'z' : 'm'; }
+	static int redoCharacter (int deckIndex) { return deckIndex == 0 ? 'x' : ','; }
+
 	// Reads the deck into the keys' lights and the note: the owner's timer.
 	void refresh();
 
@@ -93,6 +109,7 @@ private:
 	void selectRecorded();
 	int shownIndex (int stem) const;
 	void refused (double& noteUntil);
+	void steppedThroughHistory();
 	void showLights();
 	void showEvents();
 
