@@ -1,5 +1,5 @@
 #include "Waveforms.h"
-#include "EventMarkerLayout.h"
+#include "EventMarkers.h"
 #include "OverviewGesture.h"
 #include "Theme.h"
 #include "TitleLayout.h"
@@ -206,7 +206,7 @@ void OverviewWaveform::paint (juce::Graphics& g)
 	}
 
 	drawCueMarker (g, secondsToX (player.getCuePoint()), bounds.getHeight());
-	markers.draw (g, player.getBeatGrid(), markerWindow(), eventmarkers::Style::bar);
+	markers.draw (g, player.getBeatGrid(), markerWindow(), eventmarkers::Style::bar, player.getLength());
 
 	g.setColour (juce::Colours::white);
 	g.fillRect (playX - 1.0f, 0.0f, 2.0f, bounds.getHeight());
@@ -317,7 +317,8 @@ void ScrollingWaveform::paint (juce::Graphics& g)
 		if (cueX >= -6.0f && cueX <= bounds.getWidth() + 6.0f)
 			drawCueMarker (g, cueX, bounds.getHeight());
 
-		markers.draw (g, player.getBeatGrid(), windowOf (columns, getWidth(), getHeight()), eventmarkers::Style::block);
+		markers.draw (g, player.getBeatGrid(), windowOf (columns, getWidth(), getHeight()), eventmarkers::Style::block,
+					  player.getLength());
 	}
 
 	// Centre playhead

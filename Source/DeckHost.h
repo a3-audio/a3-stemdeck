@@ -8,6 +8,7 @@
 #include "Session.h"
 #include "StemDeckPlayer.h"
 #include "TempoAnalysis.h"
+#include "EventMarkers.h"
 #include "TrackEvents.h"
 
 #include <functional>
@@ -105,6 +106,10 @@ public:
 	// The event strip's edits (nudge, active, delete); saved like a recording.
 	bool changeEvents (const std::function<bool (stemevents::EventList&)>& edit);
 	const TrackEvents& trackEvents() const { return events; }
+	// The held set's position and width changes as markers for the waveforms: a copy of the
+	// tables the motion plays, made once per load on the message thread (empty for a set
+	// that is not an .a3mkv); the waveforms never read the audio thread's tables.
+	const std::vector<eventmarkers::Marker>& pathMarkers() const { return pathMarkerList; }
 	std::optional<juce::String> eventsNote() const;
 	// The playhead's beat on the grid now; not finite without one (stemevents::noBeat).
 	double playheadBeat() const;
@@ -133,6 +138,7 @@ private:
 
 	StemDeckPlayer deckPlayer { formats };
 	DeckSpatialPorts ports;
+	std::vector<eventmarkers::Marker> pathMarkerList;   // before events: its callbacks fill it
 	TrackEvents events;   // after ports: it feeds ports.motion()
 	std::optional<stemevents::Event> recorded;
 	juce::AudioBuffer<float> stemPairs;   // StemDeckPlayer::numOutputChannels

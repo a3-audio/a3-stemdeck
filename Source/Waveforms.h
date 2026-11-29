@@ -3,7 +3,7 @@
 #include <JuceHeader.h>
 #include "StemDeckPlayer.h"
 #include "StemThumbnails.h"
-#include "EventMarkerLayout.h"
+#include "EventMarkers.h"
 #include "EventMarkerView.h"
 #include "StemEvents.h"
 #include "WaveformColumns.h"
@@ -51,6 +51,13 @@ public:
 		repaint();
 	}
 
+	// The set's position and width changes (DeckHost::pathMarkers), to look at only.
+	void setPathMarkers (const std::vector<eventmarkers::Marker>* newMarkers)
+	{
+		markers.setPathMarkers (newMarkers);
+		repaint();
+	}
+
 	void paint (juce::Graphics& g) override;
 	void resized() override;
 	void mouseDown (const juce::MouseEvent& e) override;
@@ -94,6 +101,13 @@ public:
 	void setEvents (const stemevents::EventList* newEvents, int selected)
 	{
 		markers.setEvents (newEvents, selected);
+		repaint();
+	}
+
+	// The set's position and width changes (DeckHost::pathMarkers), to look at only.
+	void setPathMarkers (const std::vector<eventmarkers::Marker>* newMarkers)
+	{
+		markers.setPathMarkers (newMarkers);
 		repaint();
 	}
 

@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 #include "A3mkvFixture.h"
-#include "EventMarkerLayout.h"
+#include "EventMarkers.h"
 #include "EventStrip.h"
 #include "OneDeckAudio.h"
 #include "OneDeckView.h"

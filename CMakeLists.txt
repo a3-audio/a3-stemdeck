@@ -163,7 +163,6 @@ target_sources(StemDeck PRIVATE
     Source/KeyLockStretcher.cpp
     Source/Waveforms.cpp
     Source/TitleLayout.cpp
-    Source/EventMarkerLayout.cpp
     Source/EventMarkerView.cpp
     Source/EventStrip.cpp
     Source/DeckPanel.cpp

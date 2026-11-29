@@ -73,6 +73,8 @@ EventStrip::~EventStrip()
 	waveform->onMarkerTapped = nullptr;
 	waveform->setEvents (nullptr, -1);
 	overview->setEvents (nullptr, -1);
+	waveform->setPathMarkers (nullptr);
+	overview->setPathMarkers (nullptr);
 }
 
 void EventStrip::showOn (ScrollingWaveform& shownOn, OverviewWaveform& alsoShownOn)
@@ -273,7 +275,7 @@ void EventStrip::refresh()
 	// shrank, is shown on the tick (the waveform keeps its marker times
 	// until told).
 	if (shownGeneration != seenGeneration || shownCount != host.trackEvents().list().events().size()
-		|| shownSelected != selected())
+		|| shownSelected != selected() || shownPathCount != host.pathMarkers().size())
 		showEvents();
 	repaint (noteArea);
 }
@@ -303,10 +305,13 @@ void EventStrip::showEvents()
 	shownGeneration = seenGeneration;
 	shownCount = host.trackEvents().list().events().size();
 	shownSelected = selected();
+	shownPathCount = host.pathMarkers().size();
 	if (waveform != nullptr)
 	{
 		waveform->setEvents (&host.trackEvents().list(), shownSelected);
 		overview->setEvents (&host.trackEvents().list(), shownSelected);
+		waveform->setPathMarkers (&host.pathMarkers());
+		overview->setPathMarkers (&host.pathMarkers());
 	}
 }
 

@@ -23,8 +23,6 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/EventBank.cpp
     TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
-    EventMarkerLayout.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventMarkerLayout.cpp
     ThumbnailLoad.cpp
     StemHandover.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
@@ -273,7 +271,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckPanel.cpp
     ${CMAKE_SOURCE_DIR}/Source/PlayMode.cpp
     ${CMAKE_SOURCE_DIR}/Source/Waveforms.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventMarkerLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventMarkerView.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventStrip.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp

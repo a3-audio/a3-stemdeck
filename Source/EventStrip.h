@@ -109,6 +109,7 @@ private:
 	// What the waveform was last given (showEvents).
 	int shownGeneration = -2, shownSelected = -1;
 	size_t shownCount = 0;
+	size_t shownPathCount = 0;   // an unload empties the markers without a new load
 	DeleteArm deleteArm;
 	double slotTakenUntil = -1.0, listFullUntil = -1.0;
 

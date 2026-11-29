@@ -31,10 +31,15 @@ std::function<bool()> abortWithJob()
 DeckHost::DeckHost (juce::AudioFormatManager& formatManager, juce::ThreadPool& analysisPool, AnalysisCache& cache,
                     outputs::SpatialLayout layout)
 	: formats (formatManager), pool (analysisPool), analysisCache (cache), ports (layout),
-	  events ({ [this] { ports.motion().newTrack(); },
+	  events ({ [this] { ports.motion().newTrack(); pathMarkerList.clear(); },
 				[this] (const std::vector<stemevents::Event>& list) { ports.motion().setEvents (list); },
 				[this] (const a3tadapter::PositionTable& table) { ports.motion().setPositions (table); },
-				[this] (const a3tadapter::WidthTable& table) { ports.motion().setWidths (table); } })
+				// The widths come last of a load (TrackEvents::publishHomes): both tables are in.
+				[this] (const a3tadapter::WidthTable& table)
+				{
+					ports.motion().setWidths (table);
+					pathMarkerList = eventmarkers::markersFrom ({}, events.positions(), table);
+				} })
 {
 	ports.motion().setEventsEnabled (true);   // the session's switch comes later and may turn it off
 	eventsSaver.save = [this] { return events.saveIfDue (nowSeconds()) || ! events.hasUnsaved(); };

@@ -7,6 +7,8 @@
 
 #include <a3t/Sidecar.h>
 
+#include <cmath>
+
 // An .a3mkv on a deck: its grid and memory cue come from the file (spec 4,
 // decisions D2 and D4); StemDeck's own analysis neither runs for it nor is
 // cached; a grid corrected by hand goes to the sidecar.
@@ -337,6 +339,27 @@ TEST_F (A3mkvLoad, SetPlaysItsPathAndItsWidth)
 	EXPECT_FLOAT_EQ (deck.played().azimuth[1].load(), 90.0f);
 	EXPECT_FLOAT_EQ (deck.played().width[2].load(), 100.0f);
 	EXPECT_FLOAT_EQ (deck.played().width[1].load(), 60.0f) << "the width is per stem";
+	settle();
+}
+
+// The deck shows what the file places (2026-11-29): DeckHost keeps a copy of the position and
+// width tables as markers for the waveforms, one per load, beside the tables for the motion.
+TEST_F (A3mkvLoad, TheDeckKeepsItsPathMarkersPerLoad)
+{
+	const auto set = setOf (makeA3mkv (temp, "Moving.a3mkv", pathAndWidth(), 5.0));
+	PlayedDeck deck (formats, pool, cache);
+	EXPECT_TRUE (deck.host.pathMarkers().empty()) << "nothing loaded";
+	ASSERT_EQ (deck.host.load (set), juce::String());
+
+	const auto& markers = deck.host.pathMarkers();
+	ASSERT_EQ (markers.size(), 2u);
+	EXPECT_EQ (markers[0].kind, eventmarkers::Kind::posSet);
+	EXPECT_EQ (markers[0].stem, 1);
+	EXPECT_DOUBLE_EQ (markers[0].beat, 4.0);
+	EXPECT_DOUBLE_EQ (markers[0].pathBeats, 2.0);
+	EXPECT_EQ (markers[1].kind, eventmarkers::Kind::widthSet);
+	EXPECT_EQ (markers[1].stem, 2);
+	EXPECT_TRUE (std::isinf (markers[1].lengthBeats)) << "the last one runs to the track's end";
 	settle();
 }
 
