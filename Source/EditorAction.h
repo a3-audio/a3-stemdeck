@@ -1,0 +1,84 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include "MotionLite.h"
+
+// What a hand asks of the deck's 3D editor (plan 12, Task 12.1), whichever control it used: a key
+// of the computer's keyboard (KeyboardBinding), a key or encoder of the deck's panel (later), or a
+// touch. Pure: no JUCE. EditorActions carries one out.
+namespace editor
+{
+	struct Action
+	{
+		enum class Kind
+		{
+			stemSelect,     // `amount`: the stem, 0..3
+			fire,           // `shape`; `immediate`: now, not at the next bar
+			recToggle,      // 3D REC on or off
+			undo,
+			redo,
+			eventStep,      // `amount`: events to walk, + later in the track
+			sheetToggle,    // the 3D event sheet open or closed on the edited stem
+			nudge,          // `amount`: beats to move the selected event, + later
+			valueTurn,      // `amount`: steps of the focused value (Task 12.4)
+			valueFocusNext, // the next value to turn (Task 12.4)
+			stick           // `x`, `y` in -1..1, `pressed` (Task 12.5)
+		};
+
+		Kind kind = Kind::undo;
+		int amount = 0;
+		motionlite::Shape shape = motionlite::Shape::orbit;
+		bool immediate = false;
+		float x = 0.0f, y = 0.0f;
+		bool pressed = false;
+
+		static Action stemSelect (int stem) { return withAmount (Kind::stemSelect, stem); }
+		static Action fire (motionlite::Shape shape, bool immediate)
+		{
+			Action a;
+			a.kind = Kind::fire;
+			a.shape = shape;
+			a.immediate = immediate;
+			return a;
+		}
+		static Action recToggle() { return of (Kind::recToggle); }
+		static Action undo() { return of (Kind::undo); }
+		static Action redo() { return of (Kind::redo); }
+		static Action eventStep (int steps) { return withAmount (Kind::eventStep, steps); }
+		static Action sheetToggle() { return of (Kind::sheetToggle); }
+		static Action nudge (int beats) { return withAmount (Kind::nudge, beats); }
+		static Action valueTurn (int steps) { return withAmount (Kind::valueTurn, steps); }
+		static Action valueFocusNext() { return of (Kind::valueFocusNext); }
+		static Action stick (float x, float y, bool pressed)
+		{
+			Action a;
+			a.kind = Kind::stick;
+			a.x = x;
+			a.y = y;
+			a.pressed = pressed;
+			return a;
+		}
+
+		bool operator== (const Action& o) const
+		{
+			return kind == o.kind && amount == o.amount && shape == o.shape && immediate == o.immediate
+				&& x == o.x && y == o.y && pressed == o.pressed;
+		}
+		bool operator!= (const Action& o) const { return ! (*this == o); }
+
+	private:
+		static Action of (Kind kind)
+		{
+			Action a;
+			a.kind = kind;
+			return a;
+		}
+		static Action withAmount (Kind kind, int amount)
+		{
+			auto a = of (kind);
+			a.amount = amount;
+			return a;
+		}
+	};
+}

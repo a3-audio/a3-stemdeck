@@ -1,0 +1,142 @@
+// SPDX-FileCopyrightText: 2026 Raphael Eismann
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "KeyboardBinding.h"
+
+#include <algorithm>
+
+namespace keyboard
+{
+	namespace
+	{
+		using editor::Action;
+		using motionlite::Shape;
+
+		struct Entry
+		{
+			int key;
+			Command plain;
+			std::optional<Command> shifted;   // none: SHIFT changes nothing
+		};
+
+		Command deckKey (Command::Kind kind, int deck, int stem = -1)
+		{
+			Command c;
+			c.kind = kind;
+			c.deck = deck;
+			c.stem = stem;
+			return c;
+		}
+
+		Command editorKey (Action action, int deck = editorDeck)
+		{
+			Command c;
+			c.kind = Command::Kind::editor;
+			c.deck = deck;
+			c.action = action;
+			return c;
+		}
+
+		std::vector<Entry> makeTable()
+		{
+			std::vector<Entry> table {
+				{ 'd', deckKey (Command::Kind::play, 0), {} },
+				{ 'l', deckKey (Command::Kind::play, 1), {} },
+				{ 's', deckKey (Command::Kind::cue, 0), {} },
+				{ 'k', deckKey (Command::Kind::cue, 1), {} },
+
+				{ 'z', editorKey (Action::undo(), 0), editorKey (Action::redo(), 0) },
+				{ 'x', editorKey (Action::redo(), 0), {} },
+				{ 'm', editorKey (Action::undo(), 1), editorKey (Action::redo(), 1) },
+				{ ',', editorKey (Action::redo(), 1), {} },
+
+				{ 'o', editorKey (Action::fire (Shape::orbit, false)), editorKey (Action::fire (Shape::orbit, true)) },
+				{ 'c', editorKey (Action::fire (Shape::ping, false)), editorKey (Action::fire (Shape::ping, true)) },
+				{ 'r', editorKey (Action::fire (Shape::rise, false)), editorKey (Action::fire (Shape::rise, true)) },
+				{ 't', editorKey (Action::fire (Shape::scat, false)), editorKey (Action::fire (Shape::scat, true)) },
+				{ 'a', editorKey (Action::recToggle()), {} },
+				{ 'g', editorKey (Action::eventStep (-1)), editorKey (Action::nudge (-1)) },
+				{ 'h', editorKey (Action::eventStep (1)), editorKey (Action::nudge (1)) },
+				{ 'e', editorKey (Action::sheetToggle()), {} },
+				{ '-', editorKey (Action::valueTurn (-1)), {} },
+				{ '+', editorKey (Action::valueTurn (1)), {} },
+				{ 'v', editorKey (Action::valueFocusNext()), {} },
+			};
+			for (int s = 0; s < 4; ++s)
+			{
+				table.push_back ({ '1' + s, deckKey (Command::Kind::mute, 0, s), {} });
+				table.push_back ({ "7890"[s], deckKey (Command::Kind::mute, 1, s), {} });
+				table.push_back ({ functionKey (s + 1), editorKey (Action::stemSelect (s)), {} });
+			}
+			return table;
+		}
+
+		const std::vector<Entry>& table()
+		{
+			static const auto entries = makeTable();
+			return entries;
+		}
+
+		const Entry* entryOf (int key)
+		{
+			const auto& entries = table();
+			const auto found = std::find_if (entries.begin(), entries.end(), [key] (const Entry& e) { return e.key == key; });
+			return found == entries.end() ? nullptr : &*found;
+		}
+	}
+
+	const std::vector<int>& KeyboardBinding::keys()
+	{
+		static const auto all = []
+		{
+			std::vector<int> keys;
+			for (const auto& entry : table())
+				keys.push_back (entry.key);
+			return keys;
+		}();
+		return all;
+	}
+
+	bool KeyboardBinding::binds (int key)
+	{
+		return entryOf (key) != nullptr;
+	}
+
+	std::optional<Command> KeyboardBinding::pressed (int key, bool shift)
+	{
+		const auto* entry = entryOf (key);
+		if (entry == nullptr)
+			return std::nullopt;
+		return shift && entry->shifted ? *entry->shifted : entry->plain;
+	}
+
+	std::optional<Command> KeyboardBinding::released (int key)
+	{
+		const auto* entry = entryOf (key);
+		if (entry == nullptr || entry->plain.kind != Command::Kind::cue)
+			return std::nullopt;
+		auto release = entry->plain;
+		release.down = false;
+		return release;
+	}
+
+	std::vector<Command> KeyboardBinding::update (const std::function<bool (int)>& isDown, bool shift, bool typing)
+	{
+		std::vector<Command> commands;
+		if (typing)
+			return commands;
+		for (const auto key : keys())
+		{
+			const auto down = isDown (key);
+			const auto wasDown = held.count (key) > 0;
+			if (down == wasDown)
+				continue;
+			if (down)
+				held.insert (key);
+			else
+				held.erase (key);
+			if (const auto command = down ? pressed (key, shift) : released (key))
+				commands.push_back (*command);
+		}
+		return commands;
+	}
+}

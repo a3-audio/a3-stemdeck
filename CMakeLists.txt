@@ -181,6 +181,8 @@ target_sources(StemDeck PRIVATE
     Source/Workspaces.cpp
     Source/SpawnOutput.cpp
     Source/KeyboardPolicy.cpp
+    Source/KeyboardBinding.cpp
+    Source/EditorActions.cpp
     Source/OnScreenKeyboard.cpp
     Source/OnScreenKeys.cpp
     Source/WorkspacePanel.cpp

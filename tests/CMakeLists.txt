@@ -92,6 +92,9 @@ add_executable(stemdeck-tests
     DeleteArm.cpp
     PanelMapOneDeck.cpp
     ${CMAKE_SOURCE_DIR}/Source/PanelMapOneDeck.cpp
+    EditorActions.cpp
+    ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
+    ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     PanelOwnership.cpp
     PanelFollowsWorkspace.cpp
     ${CMAKE_SOURCE_DIR}/Source/PanelFollowsWorkspace.cpp
