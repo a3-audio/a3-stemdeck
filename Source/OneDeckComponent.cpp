@@ -110,6 +110,7 @@ OneDeckComponent::OneDeckComponent (DeckInstance deck, double pathLatencySeconds
 	addAndMakeVisible (library);
 	library.setOneDeck (deckColour);
 	landscape.addTo (*this);
+	view.addSheetTo (*this);   // after the library, which it covers while open
 	library.onLoadSet = [this] (const StemSet& set, int) { loadSet (set); };
 	view.actions().setNavigation (&libraryNavigation);
 	library.onOrderChanged = [this] { findSteps(); };
@@ -708,7 +709,7 @@ void OneDeckComponent::paint (juce::Graphics& g)
 }
 
 // Landscape (the CDJ-like deck's 1024 x 600): DeckLayout's strips, waveform stack and
-// library. Otherwise the portrait screen, unchanged.
+// library, the event sheet in its editor area. Otherwise the portrait screen, the sheet over its library.
 void OneDeckComponent::resized()
 {
 	if (const auto layout = decklayout::compute (surface::fromJuce (getLocalBounds()), decklayout::fingertipPixels()))
@@ -719,6 +720,7 @@ void OneDeckComponent::resized()
 	}
 	landscape.hide();
 	view.setLandscape (false);
+	view.eventSheet().setLandscape (std::nullopt);
 	setTopBarVisible (true);
 	placePortrait();
 }
@@ -766,4 +768,6 @@ void OneDeckComponent::placePortrait()
 	library.setBounds (area.removeFromBottom (juce::roundToInt ((float) getHeight() * libraryShare)));
 	area.removeFromBottom (gap);
 	view.setBounds (area);
+	view.eventSheet().setLibrary (&library);
+	view.eventSheet().setBounds (library.getBounds());   // the portrait sheet over the library
 }

@@ -4,6 +4,7 @@
 
 #include <JuceHeader.h>
 #include "DeckHost.h"
+#include "DeckLayout.h"
 
 #include <EditorStyle.h>
 #include <SphereView.h>
@@ -36,7 +37,9 @@ class EventStrip;
 // cannot keep positions or widths: the sheet says why and those controls stay dark.
 //
 // Every size is a share of the sheet; the one absolute is the fingertip, which the rig's
-// 768 x 1024 screen gives every key (EventSheet tests).
+// 768 x 1024 screen gives every key (EventSheet tests). On the CDJ-like deck's landscape screen
+// (Plan 12, task 12.3) the same controls take DeckLayout's editor rectangles instead, and the
+// readouts add what the value encoder turns now, since that screen shows no event strip.
 class EventSheet : public juce::Component,
 				   private juce::Timer
 {
@@ -54,6 +57,14 @@ public:
 	// The marker's second tap: opens on its stem, or closes an open sheet.
 	void openOrClose (int stem);
 	void setLibrary (juce::Component* library) { coveredLibrary = library; }
+	// Called with the new state whenever the sheet opens or closes (the deck screen marks its layer).
+	std::function<void (bool open)> onOpenChanged;
+
+	// The landscape deck screen (Plan 12, task 12.3): the sheet takes DeckLayout's editor area (its
+	// rectangles are the parent's coordinates) -- the sphere left, the readouts in the middle, the
+	// touch keys right. Without one, the portrait arrangement of 6.4 in whatever bounds it is given.
+	void setLandscape (std::optional<decklayout::Editor>);
+	bool isLandscape() const { return landscapeEditor.has_value(); }
 
 	// What the keys do, callable from a test.
 	void pressStem (int stem);
@@ -78,6 +89,10 @@ public:
 	// "START", or the value the value encoder turns on the sheet's event (a triangle, U+25BA, and "WIDTH").
 	juce::String startCaptionText() const { return startCaption.getText(); }
 	juce::String pathText() const { return pathValue.getText(); }
+	// The landscape readout of what the value encoder turns now (the strip's readout is not on that
+	// screen): the focused value marked, the others beside it; and whether one is focused (outlined).
+	juce::String valueText() const { return valueReadout.getText(); }
+	bool valueFocused() const { return focusedValueShown; }
 
 	SphereView& sphereView() { return sphere; }
 	const StemKeys& stemKeys() const { return stems; }
@@ -111,6 +126,11 @@ private:
 	void showTexts();
 	void showValueFocus();
 	void showKeys();
+	void showValueReadout();
+	void placePortrait();
+	void placeLandscape (const decklayout::Editor&);
+	void notifyOpen (bool);
+	void lookOfKeys (juce::LookAndFeel*);
 
 	DeckHost& host;
 	EventStrip& strip;
@@ -119,8 +139,12 @@ private:
 	int stem = 0;
 	int snapStep = 0;   // 0: off, else 1 + an index into PathRecorder::snapChoices()
 	bool draggingWidth = false;
+	std::optional<decklayout::Editor> landscapeEditor;
+	bool focusedValueShown = false;
+	// The landscape keys' one text size (wrapped at a space); the portrait keys keep the window's look.
+	std::unique_ptr<juce::LookAndFeel> landscapeKeyLook;
 
-	juce::Label header, startCaption, startValue, pathCaption, pathValue, notice;
+	juce::Label header, startCaption, startValue, pathCaption, pathValue, notice, valueReadout;
 	juce::TextButton closeButton { "CLOSE" };
 	SphereView sphere { style };
 	std::array<juce::TextButton, 3> viewKeys;

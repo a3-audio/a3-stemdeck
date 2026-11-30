@@ -224,6 +224,7 @@ add_executable(stemdeck-spatial-tests
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp
     spatial/EventSheet.cpp
+    spatial/LandscapeSheet.cpp
     spatial/LibraryNavigation.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp

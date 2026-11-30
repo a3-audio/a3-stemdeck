@@ -28,6 +28,17 @@ void OneDeckLandscape::place (const decklayout::Layout& layout, OneDeckView& vie
 	view.setLandscape (true);
 	view.setBounds (surface::toJuce (layout.waves));
 	library.setBounds (surface::toJuce (layout.library));
+
+	auto& sheet = view.eventSheet();
+	sheet.setLibrary (&library);
+	sheet.setLandscape (layout.editor);
+	sheet.onOpenChanged = [this] (bool open) { markLayer (open); };
+	markLayer (sheet.isOpen());
+}
+
+void OneDeckLandscape::markLayer (bool sheetOpen)
+{
+	layerStrip.setActive (sheetOpen ? decklayout::editorLayer : decklayout::libraryLayer);
 }
 
 void OneDeckLandscape::hide()

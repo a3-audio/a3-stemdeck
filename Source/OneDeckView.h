@@ -6,6 +6,7 @@
 #include "DeckEditor.h"
 #include "DeckPanel.h"
 #include "EditorActions.h"
+#include "EventSheet.h"
 #include "EventStrip.h"
 #include "KeyboardBinding.h"
 #include "LevelMeter.h"
@@ -87,6 +88,10 @@ public:
 	// The editor's keys (KeyboardBinding), whichever deck they name: this screen has one. The deck
 	// keys (play, cue, mute) are the two-deck screen's and are left alone. True when one acted.
 	bool editorKeys (const std::vector<keyboard::Command>&);
+	// The deck's 3D event sheet: a child of the owner's (it covers the owner's library), placed by
+	// the owner; opened by the marker's second tap, the E key and the EVENT encoder's push.
+	EventSheet& eventSheet() { return sheet; }
+	void addSheetTo (juce::Component& parent) { parent.addChildComponent (sheet); }
 	// The editor's actions, for the owner's joystick (its library is the owner's).
 	EditorActions& actions() { return editorActions; }
 
@@ -108,7 +113,8 @@ private:
 	DeckPanel panel;
 	juce::TextButton shiftKey { "SHIFT" };
 	EventStrip events;   // after the waveform, which shows its markers
-	DeckEditor editor { audio.host(), events };   // no sheet on this screen
+	EventSheet sheet;
+	DeckEditor editor { audio.host(), events, &sheet, [this] (int stem) { sheet.openOrClose (stem); } };
 	EditorActions editorActions { editor };
 	std::array<std::unique_ptr<StemColumn>, StemDeckPlayer::numStems> columns;
 	OneDeckOutputs outputRow;

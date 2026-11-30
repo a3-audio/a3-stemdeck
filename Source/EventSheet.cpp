@@ -5,6 +5,7 @@
 #include "EventStrip.h"
 #include "KnobSetup.h"
 #include "MotionLite.h"
+#include "SurfaceJuce.h"
 #include "SurfaceLayout.h"
 #include "Theme.h"
 
@@ -36,6 +37,14 @@ namespace
 	// The editor's marks on the 7" panel, seen from arm's length: a third larger than on a desktop.
 	constexpr float touchScale = 1.3f;
 
+	// The landscape sheet (Plan 12, task 12.3), shares of DeckLayout's rectangles: the readouts'
+	// four lines (header, start, path, the encoder's value), a caption's part of its line, the
+	// text of the fingertip (17 px of 62 on the deck, the mockup's), the focused value's frame.
+	constexpr int landscapeLines = 4;
+	constexpr float landscapeCaptionShare = 0.3f;
+	constexpr float landscapeTextOfFingertip = 0.27f;
+	constexpr float focusFrameOfGap = 0.2f;
+
 	EditorStyle styleFromTheme()
 	{
 		EditorStyle s;
@@ -57,6 +66,28 @@ namespace
 		key.setColour (juce::TextButton::textColourOnId, lit.contrasting());
 		knobsetup::untabbableKey (key);
 	}
+
+	// One text size on every landscape key, wrapped onto two lines at a space, so DELETE PATH reads as
+	// large as TOP; only a word wider than its key is narrowed.
+	class LandscapeKeyLook : public DJLookAndFeel
+	{
+	public:
+		explicit LandscapeKeyLook (float textHeight) : height (textHeight) {}
+
+		juce::Font getTextButtonFont (juce::TextButton& button, int) override
+		{
+			const juce::Font font (juce::FontOptions (height, juce::Font::bold));
+			const auto room = (float) button.getWidth() * keyTextRoom;
+			auto widest = 0.0f;
+			for (const auto& word : juce::StringArray::fromTokens (button.getButtonText(), " ", ""))
+				widest = juce::jmax (widest, juce::GlyphArrangement::getStringWidth (font, word));
+			return widest <= room ? font : font.withHeight (height * room / widest);
+		}
+
+	private:
+		static constexpr float keyTextRoom = 0.84f;   // DJLookAndFeel's indent: an eighth each side
+		const float height;
+	};
 
 	// Signed whole degrees, as a DJ reads them off: "-42°", "+18°".
 	juce::String degrees (double value, bool signedValue)
@@ -99,12 +130,14 @@ EventSheet::EventSheet (DeckHost& deckHost, EventStrip& eventStrip, int deckInde
 	notice.setColour (juce::Label::textColourId, Theme::cue);
 	notice.setColour (juce::Label::backgroundColourId, Theme::panel.withAlpha (noticeBacking));
 	notice.setJustificationType (juce::Justification::centred);
-	for (auto* label : { &header, &startCaption, &startValue, &pathCaption, &pathValue, &notice, &widthCaption })
+	valueReadout.setColour (juce::Label::textColourId, Theme::textDim);
+	for (auto* label : { &header, &startCaption, &startValue, &pathCaption, &pathValue, &notice, &widthCaption, &valueReadout })
 	{
 		label->setInterceptsMouseClicks (false, false);
 		label->setBorderSize ({});
 		addAndMakeVisible (label);
 	}
+	valueReadout.setVisible (false);   // the landscape sheet's; the portrait one has the strip beside it
 
 	setUpKey (closeButton, Theme::text);
 	closeButton.onClick = [this] { close(); };
@@ -158,6 +191,7 @@ EventSheet::EventSheet (DeckHost& deckHost, EventStrip& eventStrip, int deckInde
 EventSheet::~EventSheet()
 {
 	stopTimer();
+	lookOfKeys (nullptr);
 }
 
 //==============================================================================
@@ -172,6 +206,7 @@ void EventSheet::open (int newStem)
 		coveredLibrary->setVisible (false);
 	refresh();
 	startTimerHz (refreshHz);
+	notifyOpen (true);
 }
 
 // A gesture still held ends, so its undo step closes; nothing else of the deck is touched.
@@ -186,6 +221,42 @@ void EventSheet::close()
 	setVisible (false);
 	if (coveredLibrary != nullptr)
 		coveredLibrary->setVisible (true);
+	notifyOpen (false);
+}
+
+void EventSheet::lookOfKeys (juce::LookAndFeel* look)
+{
+	for (auto* key : { &closeButton, &recButton, &snapButton, &deletePathButton, &undoButton, &redoButton })
+		key->setLookAndFeel (look);
+	for (auto& key : viewKeys)
+		key.setLookAndFeel (look);
+}
+
+void EventSheet::notifyOpen (bool open)
+{
+	if (onOpenChanged != nullptr)
+		onOpenChanged (open);
+}
+
+void EventSheet::setLandscape (std::optional<decklayout::Editor> editor)
+{
+	landscapeEditor = editor;
+	valueReadout.setVisible (editor.has_value());
+	lookOfKeys (nullptr);
+	landscapeKeyLook.reset();
+	if (editor)
+	{
+		landscapeKeyLook = std::make_unique<LandscapeKeyLook> ((float) editor->fingertip * landscapeTextOfFingertip);
+		lookOfKeys (landscapeKeyLook.get());
+	}
+	showKeys();
+	if (! editor)
+		return resized();
+	const auto area = surface::toJuce (editor->area);
+	if (getBounds() == area)
+		resized();   // the same place, another arrangement: setBounds would not lay it out
+	else
+		setBounds (area);
 }
 
 void EventSheet::openOrClose (int newStem)
@@ -430,6 +501,7 @@ void EventSheet::showTexts()
 	startValue.setText (start, juce::dontSendNotification);
 	pathValue.setText (path, juce::dontSendNotification);
 	showValueFocus();
+	showValueReadout();
 
 	const auto why = reason().isNotEmpty() ? reason() : host.recNotice().toUpperCase();
 	notice.setText (why, juce::dontSendNotification);
@@ -447,6 +519,35 @@ void EventSheet::showValueFocus()
 	startCaption.setColour (juce::Label::textColourId, focused ? Theme::text : Theme::textDim);
 }
 
+// What the value encoder turns now, for the landscape screen, which has no event strip to show it:
+// the strip's selected shot (LENGTH, SPEED), else a width set's WIDTH, else nothing.
+void EventSheet::showValueReadout()
+{
+	juce::String text;
+	auto focused = false;
+	for (const auto& item : strip.readout())
+	{
+		text += (text.isEmpty() ? "" : "   ") + (item.focused ? EventStrip::focusedName (item.which) : item.name) + " " + item.value;
+		focused = focused || item.focused;
+	}
+	const auto index = strip.editedIndex();
+	const auto& events = host.trackEvents().document().events();
+	if (text.isEmpty() && index >= 0 && index < (int) events.size() && strip.focusedValue() == valuefocus::Value::width)
+	{
+		text = EventStrip::focusedName (valuefocus::Value::width) + " " + degrees (events[(size_t) index].width, false);
+		focused = true;
+	}
+	if (text.isEmpty())
+		text = "VALUE " + juce::String::fromUTF8 ("\xe2\x80\x93");
+	valueReadout.setText (text, juce::dontSendNotification);
+	valueReadout.setColour (juce::Label::textColourId, focused ? Theme::text : Theme::textDim);
+	if (focused != focusedValueShown)
+	{
+		focusedValueShown = focused;
+		repaint();
+	}
+}
+
 void EventSheet::showKeys()
 {
 	const auto canEdit = editable();
@@ -456,6 +557,9 @@ void EventSheet::showKeys()
 
 	recButton.setEnabled (canEdit);
 	recButton.setToggleState (host.isRecording(), juce::dontSendNotification);
+	// The landscape sheet's REC is the deck's one REC state in its readouts: it says so in words too.
+	const auto armed = isLandscape() && host.isRecording();
+	recButton.setButtonText (juce::String::fromUTF8 (armed ? "\xe2\x97\x8f REC ARMED" : "\xe2\x97\x8f REC"));
 	snapButton.setEnabled (canEdit);
 	snapButton.setToggleState (snapStep > 0, juce::dontSendNotification);
 	snapButton.setButtonText (snap() ? "SNAP " + juce::String (PathRecorder::snapName (*snap())) : juce::String ("SNAP OFF"));
@@ -476,10 +580,76 @@ void EventSheet::paint (juce::Graphics& g)
 	g.fillAll (Theme::panel);
 	g.setColour (Theme::outline);
 	g.fillRect (getLocalBounds().removeFromTop (surface::hairline (getHeight())));
+	if (! landscapeEditor || ! focusedValueShown)
+		return;
+	// The value on the encoder, framed as the layer strip marks its layer (the mockup's violet).
+	const auto frame = valueReadout.getBounds().toFloat();
+	g.setColour (Theme::aux);
+	g.drawRoundedRectangle (frame.reduced (1.0f), Theme::corner (frame),
+							juce::jmax (1.0f, (float) landscapeEditor->keyGap * focusFrameOfGap));
 }
 
 void EventSheet::resized()
 {
+	if (landscapeEditor)
+		placeLandscape (*landscapeEditor);
+	else
+		placePortrait();
+}
+
+// Sphere left, readouts in the middle (texts, the width slider, REC), the twelve keys right: TOP,
+// SIDE, 3D, CLOSE; the four stems; SNAP, DELETE PATH, UNDO, REDO. DeckLayout sized every target.
+void EventSheet::placeLandscape (const decklayout::Editor& e)
+{
+	const auto origin = surface::toJuce (e.area).getPosition();
+	const auto local = [origin] (const surface::Rect& r) { return surface::toJuce (r) - origin; };
+
+	const auto sphereArea = local (e.sphere);
+	sphere.setBounds (sphereArea);
+	notice.setBounds (sphereArea.withTrimmedTop (juce::roundToInt ((float) sphereArea.getHeight() * (1.0f - noticeShare))));
+
+	auto texts = local (e.texts);
+	const auto line = texts.getHeight() / landscapeLines;
+	header.setBounds (texts.removeFromTop (line));
+	const auto captionWidth = juce::roundToInt ((float) texts.getWidth() * landscapeCaptionShare);
+	auto startLine = texts.removeFromTop (line);
+	startCaption.setBounds (startLine.removeFromLeft (captionWidth));
+	startValue.setBounds (startLine);
+	auto pathLine = texts.removeFromTop (line);
+	pathCaption.setBounds (pathLine.removeFromLeft (captionWidth));
+	pathValue.setBounds (pathLine);
+	valueReadout.setBounds (texts.removeFromTop (line));
+
+	auto valueRow = local (e.valueRow);
+	widthCaption.setBounds (valueRow.removeFromLeft (captionWidth + e.keyGap));
+	width.setBounds (valueRow);
+	recButton.setBounds (local (e.recRow));
+
+	const auto key = [&] (int row, int column) { return local (e.key (row, column)); };
+	for (int v = 0; v < (int) viewKeys.size(); ++v)
+		viewKeys[(size_t) v].setBounds (key (0, v));
+	closeButton.setBounds (key (0, 3));
+	stems.setBounds (key (1, 0).getUnion (key (1, 3)));
+	snapButton.setBounds (key (2, 0));
+	deletePathButton.setBounds (key (2, 1));
+	undoButton.setBounds (key (2, 2));
+	redoButton.setBounds (key (2, 3));
+
+	const auto text = juce::FontOptions ((float) e.fingertip * landscapeTextOfFingertip);
+	for (auto* label : { &startCaption, &startValue, &pathCaption, &pathValue, &widthCaption, &notice, &valueReadout })
+		label->setFont (text);
+	header.setFont (text.withStyle ("Bold"));
+	header.setMinimumHorizontalScale (0.6f);
+	for (auto* value : { &startValue, &pathValue })
+		value->setJustificationType (juce::Justification::centredRight);
+	valueReadout.setJustificationType (juce::Justification::centred);
+}
+
+void EventSheet::placePortrait()
+{
+	for (auto* value : { &startValue, &pathValue, &valueReadout })
+		value->setJustificationType (juce::Justification::centredLeft);
+	valueReadout.setBounds ({});
 	const auto gap = surface::metrics (getParentWidth() > 0 ? getParentWidth() : getWidth()).gap;
 	auto inner = getLocalBounds().reduced (gap);
 	const auto row = (inner.getHeight() - (rowCount - 1) * gap) / rowCount;

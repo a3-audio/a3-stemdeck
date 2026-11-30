@@ -88,7 +88,8 @@ void OneDeckOutputs::resized()
 //==============================================================================
 OneDeckView::OneDeckView (OneDeckAudio& a, juce::AudioFormatManager& formats, int index)
 	: audio (a), deckIndex (index), thumbnails (formats, thumbCache), wave (a.host().player(), thumbnails, index),
-	  panel (a.host().player(), thumbnails, index), events (a.host(), index, 1), outputRow (a)
+	  panel (a.host().player(), thumbnails, index), events (a.host(), index, 1),
+	  sheet (a.host(), events, index), outputRow (a)
 {
 	auto& host = audio.host();
 	addAndMakeVisible (wave);
@@ -124,6 +125,7 @@ OneDeckView::OneDeckView (OneDeckAudio& a, juce::AudioFormatManager& formats, in
 	}
 	addAndMakeVisible (outputRow);
 	events.showOn (wave, panel.overviewWaveform());
+	events.onOpenSheet = [this] (int stem) { sheet.openOrClose (stem); };
 	addAndMakeVisible (events);
 }
 
