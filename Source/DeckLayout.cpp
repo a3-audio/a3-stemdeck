@@ -31,16 +31,23 @@ namespace decklayout
 			return { left, band.y, right - left, band.h };
 		}
 
-		Editor editorIn (const surface::Rect& body, const Strip& columns, int gap)
+		Editor editorIn (const surface::Rect& body, const Strip& columns, int gap, int fingertip)
 		{
 			Editor editor;
 			editor.area = body;
 			editor.keyGap = gap;
+			editor.fingertip = fingertip;
 			const auto sphereRoom = columnsOf (columns, 0, sphereColumns, body).reduced (gap);
 			const auto side = std::min (sphereRoom.w, sphereRoom.h);
 			editor.sphere = sphereRoom.withSizeKeepingCentre (side, side);
 			editor.readouts = columnsOf (columns, sphereColumns, readoutColumns, body).reduced (gap);
 			editor.keyBlock = columnsOf (columns, sphereColumns + readoutColumns, touchKeyColumns, body).reduced (gap);
+			auto readouts = editor.readouts;
+			editor.recRow = readouts.removeFromBottom (fingertip);
+			readouts.removeFromBottom (gap);
+			editor.valueRow = readouts.removeFromBottom (fingertip);
+			readouts.removeFromBottom (gap);
+			editor.texts = readouts;
 			return editor;
 		}
 	}
@@ -101,7 +108,7 @@ namespace decklayout
 
 		layout.body = rest;
 		layout.library = rest;
-		layout.editor = editorIn (rest, layout.top, fingertipPx / gapsPerFingertip);
+		layout.editor = editorIn (rest, layout.top, fingertipPx / gapsPerFingertip, fingertipPx);
 		return layout;
 	}
 }

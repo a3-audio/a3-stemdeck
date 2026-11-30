@@ -37,7 +37,8 @@ namespace
 
 	std::vector<std::pair<std::string, Rect>> editorParts (const decklayout::Layout& layout)
 	{
-		std::vector<std::pair<std::string, Rect>> parts { { "sphere", layout.editor.sphere }, { "readouts", layout.editor.readouts } };
+		std::vector<std::pair<std::string, Rect>> parts { { "sphere", layout.editor.sphere }, { "texts", layout.editor.texts },
+														  { "value row", layout.editor.valueRow }, { "rec row", layout.editor.recRow } };
 		for (int row = 0; row < decklayout::Editor::keyRows; ++row)
 			for (int column = 0; column < decklayout::Editor::keyColumns; ++column)
 				parts.emplace_back ("key " + std::to_string (row) + "/" + std::to_string (column), layout.editor.key (row, column));
@@ -149,6 +150,12 @@ TEST (DeckLayout, EveryTouchTargetIsAtLeastTheFingertip)
 			EXPECT_GE (key.w, fingertip) << row << "/" << column;
 			EXPECT_GE (key.h, fingertip) << row << "/" << column;
 		}
+	for (const auto& row : { layout.editor.valueRow, layout.editor.recRow })
+	{
+		EXPECT_GE (row.w, fingertip);
+		EXPECT_GE (row.h, fingertip);
+	}
+	EXPECT_EQ (layout.editor.fingertip, fingertip);
 	EXPECT_GE (layout.library.h, fingertip);
 }
 
@@ -206,6 +213,35 @@ TEST (DeckLayout, FollowsTheDisplaysOrigin)
 	EXPECT_EQ (moved->top.column (3), atOrigin.top.column (3).translated (170, 100));
 	EXPECT_EQ (moved->editor.sphere, atOrigin.editor.sphere.translated (170, 100));
 	EXPECT_EQ (moved->library, atOrigin.library.translated (170, 100));
+}
+
+// The event sheet's twelve touch keys (Plan 12, task 12.3): four stems; TOP, SIDE, 3D and CLOSE;
+// SNAP, DELETE PATH, UNDO, REDO. Its REC key and width slider are rows of the readouts.
+TEST (DeckLayout, TheKeyBlockHoldsTheSheetsTwelveKeys)
+{
+	EXPECT_EQ (decklayout::Editor::keyRows * decklayout::Editor::keyColumns, 12);
+	EXPECT_EQ (decklayout::Editor::keyColumns, 4) << "a row of stem keys, as the block's STEM 1-4";
+}
+
+// The readouts column: the texts on top, then the value row (the width slider) and the REC key,
+// each a fingertip high, inside the column and in that order.
+TEST (DeckLayout, TheReadoutsEndInTwoTouchRows)
+{
+	const auto layout = deviceLayout();
+	const auto& e = layout.editor;
+	for (const auto& part : { e.texts, e.valueRow, e.recRow })
+	{
+		EXPECT_TRUE (e.readouts.contains (part));
+		EXPECT_EQ (part.x, e.readouts.x);
+		EXPECT_EQ (part.w, e.readouts.w);
+	}
+	EXPECT_EQ (e.texts.y, e.readouts.y);
+	EXPECT_EQ (e.valueRow.h, e.fingertip);
+	EXPECT_EQ (e.recRow.h, e.fingertip);
+	EXPECT_EQ (e.recRow.bottom(), e.readouts.bottom());
+	EXPECT_EQ (e.valueRow.bottom() + e.keyGap, e.recRow.y);
+	EXPECT_EQ (e.texts.bottom() + e.keyGap, e.valueRow.y);
+	EXPECT_GE (e.texts.h, e.fingertip) << "room for four lines of text";
 }
 
 // The upper keys' layers: placeholder names but the editor's, which is the fourth key.

@@ -52,13 +52,17 @@ namespace decklayout
 	};
 
 	// The 3D editor in the body: the sphere (square) on the left, the readouts in
-	// the middle, a block of touch keys on the right.
+	// the middle, a block of touch keys on the right (the event sheet's, task 12.3:
+	// four columns, so the stem keys make one row as on the deck's block).
 	struct Editor
 	{
-		static constexpr int keyRows = 3, keyColumns = 3;
+		static constexpr int keyRows = 3, keyColumns = 4;
 
 		surface::Rect area, sphere, readouts, keyBlock;
-		int keyGap = 0;
+		// The readouts, top to bottom: the texts, then two touch rows a fingertip high
+		// (the width slider, the REC key), split by the key gap.
+		surface::Rect texts, valueRow, recRow;
+		int keyGap = 0, fingertip = 0;
 		surface::Rect key (int row, int column) const;
 	};
 
