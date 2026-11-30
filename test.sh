@@ -4,10 +4,8 @@
 # test.sh — build the unit-test runner, then run it; prints when it was built,
 # so a green claim can be checked (ctest runs, it does not build). Then the
 # spatial runner (reader, scan and player tests; it needs an X server, so it
-# runs under xvfb-run, never on the rig's screen). Then the GUI runner, also
-# under xvfb-run, without the DeckMotionEvents group: the four tests of it that
-# stayed here (DeckMotion and its other tests are a3-analysis' since 2026-11-30)
-# are known failures, not this runner's to fix yet. GUI_FILTER='*' runs it all.
+# runs under xvfb-run, never on the rig's screen). Then the whole GUI runner,
+# also under xvfb-run; GUI_FILTER narrows it.
 #   ./test.sh [gtest args]   (the args go to the first runner only)
 # JUCE is found via CMAKE_PREFIX_PATH (default ~/local/juce); JOBS sets build parallelism.
 set -e
@@ -38,7 +36,7 @@ fi
 
 cmake --build "$BUILD" --target stemdeck-gui-tests -j"${JOBS:-4}"
 echo "=== stemdeck-gui-tests built $(date -r "$GUI_RUNNER" '+%F %T') ==="
-GUI_FILTER="${GUI_FILTER:--DeckMotionEvents.*}"
+GUI_FILTER="${GUI_FILTER:-*}"
 if command -v xvfb-run >/dev/null; then
     xvfb-run -a "$GUI_RUNNER" --gtest_filter="$GUI_FILTER" || status=$?
 else

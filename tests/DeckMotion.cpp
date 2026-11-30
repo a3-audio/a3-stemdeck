@@ -11,9 +11,8 @@
 #include <memory>
 #include <vector>
 // DeckMotion and its tests live in a3-analysis (tests/DeckMotion.cpp) since
-// 2026-11-30. These four stayed with the deck: they fail on the deck's runner
-// and are kept as they were, same names, same failure, until they are looked at.
-// scheduler on the clock it is given and starts each due event on its stem.
+// 2026-11-30. These four stayed with the deck. A forward ORBIT turns clockwise,
+// azimuth falling (+90 is left), since 2026-11-18; reversed it rises.
 namespace
 {
 using motionlite::PadState;
@@ -74,8 +73,8 @@ TEST_F (DeckMotionEvents, DirectionReachesTheAudioThreadThroughTheFifo)
 		deck->advance (at (1.0), oneBeatAt120, settings, played);
 	}
 	const auto turned = motion.posePlayed (1).azimuth, plain = forward.posePlayed (1).azimuth;
-	EXPECT_NEAR (plain, 22.5f, 1.0e-3f);
-	EXPECT_NEAR (turned, -22.5f, 1.0e-3f) << "the audio thread's stem turns the other way";
+	EXPECT_NEAR (plain, -22.5f, 1.0e-3f) << "forward: clockwise";
+	EXPECT_NEAR (turned, 22.5f, 1.0e-3f) << "the audio thread's stem turns the other way";
 }
 
 TEST_F (DeckMotionEvents, AnEventCarriesItsOwnDirection)
@@ -86,7 +85,7 @@ TEST_F (DeckMotionEvents, AnEventCarriesItsOwnDirection)
 	advance (at (0.9));
 	advance (at (1.1), oneBeatAt120);
 	advance (at (2.1), oneBeatAt120);
-	EXPECT_NEAR (motion.posePlayed (2).azimuth, -22.5f, 1.0e-3f);
+	EXPECT_NEAR (motion.posePlayed (2).azimuth, 22.5f, 1.0e-3f) << "reversed: counter-clockwise";
 	EXPECT_FALSE (motion.reversed (2)) << "the stem's own setting stays";
 }
 
@@ -108,8 +107,8 @@ TEST_F (DeckMotionEvents, SpeedReachesTheAudioThreadThroughTheFifo)
 		deck->advance (at (0.0), oneBeatAt120, settings, played);
 		deck->advance (at (1.0), oneBeatAt120, settings, played);
 	}
-	EXPECT_NEAR (plain.posePlayed (1).azimuth, 22.5f, 1.0e-3f);
-	EXPECT_NEAR (motion.posePlayed (1).azimuth, 45.0f, 1.0e-3f) << "two laps in the length: twice as far after a beat";
+	EXPECT_NEAR (plain.posePlayed (1).azimuth, -22.5f, 1.0e-3f);
+	EXPECT_NEAR (motion.posePlayed (1).azimuth, -45.0f, 1.0e-3f) << "two laps in the length: twice as far after a beat";
 }
 
 TEST_F (DeckMotionEvents, AnEventCarriesItsOwnSpeed)
@@ -120,6 +119,6 @@ TEST_F (DeckMotionEvents, AnEventCarriesItsOwnSpeed)
 	advance (at (0.9));
 	advance (at (1.1), oneBeatAt120);
 	advance (at (2.1), oneBeatAt120);
-	EXPECT_NEAR (motion.posePlayed (2).azimuth, 90.0f, 1.0e-3f);
+	EXPECT_NEAR (motion.posePlayed (2).azimuth, -90.0f, 1.0e-3f);
 	EXPECT_DOUBLE_EQ (motion.speed (2), 1.0) << "the stem's own step stays";
 }
