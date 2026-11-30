@@ -13,6 +13,7 @@
 #include "OneDeckAudio.h"
 #include "OneDeckLandscape.h"
 #include "OneDeckView.h"
+#include "SetupFocus.h"
 #include "StemLibrary.h"
 #include "SurfaceJuce.h"
 #include "SurfaceLayout.h"
@@ -21,6 +22,7 @@
 
 #include <cmath>
 #include <functional>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -675,6 +677,261 @@ TEST_F (LayerStripTest, PaintsTheDimmedLayers)
 	if (directory.isEmpty())
 		return;
 	const auto file = juce::File (directory).getChildFile ("one-deck-landscape-layers.png");
+	ASSERT_TRUE (file.getParentDirectory().createDirectory().wasOk());
+	file.deleteFile();
+	juce::FileOutputStream stream (file);
+	ASSERT_TRUE (stream.openedOk());
+	EXPECT_TRUE (juce::PNGImageFormat().writeImageToStream (image, stream));
+}
+
+//==============================================================================
+// SETUP (Plan 12, task 12.9): the eighth key (F12, the strip's last column) lays the screen's own
+// Settings key and its workspace switch's two keys over the body, over whatever layer was shown; that
+// layer comes back as it was when its key is pressed again. The joystick walks the three keys.
+namespace
+{
+class SetupLayerTest : public LandscapeSheetTest
+{
+protected:
+	void SetUp() override
+	{
+		LandscapeSheetTest::SetUp();
+		settingsKey.onClick = [this] { ++settingsClicks; };
+		motionKey.onClick = [this] { ++motionClicks; };
+		workspacesKey.onClick = [this] { ++workspacesClicks; };
+		// As OneDeckComponent's top bar: hidden on the landscape screen until SETUP shows them.
+		for (auto* key : { &settingsKey, &motionKey, &workspacesKey })
+			screen.addChildComponent (key);
+		landscape.setSetupKeys (settingsKey, motionKey, workspacesKey);
+		landscape.setListNavigation (&list);
+		landscape.place (layout, view, library);
+	}
+
+	struct CountingList : EditorActions::Navigation
+	{
+		int steps = 0, pushes = 0;
+		bool navigate (int, int) override { ++steps; return true; }
+		bool select() override { ++pushes; return true; }
+	};
+
+	bool setupShown()
+	{
+		return view.layers().active() == layers::setupIndex && landscape.layers().active() == layers::setupIndex
+			&& landscape.setupPanel().isVisible();
+	}
+
+	void tapColumn (int layer)
+	{
+		auto& strip = landscape.layers();
+		const auto at = strip.columnBounds (layer).getCentre();
+		strip.mouseDown (pressAt (strip, at));
+		strip.mouseUp (pressAt (strip, at));
+	}
+
+	// The SETUP keys are where DeckLayout puts them, shown, and a touch at their centre reaches them.
+	void expectKeysReachable()
+	{
+		const std::vector<std::pair<juce::TextButton*, surface::Rect>> keys {
+			{ &settingsKey, layout.setup.settings }, { &motionKey, layout.setup.motion }, { &workspacesKey, layout.setup.workspaces } };
+		for (const auto& [key, place] : keys)
+		{
+			EXPECT_TRUE (key->isVisible()) << key->getButtonText();
+			EXPECT_EQ (key->getBounds(), surface::toJuce (place)) << key->getButtonText();
+			EXPECT_EQ (screen.getComponentAt (key->getBounds().getCentre()), key) << key->getButtonText() << " under the finger";
+		}
+	}
+
+	juce::TextButton settingsKey { "Settings" }, motionKey { "MOTION" }, workspacesKey { juce::String::fromUTF8 ("\xe2\x96\xbe") };
+	int settingsClicks = 0, motionClicks = 0, workspacesClicks = 0;
+	CountingList list;
+};
+}
+
+// F12, a tap on the strip's last column and the panel's key (the layer action) show the same screen.
+TEST_F (SetupLayerTest, F12AndATapShowTheSameSetup)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	const std::vector<std::pair<const char*, std::function<bool()>>> openers {
+		{ "F12", [&] { return pressKey (keyboard::layerKey (layers::setupIndex)); } },
+		{ "tap", [&] { tapColumn (layers::setupIndex); return true; } },
+		{ "action", [&] { return view.actions().apply (editor::Action::layerSelect (layers::setupIndex)); } },
+	};
+	std::optional<juce::Image> first;
+	for (const auto& [name, open] : openers)
+	{
+		ASSERT_FALSE (setupShown()) << name;
+		EXPECT_TRUE (open()) << name;
+		EXPECT_TRUE (setupShown()) << name;
+		EXPECT_EQ (landscape.setupPanel().getBounds(), surface::toJuce (layout.setup.area)) << name;
+		expectKeysReachable();
+		const auto body = snapshot().getClippedImage (surface::toJuce (layout.body)).createCopy();
+		if (first)
+			EXPECT_EQ (pixelsChanged (*first, body, body.getBounds()), 0) << name << " shows another screen";
+		else
+			first = body;
+		EXPECT_FALSE (pressKey (keyboard::layerKey (layers::setupIndex))) << name << ": shown already";
+		tapColumn (layers::setupIndex);
+		EXPECT_TRUE (setupShown()) << name << ": a touch delivered twice is one change";
+		ASSERT_TRUE (pressKey (keyboard::layerKey (layers::libraryIndex)));
+	}
+}
+
+TEST_F (SetupLayerTest, LeavingSetupRestoresTheLayerUnderIt)
+{
+	loadA3mkv ({ setpos (0, 0.0), shot (2, 2.0) });
+	// Over the library.
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::libraryIndex)));
+	EXPECT_FALSE (landscape.setupPanel().isVisible());
+	EXPECT_TRUE (library.isVisible());
+	EXPECT_FALSE (sheet().isOpen());
+	EXPECT_EQ (landscape.layers().active(), layers::libraryIndex);
+	for (auto* key : { &settingsKey, &motionKey, &workspacesKey })
+		EXPECT_FALSE (key->isVisible()) << key->getButtonText() << ": the top bar's, hidden again";
+
+	// Over the sheet, open on stem 2.
+	ASSERT_TRUE (view.actions().apply (editor::Action::stemSelect (2)));
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::threeDIndex)));
+	ASSERT_TRUE (sheet().isOpen());
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	EXPECT_TRUE (setupShown());
+	EXPECT_TRUE (sheet().isOpen()) << "SETUP lies over the sheet";
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::threeDIndex)));
+	EXPECT_FALSE (landscape.setupPanel().isVisible());
+	EXPECT_TRUE (sheet().isOpen());
+	EXPECT_EQ (sheet().selectedStem(), 2);
+	EXPECT_EQ (landscape.layers().active(), layers::threeDIndex);
+	auto* under = screen.getComponentAt (surface::toJuce (layout.editor.sphere).getCentre());
+	EXPECT_TRUE (under == &sheet() || sheet().isParentOf (under)) << "the sheet is in front again";
+
+	// The other layer from SETUP: SETUP goes, then the sheet closes.
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::libraryIndex)));
+	EXPECT_FALSE (landscape.setupPanel().isVisible());
+	EXPECT_FALSE (sheet().isOpen());
+	EXPECT_TRUE (library.isVisible());
+	EXPECT_EQ (landscape.layers().active(), layers::libraryIndex);
+}
+
+// Going to SETUP and back touches nothing of the deck: REC, the sheet, its stem, the selected event,
+// the transport.
+TEST_F (SetupLayerTest, SetupTouchesNothingOfTheDeck)
+{
+	loadA3mkv ({ setpos (1, 0.0), shot (1, 2.0) });
+	playheadAt (1.0);
+	ASSERT_TRUE (view.actions().apply (editor::Action::stemSelect (1)));
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::threeDIndex)));
+	ASSERT_TRUE (view.actions().apply (editor::Action::recToggle()));
+	ASSERT_TRUE (view.actions().apply (editor::Action::eventStep (1)));
+	const auto recording = host().isRecording();
+	const auto selected = view.eventStrip().selected();
+	const auto position = host().player().getPosition();
+	ASSERT_TRUE (recording);
+	ASSERT_GE (selected, 0);
+
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	EXPECT_EQ (host().isRecording(), recording) << "in SETUP";
+	EXPECT_TRUE (sheet().isOpen());
+	EXPECT_EQ (view.eventStrip().selected(), selected);
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::threeDIndex)));
+
+	EXPECT_EQ (host().isRecording(), recording);
+	EXPECT_TRUE (sheet().isOpen());
+	EXPECT_EQ (sheet().selectedStem(), 1);
+	EXPECT_EQ (view.eventStrip().selected(), selected);
+	EXPECT_DOUBLE_EQ (host().player().getPosition(), position);
+	EXPECT_FALSE (host().player().isPlaying());
+}
+
+// The sheet opened by E (or the EVENT push, the marker) while SETUP is shown comes to the front: SETUP
+// goes, the mark says 3D.
+TEST_F (SetupLayerTest, TheSheetOpeningLeavesSetup)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	ASSERT_TRUE (pressKey ('e'));
+	EXPECT_TRUE (sheet().isOpen());
+	EXPECT_FALSE (landscape.setupPanel().isVisible());
+	EXPECT_EQ (landscape.layers().active(), layers::threeDIndex);
+	EXPECT_FALSE (settingsKey.isVisible());
+}
+
+// The keys are the screen's own: a touch reaches them (they lie over the panel), and the joystick walks
+// them, down to the last and back, its push their click. Out of SETUP the joystick is the list's again.
+TEST_F (SetupLayerTest, TheJoystickWalksTheSetupKeys)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	auto& actions = view.actions();
+	ASSERT_TRUE (actions.apply (editor::Action::navigate (0, -1)));
+	ASSERT_EQ (list.steps, 1) << "the library's, before SETUP";
+
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	EXPECT_EQ (landscape.setupFocus().focused(), setup::Key::settings);
+	EXPECT_TRUE (pressKey (keyboard::enterKey)) << "Enter is the stick's push";
+	EXPECT_EQ (settingsClicks, 1);
+	EXPECT_TRUE (actions.apply (editor::Action::navigate (0, -1)));
+	EXPECT_TRUE (actions.apply (editor::Action::select()));
+	EXPECT_EQ (motionClicks, 1);
+	EXPECT_TRUE (actions.apply (editor::Action::navigate (0, -1)));
+	EXPECT_TRUE (actions.apply (editor::Action::select()));
+	EXPECT_EQ (workspacesClicks, 1);
+	EXPECT_FALSE (actions.apply (editor::Action::navigate (0, -1))) << "the last key";
+	EXPECT_TRUE (actions.apply (editor::Action::navigate (0, 1)));
+	EXPECT_EQ (landscape.setupFocus().focused(), setup::Key::motion);
+	EXPECT_EQ (list.steps, 1) << "the list did not move under SETUP";
+	EXPECT_EQ (list.pushes, 0);
+
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::libraryIndex)));
+	EXPECT_TRUE (actions.apply (editor::Action::navigate (0, -1)));
+	EXPECT_EQ (list.steps, 2) << "the list's again";
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	EXPECT_EQ (landscape.setupFocus().focused(), setup::Key::settings) << "each SETUP starts on Settings";
+}
+
+// The portrait screen has no SETUP: leaving landscape takes it down, the key does nothing there, and the
+// joystick is the list's.
+TEST_F (SetupLayerTest, PortraitHasNoSetup)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	landscape.hide();
+	EXPECT_FALSE (landscape.setupPanel().isVisible());
+	EXPECT_EQ (view.layers().active(), layers::libraryIndex);
+	EXPECT_FALSE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	EXPECT_EQ (view.layers().active(), layers::libraryIndex);
+	EXPECT_TRUE (view.actions().apply (editor::Action::navigate (0, -1)));
+	EXPECT_EQ (list.steps, 1);
+}
+
+// SETUP over the library: the three keys under the SETUP key, the focus ring on Settings, the strip's
+// SETUP marked. With STEMDECK_SNAPSHOT_DIR set, one-deck-landscape-setup.png for the maintainer's eye.
+TEST_F (SetupLayerTest, PaintsTheSetupLayer)
+{
+	loadA3mkv ({ setpos (1, 0.0), setpos (0, 0.0, 70.0), setpos (2, 0.0, -110.0), setpos (3, 0.0, 150.0) });
+	library.setOneDeck (Theme::deck (0));
+	library.setFolder (dir.dir);
+	view.refresh();
+	const auto before = snapshot();
+	ASSERT_TRUE (pressKey (keyboard::layerKey (layers::setupIndex)));
+	const auto image = snapshot();
+	for (const auto& key : { layout.setup.settings, layout.setup.motion, layout.setup.workspaces })
+		EXPECT_GT (lumaVariance (image, surface::toJuce (key)), 1.0) << "a key with its name";
+	const auto column = [this] (int i) { return surface::toJuce (layout.top.column (i)); };
+	EXPECT_GT (brightestIn (image, column (layers::setupIndex)), brightestIn (image, column (layers::threeDIndex)))
+		<< "SETUP marked";
+	// The library under the panel is gone from sight: left of the keys the body is plain.
+	const auto beside = surface::toJuce (layout.body).withRight (surface::toJuce (layout.setup.settings).getX() - layout.editor.keyGap);
+	EXPECT_LT (lumaVariance (image, beside), 1.0);
+	EXPECT_GT (pixelsChanged (before, image, beside), 0);
+	// The focus ring around Settings: a gap's width outside it, drawn.
+	const auto settings = surface::toJuce (layout.setup.settings);
+	const auto ring = settings.expanded (layout.editor.keyGap / 2).removeFromTop (layout.editor.keyGap / 2);
+	EXPECT_GT (brightestIn (image, ring), brightestIn (image, beside) + 0.2f) << "the joystick's focus is seen";
+
+	const auto directory = juce::SystemStats::getEnvironmentVariable ("STEMDECK_SNAPSHOT_DIR", {});
+	if (directory.isEmpty())
+		return;
+	const auto file = juce::File (directory).getChildFile ("one-deck-landscape-setup.png");
 	ASSERT_TRUE (file.getParentDirectory().createDirectory().wasOk());
 	file.deleteFile();
 	juce::FileOutputStream stream (file);

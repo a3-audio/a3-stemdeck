@@ -150,6 +150,13 @@ bool OneDeckView::takeShift()
 	return now;
 }
 
+void OneDeckView::setupChanged (bool shown)
+{
+	layerModel.setupChanged (shown);
+	if (onLayerChanged != nullptr)
+		onLayerChanged();
+}
+
 bool OneDeckView::spaceKey (bool down, bool typing)
 {
 	const auto pressed = down && ! spaceWasDown && ! typing;

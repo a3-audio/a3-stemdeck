@@ -296,6 +296,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckEditor.cpp
     ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
+    ${CMAKE_SOURCE_DIR}/Source/SetupFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogStepper.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/LayerModel.cpp

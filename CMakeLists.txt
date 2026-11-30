@@ -188,6 +188,7 @@ target_sources(StemDeck PRIVATE
     Source/DeckEditor.cpp
     Source/ValueFocus.cpp
     Source/StickNavigator.cpp
+    Source/SetupFocus.cpp
     Source/JogStepper.cpp
     Source/OnScreenKeyboard.cpp
     Source/OnScreenKeys.cpp

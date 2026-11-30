@@ -100,6 +100,8 @@ public:
 	// reach them through actions(). `onLayerChanged` runs after the active layer moved.
 	const layers::LayerModel& layers() const { return layerModel; }
 	std::function<void()> onLayerChanged;
+	// The SETUP panel (Task 12.9, the landscape screen's) shown or gone: the model hears it.
+	void setupChanged (bool shown);
 
 	// The landscape deck screen (OneDeckLandscape): the view is the waveform stack only; the
 	// panel, the columns, the strip and the meters wait for their menu layers. Off: as before.
