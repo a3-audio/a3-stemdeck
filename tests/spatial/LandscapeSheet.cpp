@@ -153,6 +153,24 @@ protected:
 		ASSERT_TRUE (host().hasGrid());
 		view.setSet (sets[0]);
 		view.eventStrip().refresh();
+		waitForTheWaveform();
+	}
+
+	// The thumbnails fill in on their own thread after setSet: wait until the waveform stack paints
+	// the same twice, so a picture before and after an action differs only by the action.
+	void waitForTheWaveform()
+	{
+		const auto waves = surface::toJuce (layout.waves);
+		auto previous = snapshot().getClippedImage (waves).createCopy();
+		for (int tries = 0; tries < 100; ++tries)
+		{
+			juce::Thread::sleep (50);
+			auto now = snapshot().getClippedImage (waves).createCopy();
+			if (pixelsChanged (previous, now, now.getBounds()) == 0)
+				return;
+			previous = now;
+		}
+		FAIL() << "the waveform never settled";
 	}
 
 	void playheadAt (double beat) { host().player().setPosition (beat * 60.0 / bpm); }
