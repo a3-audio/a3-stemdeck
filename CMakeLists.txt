@@ -183,6 +183,7 @@ target_sources(StemDeck PRIVATE
     Source/KeyboardPolicy.cpp
     Source/KeyboardBinding.cpp
     Source/EditorActions.cpp
+    Source/DeckEditor.cpp
     Source/OnScreenKeyboard.cpp
     Source/OnScreenKeys.cpp
     Source/WorkspacePanel.cpp

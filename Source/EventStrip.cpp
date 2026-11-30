@@ -199,17 +199,21 @@ void EventStrip::toggleQuantize()
 }
 
 // Whole beats from where the event stands; a taken slot keeps it where it is.
-void EventStrip::nudge (Nudge which)
+bool EventStrip::nudge (Nudge which)
 {
 	const auto index = selected();
 	if (index < 0)
-		return;
+		return false;
 	const auto beats = nudgeBeats (which);
 	if (! host.changeEvents ([index, beats] (stemevents::EventList& list) { return list.nudge (index, beats); }))
-		return refused (slotTakenUntil);
+	{
+		refused (slotTakenUntil);
+		return false;
+	}
 	selection->second += beats;
 	showLights();
 	showEvents();
+	return true;
 }
 
 void EventStrip::toggleActive()

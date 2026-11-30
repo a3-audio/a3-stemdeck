@@ -26,6 +26,9 @@
 #include "DeckHost.h"
 #include "EventStrip.h"
 #include "EventSheet.h"
+#include "DeckEditor.h"
+#include "EditorActions.h"
+#include "KeyboardBinding.h"
 #include "Theme.h"
 #include "LibraryGrids.h"
 #include "TempoAnalysis.h"
@@ -174,6 +177,11 @@ private:
 	// the band and the library; one open at a time.
 	std::array<std::unique_ptr<EventSheet>, numDecks> eventSheets;
 	void toggleSheet (int deckIndex, int stem);
+	// Each deck's editor as the keyboard (and later the deck's panel) drives it (EditorActions.h).
+	std::array<std::unique_ptr<DeckEditor>, numDecks> deckEditors;
+	std::array<std::unique_ptr<EditorActions>, numDecks> editorActions;
+	// The deck the editor's keys work on: the one whose sheet is open, else the one last opened.
+	int editorDeck = 0;
 
 	juce::TextButton settingsButton { "Settings" };
 	OnScreenKeys keys;   // KEYS and onboard
@@ -187,9 +195,9 @@ private:
 	std::array<juce::Rectangle<int>, numDecks> deckTiles;   // each deck's tile in the band
 	std::array<surface::DeckLine, numDecks> deckLines;   // each deck's colour line around its volume fader
 
-	// Keyboard: edge-detected so held keys don't repeat.
-	struct KeyBinding { int key; std::function<void (bool down)> action; bool wasDown = false; };
-	std::vector<KeyBinding> keyBindings;
+	// Keyboard: the one key table (KeyboardBinding.h), edge-detected so held keys don't repeat.
+	keyboard::KeyboardBinding keyTable;
+	void runKey (const keyboard::Command&);
 
 	// The preview of the audible deck, from each deck's sections (DeckHost),
 	// goes to Motion through Core on every downbeat and on any change

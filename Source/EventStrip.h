@@ -68,17 +68,17 @@ public:
 	OneShotKeys::EventLink eventLink (int stem);
 
 	// The track's edits back and forth (DeckHost::undoEvents), from the
-	// keyboard and later the editor sheet: the markers are redrawn at once, a
+	// keyboard (KeyboardBinding) and the editor sheet: the markers are redrawn at once, a
 	// selected slot an undo emptied is dropped (a selection whose event is still
 	// there stays) and an armed DELETE lets go. Nothing to undo: nothing
 	// happens and nothing is said.
 	void undo();
 	void redo();
-	// The keyboard's keys for them, per deck as the play and cue keys are
-	// (MainComponent: D/L play, S/K cue): Z/X on deck A, M/, on deck B, the
-	// same place under each hand.
-	static int undoCharacter (int deckIndex) { return deckIndex == 0 ? 'z' : 'm'; }
-	static int redoCharacter (int deckIndex) { return deckIndex == 0 ? 'x' : ','; }
+
+	// What the 3D REC and nudge keys do, also from the editor's other controls (DeckEditor).
+	// A nudge is false without a selection or onto a taken slot (the note says SLOT TAKEN).
+	void toggleRecording();
+	bool nudge (Nudge);
 
 	// Reads the deck into the keys' lights and the note: the owner's timer.
 	void refresh();
@@ -105,10 +105,8 @@ public:
 
 private:
 	void tapMarker (int index);
-	void toggleRecording();
 	void toggleEvents();
 	void toggleQuantize();
-	void nudge (Nudge);
 	void toggleActive();
 	void pressDelete();
 	void selectSlot (std::optional<std::pair<int, double>> slot);

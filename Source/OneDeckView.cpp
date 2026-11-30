@@ -149,17 +149,13 @@ bool OneDeckView::spaceKey (bool down, bool typing)
 	return pressed;
 }
 
-bool OneDeckView::historyKeys (bool undoDown, bool redoDown, bool typing)
+bool OneDeckView::editorKeys (const std::vector<keyboard::Command>& commands)
 {
-	const auto undoPressed = undoDown && ! undoWasDown && ! typing;
-	const auto redoPressed = redoDown && ! redoWasDown && ! typing;
-	undoWasDown = undoDown;
-	redoWasDown = redoDown;
-	if (undoPressed)
-		events.undo();
-	if (redoPressed)
-		events.redo();
-	return undoPressed || redoPressed;
+	auto acted = false;
+	for (const auto& command : commands)
+		if (command.kind == keyboard::Command::Kind::editor)
+			acted = editorActions.apply (command.action) || acted;
+	return acted;
 }
 
 void OneDeckView::setSet (const StemSet& set)

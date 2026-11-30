@@ -59,7 +59,8 @@ public:
 
 	void paint (juce::Graphics&) override;
 	void resized() override;
-	// Space is PLAY (OneDeckView::spaceKey), edge-detected, never while a text field has the focus.
+	// Space is PLAY (OneDeckView::spaceKey), the editor's keys are KeyboardBinding's
+	// (OneDeckView::editorKeys); edge-detected, never while a text field has the focus.
 	bool keyPressed (const juce::KeyPress&) override;
 	bool keyStateChanged (bool isKeyDown) override;
 
@@ -134,6 +135,7 @@ private:
 	std::array<DoublePress, StemDeckPlayer::numStems> gainPushes;   // the GAIN encoder's push: twice = reset
 
 	OneDeckView view { deckAudio, formatManager, instance.letter - 'A' };
+	keyboard::KeyboardBinding keyTable;
 	juce::Label deckLabel, deviceStatus;
 	juce::TextButton autoDjButton { "AUTO DJ" }, syncSourceButton { "SYNC: DECK" }, settingsButton { "Settings" };
 	OnScreenKeys keys;   // KEYS and onboard: the rig has no real keyboard

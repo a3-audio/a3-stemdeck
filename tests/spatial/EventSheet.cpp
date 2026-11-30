@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 
 #include "A3mkvFixture.h"
+#include "DeckEditor.h"
+#include "EditorActions.h"
 #include "EventSheet.h"
 #include "EventStrip.h"
 #include "OneDeckAudio.h"
@@ -466,6 +468,37 @@ TEST_F (EventSheetTest, UndoRedoKeysWork)
 	sheet.redoKey().onClick();
 	EXPECT_NEAR (documentEvents()[0].azimuth, 70.0, 1.5);
 	EXPECT_EQ (sheet.selectedStem(), 0);
+}
+
+// The editor's keys (EditorActions through DeckEditor) reach the open sheet: the stem keys pick its
+// stem, UNDO and REDO are its own, the sheet key closes it, and its stem stays the edited one.
+TEST_F (EventSheetTest, EditorKeysDriveTheOpenSheet)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	auto toggles = 0;
+	DeckEditor deck (audio.host(), strip, &sheet, [this, &toggles] (int stem) { ++toggles; sheet.openOrClose (stem); });
+	EditorActions actions (deck);
+
+	EXPECT_TRUE (actions.apply (editor::Action::stemSelect (2)));
+	EXPECT_FALSE (sheet.isOpen());
+	EXPECT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	ASSERT_TRUE (sheet.isOpen());
+	EXPECT_EQ (sheet.selectedStem(), 2) << "opened on the edited stem";
+	EXPECT_TRUE (actions.apply (editor::Action::stemSelect (0)));
+	EXPECT_EQ (sheet.selectedStem(), 0) << "the sheet's stem key";
+
+	dragBlob ({ { 70.0, 10.0 } });
+	ASSERT_NEAR (documentEvents()[0].azimuth, 70.0, 1.5);
+	EXPECT_TRUE (actions.apply (editor::Action::undo()));
+	EXPECT_EQ (documentEvents()[0].azimuth, 0.0);
+	EXPECT_FALSE (sheet.undoKey().isEnabled()) << "the sheet saw it at once";
+	EXPECT_TRUE (actions.apply (editor::Action::redo()));
+	EXPECT_NEAR (documentEvents()[0].azimuth, 70.0, 1.5);
+
+	EXPECT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	EXPECT_FALSE (sheet.isOpen());
+	EXPECT_EQ (deck.stem(), 0) << "the stem it was on stays the edited one";
+	EXPECT_EQ (toggles, 2);
 }
 
 TEST_F (EventSheetTest, DeletePathClearsThePathInOneStep)

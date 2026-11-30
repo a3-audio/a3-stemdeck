@@ -3,8 +3,11 @@
 #include <gtest/gtest.h>
 
 #include "A3mkvFixture.h"
+#include "DeckEditor.h"
+#include "EditorActions.h"
 #include "EventMarkers.h"
 #include "EventStrip.h"
+#include "KeyboardBinding.h"
 #include "OneDeckAudio.h"
 #include "OneDeckView.h"
 #include "StemThumbnails.h"
@@ -16,6 +19,7 @@
 
 #include <a3t/Sidecar.h>
 
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1172,15 +1176,11 @@ TEST_F (EventStripTest, SelectionNeverDanglesAfterUndo)
 		EXPECT_FALSE (strip.nudgeKey ((EventStrip::Nudge) n).isEnabled());
 }
 
-// The keyboard: Z undoes on deck A (M on deck B), X redoes (, on deck B); on
-// the key going down only, never while typing.
+// The keyboard (KeyboardBinding): Z undoes on deck A (M on deck B), X redoes (, on deck B), and
+// SHIFT turns an undo key into redo; on the key going down only, never while typing. The one-deck
+// screen has one deck, which either hand's keys reach.
 TEST_F (EventStripTest, KeyboardBindingTriggersUndo)
 {
-	EXPECT_EQ (EventStrip::undoCharacter (0), 'z');
-	EXPECT_EQ (EventStrip::redoCharacter (0), 'x');
-	EXPECT_EQ (EventStrip::undoCharacter (1), 'm');
-	EXPECT_EQ (EventStrip::redoCharacter (1), ',');
-
 	OneDeckView view (audio, formats, 0);
 	view.setSize (756, 718);
 	ASSERT_TRUE (host().changeEvents ([] (stemevents::EventList& list)
@@ -1192,16 +1192,124 @@ TEST_F (EventStripTest, KeyboardBindingTriggersUndo)
 	}));
 	view.eventStrip().refresh();
 
-	EXPECT_FALSE (view.historyKeys (true, false, true)) << "typing: a z in the search is a z";
+	keyboard::KeyboardBinding binding;
+	std::set<int> down;
+	bool shift = false;
+	const auto keys = [&] (bool typing)
+	{
+		return view.editorKeys (binding.update ([&down] (int key) { return down.count (key) > 0; }, shift, typing));
+	};
+
+	down = { 'z' };
+	EXPECT_FALSE (keys (true)) << "typing: a z in the search is a z";
 	EXPECT_EQ (events().size(), 1u);
-	EXPECT_FALSE (view.historyKeys (false, false, false));
-	EXPECT_TRUE (view.historyKeys (true, false, false));
+	down.clear();
+	EXPECT_FALSE (keys (false));
+	down = { 'z' };
+	EXPECT_TRUE (keys (false));
 	EXPECT_TRUE (events().empty()) << "undone";
-	EXPECT_FALSE (view.historyKeys (true, false, false)) << "held: no second undo";
-	EXPECT_FALSE (view.historyKeys (false, false, false));
-	EXPECT_TRUE (view.historyKeys (false, true, false));
-	EXPECT_EQ (events().size(), 1u) << "redone";
+	EXPECT_FALSE (keys (false)) << "held: no second undo";
+	down.clear();
+	EXPECT_FALSE (keys (false));
+	down = { ',' };
+	EXPECT_TRUE (keys (false));
+	EXPECT_EQ (events().size(), 1u) << "redone with deck B's redo key: the one deck";
 	EXPECT_TRUE (host().canUndoEvents());
+
+	down = { 'm' };
+	EXPECT_TRUE (keys (false));
+	EXPECT_TRUE (events().empty()) << "deck B's undo key: the one deck";
+	down.clear();
+	keys (false);
+	shift = true;
+	down = { 'z' };
+	EXPECT_TRUE (keys (false));
+	EXPECT_EQ (events().size(), 1u) << "SHIFT + Z redoes";
+	shift = false;
+	down.clear();
+	keys (false);
+	down = { 'd' };
+	EXPECT_FALSE (keys (false)) << "deck A's PLAY key is the two-deck screen's; this screen plays on space";
+}
+
+// A shot fired from the keyboard is the pad's own press: 3D REC on and the deck standing, it places
+// one event at the playhead, as a tap on the pad does, and one undo takes it back.
+TEST_F (EventStripTest, SameActionFromKeyboardAndTouchGivesOneUndoStep)
+{
+	strip.recKey().onClick();
+	ASSERT_TRUE (host().placesPresses());
+	host().player().setPosition (2.0 * 60.0 / bpm);
+	constexpr int stem = 1;
+
+	// The touch: the stem's pad, wired as the two-deck screen's popup wires it.
+	OneShotKeys pads (host().spatialPorts().motion(), stem, [] { return false; });
+	pads.onPressed = [this] (motionlite::Shape shape, bool shift, std::uint64_t seed) { strip.pressRecorded (stem, shape, shift, seed); };
+	pads.placesOnly = [this] { return host().placesPresses(); };
+	pads.event = strip.eventLink (stem);
+	pads.press (motionlite::Shape::rise);
+	ASSERT_EQ (events().size(), 1u);
+	const auto byTouch = events()[0];
+	strip.undo();
+	ASSERT_TRUE (events().empty());
+	ASSERT_FALSE (host().canUndoEvents());
+
+	// The keyboard: F2 picks the stem, R fires RISE.
+	DeckEditor deck (host(), strip);
+	EditorActions actions (deck);
+	keyboard::KeyboardBinding binding;
+	std::set<int> down;
+	const auto press = [&] (int key)
+	{
+		down = { key };
+		for (const auto& command : binding.update ([&down] (int k) { return down.count (k) > 0; }, false, false))
+			actions.apply (command.action);
+		down.clear();
+		binding.update ([&down] (int k) { return down.count (k) > 0; }, false, false);
+	};
+	press (keyboard::functionKey (stem + 1));
+	EXPECT_EQ (deck.stem(), stem);
+	press ('r');
+	ASSERT_EQ (events().size(), 1u);
+	EXPECT_EQ (events()[0].stem, byTouch.stem);
+	EXPECT_EQ (events()[0].beat, byTouch.beat);
+	EXPECT_EQ (events()[0].shape, byTouch.shape);
+	EXPECT_EQ (strip.selected(), 0) << "placed and selected, as the touch's";
+
+	host().undoEvents();
+	EXPECT_TRUE (events().empty()) << "one undo step";
+	EXPECT_FALSE (host().canUndoEvents());
+}
+
+// The EVENT keys walk the strip's selection over the edited stem's events; with SHIFT they nudge
+// the selected one a beat, as the strip's 1 BEAT keys do; 3D REC is the strip's key.
+TEST_F (EventStripTest, KeyboardStepsNudgesAndArmsThroughTheStrip)
+{
+	addEvent (0, 2.0);
+	addEvent (1, 3.0);
+	addEvent (0, 5.0);
+	DeckEditor deck (host(), strip);
+	EditorActions actions (deck);
+
+	EXPECT_TRUE (actions.apply (editor::Action::eventStep (1)));
+	EXPECT_EQ (strip.selected(), 0);
+	EXPECT_TRUE (actions.apply (editor::Action::eventStep (1)));
+	EXPECT_EQ (strip.selected(), 2) << "stem 1's event is passed";
+	EXPECT_FALSE (actions.apply (editor::Action::eventStep (1))) << "the stem's last";
+
+	EXPECT_TRUE (actions.apply (editor::Action::nudge (-1)));
+	ASSERT_EQ (events().size(), 3u);
+	EXPECT_DOUBLE_EQ (events()[2].beat, 4.0);
+	EXPECT_EQ (strip.selected(), 2) << "the nudged event stays selected";
+	strip.undo();
+	ASSERT_EQ (events().size(), 3u);
+	EXPECT_DOUBLE_EQ (events()[2].beat, 5.0) << "one undo step";
+
+	ASSERT_FALSE (host().isRecording());
+	EXPECT_TRUE (actions.apply (editor::Action::recToggle()));
+	EXPECT_TRUE (host().isRecording());
+	EXPECT_TRUE (strip.recKey().getToggleState()) << "the strip's key shows it";
+	EXPECT_TRUE (actions.apply (editor::Action::recToggle()));
+	EXPECT_FALSE (host().isRecording());
 }
 
 // An undo is a change: the save second starts again, and the file follows the

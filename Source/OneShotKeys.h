@@ -86,6 +86,12 @@ public:
 	// A pad presses at the release of a tap (Button's default), so a finger
 	// that goes on to swipe has pressed nothing.
 	void press (motionlite::Shape);
+	// What a press on `stem`'s `shape` pad does, from any control (DeckEditor: the keyboard, later
+	// the panel): the pad's own rules, with `takeNow` asked only when the press fires or places.
+	enum class Pressed { editedEvent, placed, fired };
+	static Pressed pressShot (DeckMotion&, int stem, motionlite::Shape, const std::function<bool()>& takeNow,
+							  bool placesOnly, const EventLink& event,
+							  const std::function<void (motionlite::Shape, bool, std::uint64_t)>& onPressed);
 	// What a swipe on any shape pad does: sideways the stem's direction (left
 	// reversed), up a tempo step faster, down one slower. Shown at once.
 	void swiped (OrbitSwipe::Result);
@@ -110,7 +116,6 @@ private:
 	std::optional<stemevents::Shot> shownEvent() const;
 	// False without a shown event: the key is the stem's.
 	bool editEvent (stemevents::ShotKey);
-	bool editEventShape (motionlite::Shape);
 	void editEvent (const stemevents::Shot&);
 	void setDirection (bool reversed);
 	void setSpeed (double speed);

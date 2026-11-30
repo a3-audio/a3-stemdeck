@@ -3,8 +3,11 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include "DeckEditor.h"
 #include "DeckPanel.h"
+#include "EditorActions.h"
 #include "EventStrip.h"
+#include "KeyboardBinding.h"
 #include "LevelMeter.h"
 #include "OneDeckAudio.h"
 #include "StemColumn.h"
@@ -80,10 +83,9 @@ public:
 	// pressed on the key going down only -- never on a repeat, never while
 	// typing (a space in the library's search is a space). True when pressed.
 	bool spaceKey (bool down, bool typing);
-	// The event strip's undo and redo from the keyboard
-	// (EventStrip::undoCharacter, redoCharacter), the same way: on the key going
-	// down only, never while typing. True when one of them was pressed.
-	bool historyKeys (bool undoDown, bool redoDown, bool typing);
+	// The editor's keys (KeyboardBinding), whichever deck they name: this screen has one. The deck
+	// keys (play, cue, mute) are the two-deck screen's and are left alone. True when one acted.
+	bool editorKeys (const std::vector<keyboard::Command>&);
 
 	void paint (juce::Graphics&) override;
 	void resized() override;
@@ -99,12 +101,13 @@ private:
 	DeckPanel panel;
 	juce::TextButton shiftKey { "SHIFT" };
 	EventStrip events;   // after the waveform, which shows its markers
+	DeckEditor editor { audio.host(), events };   // no sheet on this screen
+	EditorActions editorActions { editor };
 	std::array<std::unique_ptr<StemColumn>, StemDeckPlayer::numStems> columns;
 	OneDeckOutputs outputRow;
 	juce::Rectangle<int> deckCard;   // the deck panel's card, under DeckPanel and its band parts
 	juce::Rectangle<int> transportTile;   // under the transport keys in the foot row
 	bool spaceWasDown = false;
-	bool undoWasDown = false, redoWasDown = false;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OneDeckView)
 };

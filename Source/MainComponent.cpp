@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "KeyboardJuce.h"
 #include "AppSettings.h"
 #include "CoreTruth.h"
 #include "DeckLinks.h"
@@ -90,6 +91,9 @@ MainComponent::MainComponent()
 		sheet->setLibrary (&library);
 		addChildComponent (*sheet);
 		eventStrips[(size_t) d]->onOpenSheet = [this, d] (int stem) { toggleSheet (d, stem); };
+		deckEditors[(size_t) d] = std::make_unique<DeckEditor> (hosts[(size_t) d], *eventStrips[(size_t) d], sheet.get(),
+																[this, d] (int stem) { toggleSheet (d, stem); });
+		editorActions[(size_t) d] = std::make_unique<EditorActions> (*deckEditors[(size_t) d]);
 	}
 
 	library.onLoadSet = [this] (const StemSet& set, int deckIndex) { loadSet (set, deckIndex); };
@@ -154,26 +158,6 @@ MainComponent::MainComponent()
 	addChildComponent (pioPlayer);
 	if (const auto player = appProperties.getUserSettings()->getIntValue ("pioPlayer", 0); player > 0)
 		pioClock.choosePlayer (player);
-
-	// Mixxx-like keys: D/L play, S/K cue (hold to preview), 1-4 / 7-0 stem mutes.
-	const auto bind = [this] (int key, std::function<void (bool)> action) { keyBindings.push_back ({ key, std::move (action) }); };
-	bind ('d', [this] (bool down) { if (down) deckA.playPressed(); });
-	bind ('l', [this] (bool down) { if (down) deckB.playPressed(); });
-	bind ('s', [this] (bool down) { down ? deckA.cuePressed() : deckA.cueReleased(); });
-	bind ('k', [this] (bool down) { down ? deckB.cuePressed() : deckB.cueReleased(); });
-
-	for (int s = 0; s < StemSet::numStems; ++s)
-	{
-		bind ('1' + s, [this, s] (bool down) { if (down) mixer.strip (0).toggleMute (s); });
-		bind ("7890"[s], [this, s] (bool down) { if (down) mixer.strip (1).toggleMute (s); });
-	}
-
-	// The event strips' undo and redo, the same place under each hand: Z/X and M/,.
-	for (int d = 0; d < numDecks; ++d)
-	{
-		bind (EventStrip::undoCharacter (d), [this, d] (bool down) { if (down) eventStrips[(size_t) d]->undo(); });
-		bind (EventStrip::redoCharacter (d), [this, d] (bool down) { if (down) eventStrips[(size_t) d]->redo(); });
-	}
 
 	createSpatialPorts();
 	for (int d = 0; d < numDecks; ++d)
@@ -1341,6 +1325,7 @@ void MainComponent::resized()
 // The other deck's sheet closes first: one sheet, one deck, at a time.
 void MainComponent::toggleSheet (int deckIndex, int stem)
 {
+	editorDeck = deckIndex;
 	eventSheets[(size_t) (1 - deckIndex)]->close();
 	eventSheets[(size_t) deckIndex]->openOrClose (stem);
 }
@@ -1348,33 +1333,31 @@ void MainComponent::toggleSheet (int deckIndex, int stem)
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
 	// Handled edge-triggered in keyStateChanged; swallow the repeats here.
-	for (const auto& binding : keyBindings)
-		if (key.getTextCharacter() == binding.key)
-			return true;
-
-	return false;
+	return keyboard::KeyboardBinding::binds (keyboard::keyOf (key));
 }
 
 bool MainComponent::keyStateChanged (bool)
 {
 	// Typing in the search box must not trigger the decks.
-	if (dynamic_cast<juce::TextEditor*> (getCurrentlyFocusedComponent()) != nullptr)
-		return false;
+	const auto typing = dynamic_cast<juce::TextEditor*> (getCurrentlyFocusedComponent()) != nullptr;
+	const auto commands = keyTable.update (keyboard::isDownNow, keyboard::shiftNow(), typing);
+	for (const auto& command : commands)
+		runKey (command);
+	return ! commands.empty();
+}
 
-	bool handled = false;
-
-	for (auto& binding : keyBindings)
+void MainComponent::runKey (const keyboard::Command& command)
+{
+	using Kind = keyboard::Command::Kind;
+	const auto deck = command.deck == keyboard::editorDeck ? editorDeck : command.deck;
+	if (deck < 0 || deck >= numDecks)
+		return;
+	auto& panel = *decks[(size_t) deck];
+	switch (command.kind)
 	{
-		const bool down = juce::KeyPress::isKeyCurrentlyDown (binding.key)
-					   || juce::KeyPress::isKeyCurrentlyDown (juce::CharacterFunctions::toUpperCase ((juce::juce_wchar) binding.key));
-
-		if (down != binding.wasDown)
-		{
-			binding.wasDown = down;
-			binding.action (down);
-			handled = true;
-		}
+		case Kind::play:   panel.playPressed(); break;
+		case Kind::cue:    command.down ? panel.cuePressed() : panel.cueReleased(); break;
+		case Kind::mute:   mixer.strip (deck).toggleMute (command.stem); break;
+		case Kind::editor: editorActions[(size_t) deck]->apply (command.action); break;
 	}
-
-	return handled;
 }

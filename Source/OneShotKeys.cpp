@@ -147,23 +147,40 @@ juce::String OneShotKeys::speedName (double speed)
 void OneShotKeys::press (motionlite::Shape shape)
 {
 	const auto places = placesOnly != nullptr && placesOnly();
-	if (! places && editEventShape (shape))
-		return;
-	const auto now = takeShift != nullptr && takeShift();
+	if (pressShot (motion, stem, shape, takeShift, places, event, onPressed) == Pressed::editedEvent)
+		refresh();
+}
+
+OneShotKeys::Pressed OneShotKeys::pressShot (DeckMotion& deckMotion, int stemIndex, motionlite::Shape shape,
+											 const std::function<bool()>& takeNow, bool placesOnly, const EventLink& event,
+											 const std::function<void (motionlite::Shape, bool, std::uint64_t)>& onPressed)
+{
+	if (! placesOnly && event.shown != nullptr)
+	{
+		if (auto shot = event.shown())
+		{
+			shot->shape = shape;
+			if (event.edit != nullptr)
+				event.edit (*shot);
+			return Pressed::editedEvent;
+		}
+	}
+	const auto now = takeNow != nullptr && takeNow();
 	const auto seed = (std::uint64_t) juce::Random::getSystemRandom().nextInt64();
-	if (places)
+	if (placesOnly)
 	{
 		if (onPressed != nullptr)
 			onPressed (shape, now, seed);
-		return;
+		return Pressed::placed;
 	}
 	// Only a press that starts or arms a shot is an event: one that stops the
 	// running shape or takes back an armed press would restart the stem or
 	// hit the taken slot. A press the full queue refused never plays, so it is
 	// not recorded either.
-	const bool startsAShot = motion.padState (stem, shape) == motionlite::PadState::idle;
-	if (motion.press (stem, shape, now, seed) && startsAShot && onPressed != nullptr)
+	const bool startsAShot = deckMotion.padState (stemIndex, shape) == motionlite::PadState::idle;
+	if (deckMotion.press (stemIndex, shape, now, seed) && startsAShot && onPressed != nullptr)
 		onPressed (shape, now, seed);
+	return Pressed::fired;
 }
 
 void OneShotKeys::swiped (OrbitSwipe::Result result)
@@ -210,16 +227,6 @@ bool OneShotKeys::editEvent (stemevents::ShotKey key)
 	if (! shot)
 		return false;
 	editEvent (stemevents::afterKey (*shot, key));
-	return true;
-}
-
-bool OneShotKeys::editEventShape (motionlite::Shape shape)
-{
-	auto shot = shownEvent();
-	if (! shot)
-		return false;
-	shot->shape = shape;
-	editEvent (*shot);
 	return true;
 }
 
