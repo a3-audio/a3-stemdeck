@@ -22,7 +22,7 @@ namespace layers
 			{ "FX", false },
 			{ "CLIPS", false },
 			{ "SYNC", false },
-			{ "SETUP", false },
+			{ "SETUP", true },
 		} };
 
 		constexpr bool inRange (int index) { return index >= 0 && index < count; }
@@ -38,15 +38,31 @@ namespace layers
 		return inRange (index) && all[(std::size_t) index].implemented;
 	}
 
+	int LayerModel::active() const
+	{
+		return setupOpen ? setupIndex : sheetOpen ? threeDIndex : libraryIndex;
+	}
+
 	Effect LayerModel::select (int index) const
 	{
-		if (! implemented (index) || index == activeIndex)
+		if (! implemented (index) || index == active())
 			return Effect::nothing;
+		if (index == setupIndex)
+			return Effect::openSetup;
+		if (setupOpen)
+			return Effect::closeSetup;
 		return index == threeDIndex ? Effect::openSheet : Effect::closeSheet;
 	}
 
 	void LayerModel::sheetChanged (bool open)
 	{
-		activeIndex = open ? threeDIndex : libraryIndex;
+		sheetOpen = open;
+		if (open)
+			setupOpen = false;
+	}
+
+	void LayerModel::setupChanged (bool shown)
+	{
+		setupOpen = shown;
 	}
 }

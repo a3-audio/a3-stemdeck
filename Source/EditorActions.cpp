@@ -55,17 +55,34 @@ bool EditorActions::apply (const editor::Action& action)
 	return false;
 }
 
-// The model says what the key asks; the mark moves when the sheet tells the model it opened or
-// closed, so a key that did nothing leaves the strip as it was.
+// The model says what the key asks; the mark moves when the sheet or the SETUP panel tells the model
+// it changed, so a key that did nothing leaves the strip as it was. Leaving SETUP is a first step: the
+// model is asked again for what the key does from the layer under it.
 bool EditorActions::selectLayer (int layer)
 {
 	if (layerModel == nullptr)
 		return false;
-	switch (layerModel->select (layer))
+	const auto first = layerModel->select (layer);
+	if (! carryOut (first))
+		return false;
+	if (first == layers::Effect::closeSetup)
+		carryOut (layerModel->select (layer));
+	return true;
+}
+
+bool EditorActions::carryOut (layers::Effect effect)
+{
+	switch (effect)
 	{
 		case layers::Effect::openSheet:
 		case layers::Effect::closeSheet:
 			editor.toggleSheet (editor.stem());
+			return true;
+		case layers::Effect::openSetup:
+		case layers::Effect::closeSetup:
+			if (setup == nullptr)
+				return false;
+			setup->showSetup (effect == layers::Effect::openSetup);
 			return true;
 		case layers::Effect::nothing:
 			return false;

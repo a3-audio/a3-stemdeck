@@ -27,7 +27,9 @@
 // sphere stays touch only (decided 2026-11-30).
 //
 // A layer key (Task 12.7) opens or closes the sheet as the screen's LayerModel says: its select()
-// compares with the layer shown, which follows the sheet, so a toggle is the right way round.
+// compares with the layer shown, which follows the sheet, so a toggle is the right way round. SETUP
+// (Task 12.9) is shown or hidden through `Setup`; a key that leaves SETUP is asked of the model once
+// more, so LIBRARY or 3D then does what it does from the layer under SETUP.
 class EditorActions
 {
 public:
@@ -78,6 +80,14 @@ public:
 		virtual bool select() = 0;
 	};
 
+	// The SETUP layer's panel (task 12.9), on the landscape deck screen only: shown or hidden; it
+	// tells the screen's LayerModel (setupChanged) before it returns.
+	struct Setup
+	{
+		virtual ~Setup() = default;
+		virtual void showSetup (bool shown) = 0;
+	};
+
 	static constexpr int stemCount = 4;
 
 	explicit EditorActions (Editor&, Navigation* navigation = nullptr);
@@ -86,6 +96,8 @@ public:
 	// The screen's menu layers (Task 12.7): a layer key opens or closes the sheet as the model says.
 	// Without them (the two-deck screen) a layer key does nothing.
 	void setLayers (const layers::LayerModel* model) { layerModel = model; }
+	// Without a panel (portrait, the two-deck screen) the SETUP key does nothing.
+	void setSetup (Setup* panel) { setup = panel; }
 
 	// True when the action reached the deck: a stem out of range, a step past the end, a nudge
 	// without a selection, are nothing.
@@ -94,8 +106,10 @@ public:
 private:
 	bool step (int steps);
 	bool selectLayer (int layer);
+	bool carryOut (layers::Effect);
 
 	Editor& editor;
 	Navigation* navigation;
 	const layers::LayerModel* layerModel = nullptr;
+	Setup* setup = nullptr;
 };
