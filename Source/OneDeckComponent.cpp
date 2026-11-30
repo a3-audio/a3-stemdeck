@@ -12,6 +12,7 @@
 #include "SyncLabels.h"
 #include "Tips.h"
 
+#include <algorithm>
 #include <iostream>
 #include <utility>
 
@@ -107,6 +108,7 @@ OneDeckComponent::OneDeckComponent (DeckInstance deck, double pathLatencySeconds
 	addAndMakeVisible (library);
 	library.setOneDeck (deckColour);
 	library.onLoadSet = [this] (const StemSet& set, int) { loadSet (set); };
+	view.actions().setNavigation (&libraryNavigation);
 	library.onOrderChanged = [this] { findSteps(); };
 	library.lookUpBeatGrid = [this] (const StemSet& set) { return libraryGrids.find (set.firstFile(), analysisCache.find (set)); };
 	creatorLink = std::make_unique<StemCreatorLink> (library, stemCreator, settings(), *this);
@@ -625,6 +627,7 @@ void OneDeckComponent::restartInOutputMode (outputs::OutputMode chosen)
 
 void OneDeckComponent::timerCallback()
 {
+	tickStick();
 	followContinue();
 	view.refresh();
 	sync.hear (link.drain());
@@ -672,7 +675,7 @@ bool OneDeckComponent::keyPressed (const juce::KeyPress& key)
 	if (key.getKeyCode() == juce::KeyPress::spaceKey)
 		return true;
 	const auto bound = keyboard::KeyboardBinding::pressed (keyboard::keyOf (key), false);
-	return bound && bound->kind == keyboard::Command::Kind::editor;
+	return (bound && bound->kind == keyboard::Command::Kind::editor) || keyboard::isArrowKey (keyboard::keyOf (key));
 }
 
 bool OneDeckComponent::keyStateChanged (bool)
@@ -680,8 +683,19 @@ bool OneDeckComponent::keyStateChanged (bool)
 	// Typing in the search box must not play the deck.
 	const auto typing = dynamic_cast<juce::TextEditor*> (getCurrentlyFocusedComponent()) != nullptr;
 	const auto played = view.spaceKey (juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::spaceKey), typing);
-	const auto edited = view.editorKeys (keyTable.update (keyboard::isDownNow, keyboard::shiftNow(), typing));
-	return played || edited;
+	auto commands = keyTable.update (keyboard::isDownNow, keyboard::shiftNow(), typing);
+	const auto listHasKeyboard = library.hasKeyboardFocus (true);
+	commands.erase (std::remove_if (commands.begin(), commands.end(),
+									[listHasKeyboard] (const keyboard::Command& c) { return ! SimulatedStick::passes (c, listHasKeyboard); }),
+					commands.end());
+	const auto edited = view.editorKeys (commands);
+	const auto stepped = tickStick();
+	return played || edited || stepped;
+}
+
+bool OneDeckComponent::tickStick()
+{
+	return simulatedStick.tick (keyTable, view.actions(), nowSeconds(), library.hasKeyboardFocus (true));
 }
 
 //==============================================================================

@@ -62,10 +62,20 @@ namespace
 		}
 	};
 
-	struct FakeLater : EditorActions::Later
+	struct FakeLists : EditorActions::Navigation
 	{
-		std::vector<std::pair<float, float>> sticks;
-		void stick (float x, float y, bool) override { sticks.emplace_back (x, y); }
+		std::vector<std::pair<int, int>> steps;
+		int selects = 0;
+		bool navigate (int dx, int dy) override
+		{
+			steps.emplace_back (dx, dy);
+			return true;
+		}
+		bool select() override
+		{
+			++selects;
+			return true;
+		}
 	};
 
 	// The keys held down, for KeyboardBinding::update.
@@ -247,8 +257,9 @@ TEST (EditorActions, SheetToggleOpensOnTheEditedStem)
 	EXPECT_EQ (deck.sheetToggles, std::vector<int> { 3 });
 }
 
-// The value encoder turns the editor's focused value (Task 12.4); the joystick waits for 12.5.
-TEST (EditorActions, ValueGoesToTheEditorAndStickToTheLaterSink)
+// The value encoder turns the editor's focused value (Task 12.4); the joystick's steps and push go to
+// the screen's lists (Task 12.5), never to the editor.
+TEST (EditorActions, ValueGoesToTheEditorAndTheStickToTheLists)
 {
 	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('-', false)), Action::valueTurn (-1, false));
 	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('+', false)), Action::valueTurn (1, false));
@@ -267,13 +278,18 @@ TEST (EditorActions, ValueGoesToTheEditorAndStickToTheLaterSink)
 	EXPECT_EQ (deck.valuePushes, 1);
 	EXPECT_FALSE (withoutSink.apply (Action::valueTurn (0, false))) << "no detent, no turn";
 	EXPECT_EQ (deck.turns.size(), 1u);
-	EXPECT_FALSE (withoutSink.apply (Action::stick (0.5f, 0.0f, false)));
+	EXPECT_FALSE (withoutSink.apply (Action::navigate (0, 1))) << "no lists, nothing to navigate";
+	EXPECT_FALSE (withoutSink.apply (Action::select()));
 
-	FakeLater later;
-	EditorActions actions (deck, &later);
-	EXPECT_TRUE (actions.apply (Action::stick (0.5f, -0.25f, true)));
-	ASSERT_EQ (later.sticks.size(), 1u);
-	EXPECT_FLOAT_EQ (later.sticks[0].first, 0.5f);
+	FakeLists lists;
+	EditorActions actions (deck, &lists);
+	EXPECT_TRUE (actions.apply (Action::navigate (0, -1)));
+	EXPECT_TRUE (actions.apply (Action::navigate (1, 0)));
+	EXPECT_TRUE (actions.apply (Action::select()));
+	EXPECT_EQ (lists.steps, (std::vector<std::pair<int, int>> { { 0, -1 }, { 1, 0 } }));
+	EXPECT_EQ (lists.selects, 1);
+	EXPECT_FALSE (actions.apply (Action::navigate (0, 0))) << "no step";
+	EXPECT_NE (Action::navigate (0, 1), Action::navigate (0, -1));
 	EXPECT_TRUE (deck.fired.empty() && deck.undos == 0 && deck.redos == 0) << "the deck is not touched";
 }
 

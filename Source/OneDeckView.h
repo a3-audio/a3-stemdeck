@@ -86,6 +86,8 @@ public:
 	// The editor's keys (KeyboardBinding), whichever deck they name: this screen has one. The deck
 	// keys (play, cue, mute) are the two-deck screen's and are left alone. True when one acted.
 	bool editorKeys (const std::vector<keyboard::Command>&);
+	// The editor's actions, for the owner's joystick (its library is the owner's).
+	EditorActions& actions() { return editorActions; }
 
 	void paint (juce::Graphics&) override;
 	void resized() override;

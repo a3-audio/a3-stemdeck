@@ -16,7 +16,8 @@
 // start. With nothing selected, a step forward takes the stem's first event, back its last.
 //
 // The value encoder turns and cycles the selected event's values (ValueFocus.h). The joystick
-// (Task 12.5) is declared and handed to `Later`, which does nothing until that task gives it a body.
+// (Task 12.5) does not edit: it navigates the screen's lists (`Navigation`, StickNavigator.h), the
+// sphere stays touch only (decided 2026-11-30).
 class EditorActions
 {
 public:
@@ -48,16 +49,21 @@ public:
 		virtual bool nextValue() = 0;
 	};
 
-	// The joystick, until Task 12.5.
-	struct Later
+	// What the joystick navigates: the screen's library list (LibraryNavigation.h). A step is
+	// `dx` +1 right, `dy` +1 up; false when it moved nothing (an end of the list, no left or right).
+	struct Navigation
 	{
-		virtual ~Later() = default;
-		virtual void stick (float, float, bool) {}
+		virtual ~Navigation() = default;
+		virtual bool navigate (int dx, int dy) = 0;
+		// The push: what a tap on the focused row does; false when there is none.
+		virtual bool select() = 0;
 	};
 
 	static constexpr int stemCount = 4;
 
-	explicit EditorActions (Editor&, Later* later = nullptr);
+	explicit EditorActions (Editor&, Navigation* navigation = nullptr);
+	// The screen's lists, when they come after the editor (the one-deck screen's library).
+	void setNavigation (Navigation* lists) { navigation = lists; }
 
 	// True when the action reached the deck: a stem out of range, a step past the end, a nudge
 	// without a selection, are nothing.
@@ -67,5 +73,5 @@ private:
 	bool step (int steps);
 
 	Editor& editor;
-	Later* later;
+	Navigation* navigation;
 };

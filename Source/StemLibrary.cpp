@@ -345,13 +345,23 @@ double StemLibrary::bpmOf (const StemSet& set) const
 	return 0.0;
 }
 
-void StemLibrary::selectRelative (int delta)
+bool StemLibrary::selectRelative (int delta)
 {
 	if (visibleSets.empty())
-		return;
-	const auto row = juce::jlimit (0, (int) visibleSets.size() - 1, juce::jmax (0, table.getSelectedRow()) + delta);
+		return false;
+	const auto from = table.getSelectedRow();
+	const auto row = juce::jlimit (0, (int) visibleSets.size() - 1, juce::jmax (0, from) + delta);
 	table.selectRow (row);
 	table.scrollToEnsureRowIsOnscreen (row);
+	return row != from;
+}
+
+bool StemLibrary::activateSelected()
+{
+	if (selectedSet() == nullptr || onLoadSet == nullptr)
+		return false;
+	loadSelected (-1);
+	return true;
 }
 
 const StemSet* StemLibrary::selectedSet() const
@@ -486,12 +496,12 @@ void StemLibrary::paintCell (juce::Graphics& g, int row, int columnId, int width
 void StemLibrary::cellDoubleClicked (int row, int, const juce::MouseEvent&)
 {
 	table.selectRow (row);
-	loadSelected (-1);
+	activateSelected();
 }
 
 void StemLibrary::returnKeyPressed (int)
 {
-	loadSelected (-1);
+	activateSelected();
 }
 
 // A row is dragged onto a deck only after a press held still (touchlist):

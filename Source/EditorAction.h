@@ -23,15 +23,15 @@ namespace editor
 			nudge,          // `amount`: beats to move the selected event, + later
 			valueTurn,      // `amount`: detents of the focused value; `fine`: SHIFT held
 			valueFocusNext, // the next value to turn (the value encoder's push)
-			stick           // `x`, `y` in -1..1, `pressed` (Task 12.5)
+			navigate,       // the joystick's step (Task 12.5): `dx` +1 right, `dy` +1 up (forward)
+			select          // the joystick's push: the focused row's tap
 		};
 
 		Kind kind = Kind::undo;
 		int amount = 0;
 		motionlite::Shape shape = motionlite::Shape::orbit;
 		bool immediate = false;
-		float x = 0.0f, y = 0.0f;
-		bool pressed = false;
+		int dx = 0, dy = 0;
 		bool fine = false;
 
 		static Action stemSelect (int stem) { return withAmount (Kind::stemSelect, stem); }
@@ -56,20 +56,19 @@ namespace editor
 			return a;
 		}
 		static Action valueFocusNext() { return of (Kind::valueFocusNext); }
-		static Action stick (float x, float y, bool pressed)
+		static Action navigate (int dx, int dy)
 		{
-			Action a;
-			a.kind = Kind::stick;
-			a.x = x;
-			a.y = y;
-			a.pressed = pressed;
+			auto a = of (Kind::navigate);
+			a.dx = dx;
+			a.dy = dy;
 			return a;
 		}
+		static Action select() { return of (Kind::select); }
 
 		bool operator== (const Action& o) const
 		{
 			return kind == o.kind && amount == o.amount && shape == o.shape && immediate == o.immediate
-				&& x == o.x && y == o.y && pressed == o.pressed && fine == o.fine;
+				&& dx == o.dx && dy == o.dy && fine == o.fine;
 		}
 		bool operator!= (const Action& o) const { return ! (*this == o); }
 

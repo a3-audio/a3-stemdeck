@@ -93,7 +93,7 @@ MainComponent::MainComponent()
 		eventStrips[(size_t) d]->onOpenSheet = [this, d] (int stem) { toggleSheet (d, stem); };
 		deckEditors[(size_t) d] = std::make_unique<DeckEditor> (hosts[(size_t) d], *eventStrips[(size_t) d], sheet.get(),
 																[this, d] (int stem) { toggleSheet (d, stem); });
-		editorActions[(size_t) d] = std::make_unique<EditorActions> (*deckEditors[(size_t) d]);
+		editorActions[(size_t) d] = std::make_unique<EditorActions> (*deckEditors[(size_t) d], &libraryNavigation);
 	}
 
 	library.onLoadSet = [this] (const StemSet& set, int deckIndex) { loadSet (set, deckIndex); };
@@ -1086,6 +1086,7 @@ void MainComponent::showSettings()
 
 void MainComponent::timerCallback()
 {
+	tickStick();
 	for (int d = 0; d < numDecks; ++d)
 	{
 		waves[(size_t) d]->repaint();
@@ -1341,9 +1342,18 @@ bool MainComponent::keyStateChanged (bool)
 	// Typing in the search box must not trigger the decks.
 	const auto typing = dynamic_cast<juce::TextEditor*> (getCurrentlyFocusedComponent()) != nullptr;
 	const auto commands = keyTable.update (keyboard::isDownNow, keyboard::shiftNow(), typing);
+	const auto listHasKeyboard = library.hasKeyboardFocus (true);
 	for (const auto& command : commands)
-		runKey (command);
-	return ! commands.empty();
+		if (SimulatedStick::passes (command, listHasKeyboard))
+			runKey (command);
+	const auto stepped = tickStick();
+	return ! commands.empty() || stepped;
+}
+
+bool MainComponent::tickStick()
+{
+	return simulatedStick.tick (keyTable, *editorActions[(size_t) editorDeck], juce::Time::getMillisecondCounterHiRes() / 1000.0,
+								library.hasKeyboardFocus (true));
 }
 
 void MainComponent::runKey (const keyboard::Command& command)

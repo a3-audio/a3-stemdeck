@@ -60,6 +60,7 @@ namespace keyboard
 				{ '-', editorKey (Action::valueTurn (-1, false)), editorKey (Action::valueTurn (-1, true)) },
 				{ '+', editorKey (Action::valueTurn (1, false)), editorKey (Action::valueTurn (1, true)) },
 				{ 'v', editorKey (Action::valueFocusNext()), {} },
+				{ enterKey, editorKey (Action::select()), {} },
 			};
 			for (int s = 0; s < 4; ++s)
 			{
@@ -98,7 +99,7 @@ namespace keyboard
 
 	bool KeyboardBinding::binds (int key)
 	{
-		return entryOf (key) != nullptr;
+		return entryOf (key) != nullptr || isArrowKey (key);
 	}
 
 	std::optional<Command> KeyboardBinding::pressed (int key, bool shift)
@@ -119,24 +120,46 @@ namespace keyboard
 		return release;
 	}
 
+	const std::vector<int>& KeyboardBinding::arrowKeys()
+	{
+		static const std::vector<int> arrows { arrowLeft, arrowRight, arrowUp, arrowDown };
+		return arrows;
+	}
+
+	KeyboardBinding::Deflection KeyboardBinding::stick() const
+	{
+		if (typingNow)
+			return {};
+		const auto axis = [this] (int negative, int positive)
+		{
+			return (held.count (positive) > 0 ? 1.0f : 0.0f) - (held.count (negative) > 0 ? 1.0f : 0.0f);
+		};
+		return { axis (arrowLeft, arrowRight), axis (arrowDown, arrowUp) };
+	}
+
 	std::vector<Command> KeyboardBinding::update (const std::function<bool (int)>& isDown, bool shift, bool typing)
 	{
 		std::vector<Command> commands;
+		typingNow = typing;
 		if (typing)
 			return commands;
-		for (const auto key : keys())
+		const auto poll = [&] (int key)
 		{
 			const auto down = isDown (key);
 			const auto wasDown = held.count (key) > 0;
 			if (down == wasDown)
-				continue;
+				return;
 			if (down)
 				held.insert (key);
 			else
 				held.erase (key);
 			if (const auto command = down ? pressed (key, shift) : released (key))
 				commands.push_back (*command);
-		}
+		};
+		for (const auto key : keys())
+			poll (key);
+		for (const auto key : arrowKeys())
+			poll (key);   // no command: they are the stick's deflection (stick())
 		return commands;
 	}
 }

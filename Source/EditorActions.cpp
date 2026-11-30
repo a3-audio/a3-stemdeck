@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EditorActions.h"
 
-EditorActions::EditorActions (Editor& target, Later* laterSink)
-	: editor (target), later (laterSink)
+EditorActions::EditorActions (Editor& target, Navigation* lists)
+	: editor (target), navigation (lists)
 {
 }
 
@@ -40,10 +40,10 @@ bool EditorActions::apply (const editor::Action& action)
 			return action.amount != 0 && editor.turnValue (action.amount, action.fine);
 		case Kind::valueFocusNext:
 			return editor.nextValue();
-		case Kind::stick:
-			if (later != nullptr)
-				later->stick (action.x, action.y, action.pressed);
-			return later != nullptr;
+		case Kind::navigate:
+			return navigation != nullptr && (action.dx != 0 || action.dy != 0) && navigation->navigate (action.dx, action.dy);
+		case Kind::select:
+			return navigation != nullptr && navigation->select();
 	}
 	return false;
 }

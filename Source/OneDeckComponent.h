@@ -27,6 +27,8 @@
 #include "Session.h"
 #include "StemCreatorLink.h"
 #include "StemLibrary.h"
+#include "LibraryNavigation.h"
+#include "SimulatedStick.h"
 #include "Theme.h"
 #include "WorkspaceSwitch.h"
 
@@ -136,6 +138,11 @@ private:
 
 	OneDeckView view { deckAudio, formatManager, instance.letter - 'A' };
 	keyboard::KeyboardBinding keyTable;
+	// The arrow keys as the joystick, on the library (SimulatedStick.h): ticked on key changes and
+	// by the timer, so a held arrow repeats.
+	LibraryNavigation libraryNavigation { library };
+	SimulatedStick simulatedStick;
+	bool tickStick();
 	juce::Label deckLabel, deviceStatus;
 	juce::TextButton autoDjButton { "AUTO DJ" }, syncSourceButton { "SYNC: DECK" }, settingsButton { "Settings" };
 	OnScreenKeys keys;   // KEYS and onboard: the rig has no real keyboard

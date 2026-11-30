@@ -29,6 +29,8 @@
 #include "DeckEditor.h"
 #include "EditorActions.h"
 #include "KeyboardBinding.h"
+#include "LibraryNavigation.h"
+#include "SimulatedStick.h"
 #include "Theme.h"
 #include "LibraryGrids.h"
 #include "TempoAnalysis.h"
@@ -164,6 +166,7 @@ private:
 	std::string truthPath;
 	juce::String truthHash;
 	StemLibrary library { formatManager };
+	LibraryNavigation libraryNavigation { library };   // the joystick's steps and push (Task 12.5)
 	StemCreator stemCreator;
 	std::unique_ptr<StemCreatorLink> creatorLink;   // made once the settings are known
 
@@ -198,6 +201,10 @@ private:
 	// Keyboard: the one key table (KeyboardBinding.h), edge-detected so held keys don't repeat.
 	keyboard::KeyboardBinding keyTable;
 	void runKey (const keyboard::Command&);
+	// The arrow keys as the joystick, on the library (SimulatedStick.h): ticked on key changes and
+	// by the timer, so a held arrow repeats.
+	SimulatedStick simulatedStick;
+	bool tickStick();
 
 	// The preview of the audible deck, from each deck's sections (DeckHost),
 	// goes to Motion through Core on every downbeat and on any change

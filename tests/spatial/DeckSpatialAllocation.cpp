@@ -4,10 +4,13 @@
 
 #include "DeckMotion.h"
 #include "DeckSpatialFixture.h"
+#include "EditorActions.h"
+#include "StickNavigator.h"
 #include "TwoDeckFixture.h"
 
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdlib>
 #include <memory>
 #include <new>
@@ -368,4 +371,61 @@ TEST (DeckSpatialAllocation, AuxDoesNotAllocate)
 	EXPECT_EQ (count.allocated, 0);
 	EXPECT_EQ (count.released, 0);
 	EXPECT_GT (deck->decoderRuns().auxBed, 0) << "the aux bed ran in the counted blocks";
+}
+
+// The joystick's navigate path (plan 12, Task 12.5): readings through the navigator, its steps and
+// push through the editor's actions to the screen's lists. A panel polls the stick far more often
+// than it moves, so none of this may allocate. (What a list then does with a step is the list's.)
+TEST (StickAllocation, NoAllocationOnTheNavigatePath)
+{
+	struct NoEditor : EditorActions::Editor
+	{
+		int stem() const override { return 0; }
+		void selectStem (int) override {}
+		void fire (int, motionlite::Shape, bool) override {}
+		void toggleRec() override {}
+		void undo() override {}
+		void redo() override {}
+		void toggleSheet (int) override {}
+		int eventCount() const override { return 0; }
+		int eventStem (int) const override { return -1; }
+		int selectedEvent() const override { return -1; }
+		void selectEvent (int) override {}
+		bool nudgeSelected (int) override { return false; }
+		bool turnValue (int, bool) override { return false; }
+		bool nextValue() override { return false; }
+	};
+	struct Counting : EditorActions::Navigation
+	{
+		int steps = 0, selects = 0;
+		bool navigate (int dx, int dy) override
+		{
+			steps += std::abs (dx) + std::abs (dy);
+			return true;
+		}
+		bool select() override
+		{
+			++selects;
+			return true;
+		}
+	};
+	NoEditor editor;
+	Counting lists;
+	EditorActions actions (editor, &lists);
+	stick::Navigator navigator;
+	const auto count = countDuring ([&]
+	{
+		for (int i = 0; i < 4000; ++i)
+		{
+			const auto phase = (float) i * 0.003f;
+			const auto reach = (float) (i % 400) / 300.0f;   // rest, the deadzone, full, past the range
+			if (const auto step = navigator.update (reach * std::cos (phase), reach * std::sin (phase), (double) i * 0.005))
+				actions.apply (editor::Action::navigate (step->dx, step->dy));
+			if (i % 500 == 0)
+				actions.apply (editor::Action::select());
+		}
+	});
+	EXPECT_EQ (count.allocated, 0);
+	EXPECT_GT (lists.steps, 10) << "the readings stepped";
+	EXPECT_EQ (lists.selects, 8);
 }

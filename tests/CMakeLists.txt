@@ -97,6 +97,8 @@ add_executable(stemdeck-tests
     ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
+    StickNavigator.cpp
+    ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
     PanelOwnership.cpp
     PanelFollowsWorkspace.cpp
     ${CMAKE_SOURCE_DIR}/Source/PanelFollowsWorkspace.cpp
@@ -220,6 +222,7 @@ add_executable(stemdeck-spatial-tests
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp
     spatial/EventSheet.cpp
+    spatial/LibraryNavigation.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
     spatial/DecodeGrowing.cpp
@@ -279,6 +282,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/EventSheet.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckEditor.cpp
     ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
+    ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp

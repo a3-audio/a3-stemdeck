@@ -37,9 +37,13 @@ public:
 	juce::String storedId (const juce::String& setId) const;
 	juce::String idFromStored (const juce::String& stored) const;
 
-	// For a controller: move the selection up or down, and the set selected.
-	void selectRelative (int delta);
+	// For a controller: move the selection up or down (false at the list's end: nothing moved), and
+	// the set selected.
+	bool selectRelative (int delta);
 	const StemSet* selectedSet() const;
+	// What a double tap on the selected row does: the set onto the first deck not playing. False
+	// without a selected set.
+	bool activateSelected();
 
 	// Next / Prev on a deck: the set beside `setId` in its own folder, in
 	// the order the table is sorted (the search aside); null at the folder's

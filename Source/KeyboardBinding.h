@@ -28,6 +28,10 @@
 //   - +             turn the selected event's focused value down, up; with SHIFT: finely
 //   V               the next value to turn (the value encoder's push)
 //
+//   The joystick, simulated on a PC (StickNavigator.h):
+//   arrow keys      the stick deflected fully while held: up and down step through the library
+//   Enter           its push: the library's selected row, as a double tap loads it
+//
 // The shot keys are A3 Tunes' (ShotKeys) where the deck has nothing on the letter already: S is
 // deck A's CUE, so SCAT is T, and 1-4 are deck A's mutes, so the stems are F1-F4.
 namespace keyboard
@@ -35,8 +39,17 @@ namespace keyboard
 	// A key: its character in lower case, or a function key, which is not a character.
 	constexpr int functionKeyBase = 0x110000;   // above Unicode
 	constexpr int functionKey (int number) { return functionKeyBase + number; }   // F1: functionKey (1)
-	constexpr bool isFunctionKey (int key) { return key > functionKeyBase; }
+	constexpr int functionKeyCount = 0x100;
+	constexpr bool isFunctionKey (int key) { return key > functionKeyBase && key < functionKeyBase + functionKeyCount; }
 	constexpr int functionKeyNumber (int key) { return key - functionKeyBase; }
+
+	// The simulated joystick's keys, past the function keys: none of them has a character.
+	constexpr int arrowLeft = functionKeyBase + functionKeyCount + 1;
+	constexpr int arrowRight = arrowLeft + 1;
+	constexpr int arrowUp = arrowLeft + 2;
+	constexpr int arrowDown = arrowLeft + 3;
+	constexpr int enterKey = arrowLeft + 4;
+	constexpr bool isArrowKey (int key) { return key >= arrowLeft && key <= arrowDown; }
 
 	// Deck -1: the deck the editor works on, which the screen knows.
 	constexpr int editorDeck = -1;
@@ -74,7 +87,18 @@ namespace keyboard
 		// nothing is done and nothing remembered, so a key still held when the typing ends counts then.
 		std::vector<Command> update (const std::function<bool (int key)>& isDown, bool shift, bool typing);
 
+		// The arrow keys, polled with the table's keys by update but giving no command: the
+		// simulated joystick's deflection, each axis -1, 0 or 1 (x right, y up), which the screen
+		// hands to its StickNavigator as often as it ticks. At rest while typing.
+		static const std::vector<int>& arrowKeys();
+		struct Deflection
+		{
+			float x = 0.0f, y = 0.0f;
+		};
+		Deflection stick() const;
+
 	private:
 		std::set<int> held;
+		bool typingNow = false;   // at the last update
 	};
 }
