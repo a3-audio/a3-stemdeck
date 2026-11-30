@@ -63,6 +63,13 @@ namespace decklayout
 		surface::Rect key (int row, int column) const;
 	};
 
+	// The SETUP layer (task 12.9) laid over the whole body: the Settings key, and under it the
+	// workspace switch's two (MOTION and the arrow to the list), at the right end under the SETUP key.
+	struct Setup
+	{
+		surface::Rect area, settings, motion, workspaces;
+	};
+
 	struct Layout
 	{
 		Strip top, bottom;
@@ -71,6 +78,7 @@ namespace decklayout
 		surface::Rect body;
 		surface::Rect library;   // the LIBRARY layer's content
 		Editor editor;           // the 3D layer's content
+		Setup setup;             // the SETUP layer's, over either of them
 	};
 
 	// `fingertipPx`: the smallest touch target on this display (fingertipPixels() on the deck).

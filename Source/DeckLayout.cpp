@@ -20,6 +20,11 @@ namespace decklayout
 		constexpr int sphereColumns = 3, readoutColumns = 2, touchKeyColumns = 3;
 		static_assert (sphereColumns + readoutColumns + touchKeyColumns == keyColumns);
 
+		// SETUP's keys over the last two key columns, under the SETUP key: Settings across both, the
+		// workspace switch's MOTION and arrow one column each.
+		constexpr int setupColumns = 2;
+		static_assert (setupColumns <= keyColumns);
+
 		constexpr int stems = (int) std::tuple_size_v<decltype (Layout::waveRows)>;
 
 		int share (int whole, double part) { return (int) std::lround (whole * part); }
@@ -49,6 +54,25 @@ namespace decklayout
 			readouts.removeFromBottom (gap);
 			editor.texts = readouts;
 			return editor;
+		}
+	}
+
+	namespace
+	{
+		Setup setupIn (const surface::Rect& body, const Strip& columns, int gap, int fingertip)
+		{
+			Setup setup;
+			setup.area = body;
+			const auto first = keyColumns - setupColumns;
+			auto keys = columnsOf (columns, first, setupColumns, body).reduced (gap);
+			setup.settings = keys.removeFromTop (fingertip);
+			keys.removeFromTop (gap);
+			auto switchRow = keys.removeFromTop (fingertip);
+			const auto motionColumn = columnsOf (columns, first, 1, body).reduced (gap, 0);
+			setup.motion = switchRow.removeFromLeft (motionColumn.right() - switchRow.x);
+			switchRow.removeFromLeft (2 * gap);
+			setup.workspaces = switchRow;
+			return setup;
 		}
 	}
 
@@ -97,6 +121,7 @@ namespace decklayout
 		layout.body = rest;
 		layout.library = rest;
 		layout.editor = editorIn (rest, layout.top, fingertipPx / gapsPerFingertip, fingertipPx);
+		layout.setup = setupIn (rest, layout.top, fingertipPx / gapsPerFingertip, fingertipPx);
 		return layout;
 	}
 }

@@ -47,6 +47,11 @@ namespace
 		return parts;
 	}
 
+	std::vector<std::pair<std::string, Rect>> setupParts (const decklayout::Layout& layout)
+	{
+		return { { "settings", layout.setup.settings }, { "motion", layout.setup.motion }, { "workspaces", layout.setup.workspaces } };
+	}
+
 	void expectNoOverlap (const std::vector<std::pair<std::string, Rect>>& shown)
 	{
 		for (size_t i = 0; i < shown.size(); ++i)
@@ -121,6 +126,10 @@ TEST (DeckLayout, NoRectanglesOverlap)
 	const auto layout = deviceLayout();
 	expectNoOverlap (shownWith (layout, { { "library", layout.library } }));
 	expectNoOverlap (shownWith (layout, editorParts (layout)));
+	expectNoOverlap (shownWith (layout, setupParts (layout)));
+	for (const auto& [name, part] : setupParts (layout))
+		EXPECT_TRUE (layout.setup.area.contains (part)) << name;
+	EXPECT_EQ (layout.setup.area, layout.body) << "SETUP lies over the whole body";
 	for (const auto& [name, part] : editorParts (layout))
 		EXPECT_TRUE (layout.editor.area.contains (part)) << name;
 	EXPECT_TRUE (layout.body.contains (layout.editor.area));
@@ -159,6 +168,11 @@ TEST (DeckLayout, EveryTouchTargetIsAtLeastTheFingertip)
 	}
 	EXPECT_EQ (layout.editor.fingertip, fingertip);
 	EXPECT_GE (layout.library.h, fingertip);
+	for (const auto& [name, key] : setupParts (layout))
+	{
+		EXPECT_GE (key.w, fingertip) << name;
+		EXPECT_GE (key.h, fingertip) << name;
+	}
 }
 
 TEST (DeckLayout, SphereIsAtLeastThreeFingertipsAndSquare)
@@ -204,6 +218,9 @@ TEST (DeckLayout, ScalesWithTheDisplayRectangle)
 	for (size_t i = 0; i < smallParts.size(); ++i)
 		expectDouble (smallParts[i].second, largeParts[i].second, smallParts[i].first);
 	expectDouble (small.library, large->library, "library");
+	const auto smallSetup = setupParts (small), largeSetup = setupParts (*large);
+	for (size_t i = 0; i < smallSetup.size(); ++i)
+		expectDouble (smallSetup[i].second, largeSetup[i].second, smallSetup[i].first);
 }
 
 // The display need not start at the window's corner.
@@ -244,6 +261,24 @@ TEST (DeckLayout, TheReadoutsEndInTwoTouchRows)
 	EXPECT_EQ (e.valueRow.bottom() + e.keyGap, e.recRow.y);
 	EXPECT_EQ (e.texts.bottom() + e.keyGap, e.valueRow.y);
 	EXPECT_GE (e.texts.h, e.fingertip) << "room for four lines of text";
+}
+
+// SETUP (task 12.9): Settings on top, the workspace switch (MOTION and the list's arrow) under it, at
+// the right end under the SETUP key, where the portrait screen's top bar has them.
+TEST (DeckLayout, TheSetupKeysStandUnderTheSetupKey)
+{
+	const auto layout = deviceLayout();
+	const auto& setup = layout.setup;
+	const auto column = layout.top.column (layers::setupIndex);
+	const auto centreX = column.x + column.w / 2;
+	EXPECT_TRUE (setup.workspaces.x <= centreX && centreX < setup.workspaces.right());
+	EXPECT_TRUE (setup.settings.x <= centreX && centreX < setup.settings.right());
+	EXPECT_LT (setup.motion.x, setup.workspaces.x) << "MOTION left of the arrow, as on the top bar";
+	EXPECT_EQ (setup.motion.y, setup.workspaces.y);
+	EXPECT_LT (setup.settings.bottom(), setup.motion.y) << "Settings above the switch";
+	EXPECT_EQ (setup.settings.y - layout.body.y, setup.motion.y - setup.settings.bottom()) << "one gap all round";
+	EXPECT_EQ (setup.settings.right(), setup.workspaces.right());
+	EXPECT_EQ (setup.settings.x, setup.motion.x);
 }
 
 // A column per key: the layer names (LayerModel, the editor the fourth) over the upper keys, the cue
