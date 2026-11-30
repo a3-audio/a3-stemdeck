@@ -3,11 +3,13 @@
 #include "OneDeckComponent.h"
 
 #include "AppSettings.h"
+#include "DeckLayout.h"
 #include "DeckLinks.h"
 #include "KeyboardJuce.h"
 #include "KnobSetup.h"
 #include "OscTruthFile.h"
 #include "SettingsPanel.h"
+#include "SurfaceJuce.h"
 #include "SurfaceLayout.h"
 #include "SyncLabels.h"
 #include "Tips.h"
@@ -107,6 +109,7 @@ OneDeckComponent::OneDeckComponent (DeckInstance deck, double pathLatencySeconds
 
 	addAndMakeVisible (library);
 	library.setOneDeck (deckColour);
+	landscape.addTo (*this);
 	library.onLoadSet = [this] (const StemSet& set, int) { loadSet (set); };
 	view.actions().setNavigation (&libraryNavigation);
 	library.onOrderChanged = [this] { findSteps(); };
@@ -704,9 +707,33 @@ void OneDeckComponent::paint (juce::Graphics& g)
 	g.fillAll (Theme::background);
 }
 
+// Landscape (the CDJ-like deck's 1024 x 600): DeckLayout's strips, waveform stack and
+// library. Otherwise the portrait screen, unchanged.
+void OneDeckComponent::resized()
+{
+	if (const auto layout = decklayout::compute (surface::fromJuce (getLocalBounds()), decklayout::fingertipPixels()))
+	{
+		setTopBarVisible (false);
+		landscape.place (*layout, view, library);
+		return;
+	}
+	landscape.hide();
+	view.setLandscape (false);
+	setTopBarVisible (true);
+	placePortrait();
+}
+
+void OneDeckComponent::setTopBarVisible (bool visible)
+{
+	for (auto* part : std::initializer_list<juce::Component*> { &deckLabel, &deviceStatus, &autoDjButton, &syncSourceButton,
+																&settingsButton, &keys.key(), &rec.button, &rec.left, &rec.right,
+																&workspaceSwitch.motionButton(), &workspaceSwitch.workspacesButton() })
+		part->setVisible (visible);
+}
+
 // The top bar, the deck (OneDeckView), the library: shares of the window,
 // as the two-deck screen's (SurfaceLayout).
-void OneDeckComponent::resized()
+void OneDeckComponent::placePortrait()
 {
 	const auto gap = surface::metrics (getWidth()).gap;
 	auto area = getLocalBounds().reduced (gap);

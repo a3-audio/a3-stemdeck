@@ -207,3 +207,14 @@ TEST (DeckLayout, FollowsTheDisplaysOrigin)
 	EXPECT_EQ (moved->editor.sphere, atOrigin.editor.sphere.translated (170, 100));
 	EXPECT_EQ (moved->library, atOrigin.library.translated (170, 100));
 }
+
+// The upper keys' layers: placeholder names but the editor's, which is the fourth key.
+TEST (DeckLayout, TheEditorIsTheFourthLayerAndTheCuesAreLettered)
+{
+	EXPECT_EQ (decklayout::editorLayer, 3);
+	EXPECT_STREQ (decklayout::layerNames()[decklayout::editorLayer], "3D");
+	EXPECT_STREQ (decklayout::layerNames()[decklayout::libraryLayer], "LIBRARY");
+	const char* letters[] = { "A", "B", "C", "D", "E", "F", "G", "H" };
+	for (int i = 0; i < decklayout::keyColumns; ++i)
+		EXPECT_STREQ (decklayout::cueNames()[(size_t) i], letters[i]) << i;
+}

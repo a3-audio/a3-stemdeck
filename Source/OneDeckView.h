@@ -17,6 +17,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <vector>
 
 // The one-deck screen's meters (2026-10-28): MAIN, AUX and CUE, one bar each,
 // each its bus's W (ACN 0, outputs::oneDeck::wChannel) -- the level, not the
@@ -89,6 +90,10 @@ public:
 	// The editor's actions, for the owner's joystick (its library is the owner's).
 	EditorActions& actions() { return editorActions; }
 
+	// The landscape deck screen (OneDeckLandscape): the view is the waveform stack only; the
+	// panel, the columns, the strip and the meters wait for their menu layers. Off: as before.
+	void setLandscape (bool);
+
 	void paint (juce::Graphics&) override;
 	void resized() override;
 
@@ -110,6 +115,8 @@ private:
 	juce::Rectangle<int> deckCard;   // the deck panel's card, under DeckPanel and its band parts
 	juce::Rectangle<int> transportTile;   // under the transport keys in the foot row
 	bool spaceWasDown = false;
+	bool landscape = false;
+	std::vector<juce::Component*> hiddenInLandscape;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (OneDeckView)
 };

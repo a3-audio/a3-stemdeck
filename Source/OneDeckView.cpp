@@ -191,6 +191,31 @@ void OneDeckView::restoreState (const DeckSession& deck)
 		columns[s]->restoreState (deck.stems[s]);
 }
 
+// What was visible is remembered, so leaving shows exactly that again (the panel's
+// transport and band parts are children of this view, not of the panel).
+void OneDeckView::setLandscape (bool on)
+{
+	if (on == landscape)
+		return;
+	landscape = on;
+	if (on)
+	{
+		for (auto* child : getChildren())
+			if (child != &wave && child->isVisible())
+			{
+				hiddenInLandscape.push_back (child);
+				child->setVisible (false);
+			}
+	}
+	else
+	{
+		for (auto* child : hiddenInLandscape)
+			child->setVisible (true);
+		hiddenInLandscape.clear();
+	}
+	resized();
+}
+
 void OneDeckView::paint (juce::Graphics& g)
 {
 	g.fillAll (Theme::background);
@@ -205,6 +230,11 @@ void OneDeckView::paint (juce::Graphics& g)
 
 void OneDeckView::resized()
 {
+	if (landscape)
+	{
+		wave.setBounds (getLocalBounds());   // its four lanes are DeckLayout's rows
+		return;
+	}
 	const auto height = (float) getHeight();
 	const auto share = [] (int whole, float part) { return juce::roundToInt ((float) whole * part); };
 	const auto gap = surface::metrics (getWidth()).gap;

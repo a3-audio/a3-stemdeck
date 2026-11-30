@@ -11,6 +11,7 @@
 #include "LibraryGrids.h"
 #include "OneDeckAudio.h"
 #include "OneDeckSync.h"
+#include "OneDeckLandscape.h"
 #include "OneDeckView.h"
 #include "OnScreenKeys.h"
 #include "PanelDevice.h"
@@ -96,6 +97,9 @@ private:
 	void updateLink();
 	void showSyncStatus();
 	void timerCallback() override;
+	// The top bar's parts: hidden on the landscape deck screen, whose display has no room for them.
+	void setTopBarVisible (bool);
+	void placePortrait();
 
 	const DeckInstance instance;
 	DJLookAndFeel lookAndFeel;
@@ -148,6 +152,7 @@ private:
 	OnScreenKeys keys;   // KEYS and onboard: the rig has no real keyboard
 	// The way out of this workspace by touch: the i3 bar is hidden on the rig.
 	WorkspaceSwitch workspaceSwitch;
+	OneDeckLandscape landscape;   // a window at least 3:2 wide (DeckLayout): the CDJ-like deck
 
 	osctruth::ProLinkPorts linkPorts;   // from the truth; incomplete: SYNC and MASTER greyed
 	OneDeckSync sync { deckAudio.host().player(), view.deckPanel() };

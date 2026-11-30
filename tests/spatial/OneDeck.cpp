@@ -6,7 +6,12 @@
 #include "OneDeckAudio.h"
 #include "AuxPots.h"
 #include "KnobSetup.h"
+#include "DeckLayout.h"
+#include "LabelStrip.h"
+#include "OneDeckLandscape.h"
 #include "OneDeckView.h"
+#include "StemLibrary.h"
+#include "SurfaceJuce.h"
 #include "Outputs.h"
 #include "StemKnob.h"
 #include "Theme.h"
@@ -1213,4 +1218,165 @@ TEST_F (OneDeck, WritesSetsOfOneTwoAndFourFilesForReview)
 		ASSERT_TRUE (juce::PNGImageFormat().writeImageToStream (snapshotOf (view), stream));
 	}
 	view.setLookAndFeel (nullptr);
+}
+
+//==============================================================================
+// The CDJ-like deck (Plan 12, task 12.2): at 1024 x 600 the one-deck screen is
+// the label strips over the key rows, the waveform stack and the library, each
+// where DeckLayout puts it.
+namespace
+{
+constexpr int deckWidth = 1024, deckHeight = 600;
+
+decklayout::Layout deckLayout()
+{
+	return decklayout::compute ({ 0, 0, deckWidth, deckHeight }, decklayout::fingertipPixels()).value();
+}
+
+// What OneDeckComponent holds on the landscape screen, without its JACK client and panel.
+struct LandscapeScreen
+{
+	LandscapeScreen (OneDeckAudio& audio, juce::AudioFormatManager& formats) : view (audio, formats, 0), library (formats)
+	{
+		screen.setSize (deckWidth, deckHeight);
+		landscape.addTo (screen);
+		screen.addAndMakeVisible (view);
+		screen.addAndMakeVisible (library);
+		landscape.place (deckLayout(), view, library);
+	}
+
+	juce::Component screen;
+	OneDeckView view;
+	StemLibrary library;
+	OneDeckLandscape landscape;
+};
+
+// Every child's bounds and visibility, in order.
+std::vector<std::pair<juce::Rectangle<int>, bool>> childrenOf (const juce::Component& parent)
+{
+	std::vector<std::pair<juce::Rectangle<int>, bool>> children;
+	for (const auto* child : parent.getChildren())
+		children.emplace_back (child->getBounds(), child->isVisible());
+	return children;
+}
+
+// The luma variance of `area` in `image`: a strip that painted only its ground is flat.
+double lumaVarianceIn (const juce::Image& image, const surface::Rect& area)
+{
+	return lumaVariance (image.getClippedImage (surface::toJuce (area)));
+}
+}
+
+TEST (LabelStrip, ColumnsAreTheLayoutsAndTouchPassesThrough)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const auto layout = deckLayout();
+	LabelStrip strip;
+	strip.setBounds (surface::toJuce (layout.bottom.area));
+	for (int i = 0; i < decklayout::keyColumns; ++i)
+		EXPECT_EQ (strip.columnBounds (i) + strip.getPosition(), surface::toJuce (layout.bottom.column (i))) << "column " << i;
+	bool self = true, children = true;
+	strip.getInterceptsMouseClicks (self, children);
+	EXPECT_FALSE (self) << "display only: the keys under it act, not the glass";
+	EXPECT_FALSE (children);
+}
+
+// The active layer's column looks different; the others do not change.
+TEST (LabelStrip, MarksTheActiveColumn)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	LabelStrip strip;
+	strip.setLabels (decklayout::layerNames());
+	strip.setBounds (surface::toJuce (deckLayout().top.area));
+	strip.setActive (1);
+	const auto first = strip.createComponentSnapshot (strip.getLocalBounds());
+	strip.setActive (3);
+	EXPECT_EQ (strip.active(), 3);
+	const auto second = strip.createComponentSnapshot (strip.getLocalBounds());
+	for (int i = 0; i < decklayout::keyColumns; ++i)
+	{
+		const auto column = strip.columnBounds (i);
+		const auto changed = differingPixels (first.getClippedImage (column), second.getClippedImage (column)) > 0;
+		EXPECT_EQ (changed, i == 1 || i == 3) << "column " << i;
+	}
+}
+
+TEST_F (OneDeck, LandscapePlacesTheStripsTheWaveformStackAndTheLibrary)
+{
+	LandscapeScreen deck (audio, formats);
+	const auto layout = deckLayout();
+	EXPECT_EQ (deck.landscape.layers().getBounds(), surface::toJuce (layout.top.area));
+	EXPECT_EQ (deck.landscape.cues().getBounds(), surface::toJuce (layout.bottom.area));
+	EXPECT_TRUE (deck.landscape.layers().isVisible());
+	EXPECT_TRUE (deck.landscape.cues().isVisible());
+	EXPECT_EQ (deck.view.getBounds(), surface::toJuce (layout.waves));
+	EXPECT_EQ (deck.view.waveform().getBounds(), deck.view.getLocalBounds()) << "the four lanes are the layout's rows";
+	EXPECT_EQ (deck.library.getBounds(), surface::toJuce (layout.library));
+
+	EXPECT_FALSE (deck.view.deckPanel().isVisible());
+	EXPECT_FALSE (deck.view.eventStrip().isVisible());
+	EXPECT_FALSE (deck.view.outputs().isVisible());
+	EXPECT_FALSE (deck.view.shift().isVisible());
+	for (int s = 0; s < stems; ++s)
+		EXPECT_FALSE (deck.view.column (s).isVisible()) << "stem " << s;
+	for (const auto* child : deck.view.getChildren())
+		EXPECT_EQ (child->isVisible(), child == &deck.view.waveform());
+
+	// The layer shown is the library's; the cue keys are lettered, the deck has no hot cues yet.
+	EXPECT_EQ (deck.landscape.layers().label (3), "3D");
+	EXPECT_EQ (deck.landscape.layers().active(), decklayout::libraryLayer);
+	EXPECT_EQ (deck.landscape.cues().label (0), "A");
+	EXPECT_EQ (deck.landscape.cues().label (7), "H");
+	EXPECT_EQ (deck.landscape.cues().active(), -1);
+}
+
+// Back to a portrait window: the view is the one it was before, the strips are gone.
+TEST_F (OneDeck, LeavingLandscapeRestoresThePortraitScreen)
+{
+	OneDeckView portrait (audio, formats, 0);
+	portrait.setSize (rigViewWidth, rigViewHeight);
+
+	LandscapeScreen deck (audio, formats);
+	deck.landscape.hide();
+	deck.view.setLandscape (false);
+	deck.view.setBounds (0, 0, rigViewWidth, rigViewHeight);
+	EXPECT_EQ (childrenOf (deck.view), childrenOf (portrait));
+	EXPECT_FALSE (deck.landscape.layers().isVisible());
+	EXPECT_FALSE (deck.landscape.cues().isVisible());
+}
+
+// The landscape screen paints its strips and its lanes. With STEMDECK_SNAPSHOT_DIR set,
+// one-deck-landscape.png for the maintainer's eye: loaded, playing, a stem's event marker.
+TEST_F (OneDeck, PaintsTheLandscapeScreen)
+{
+	DJLookAndFeel look;
+	LandscapeScreen deck (audio, formats);
+	deck.screen.setLookAndFeel (&look);
+	deck.library.setOneDeck (Theme::deck (0));
+	deck.library.setFolder (folder);
+	deck.view.setSet (set);
+	player().setBeatGrid ({ 120.0, 0.0 });
+	player().play();
+	for (int i = 0; i < blocksFor (0.3); ++i)
+		renderBlock();
+	deck.view.refresh();
+	const auto image = deck.screen.createComponentSnapshot (deck.screen.getLocalBounds());
+
+	const auto layout = deckLayout();
+	EXPECT_GT (lumaVarianceIn (image, layout.top.area), 50.0) << "layer names";
+	EXPECT_GT (lumaVarianceIn (image, layout.bottom.area), 50.0) << "cue letters";
+	for (size_t row = 0; row < layout.waveRows.size(); ++row)
+		EXPECT_GT (lumaVarianceIn (image, layout.waveRows[row]), 50.0) << "lane " << row;
+	EXPECT_GT (lumaVarianceIn (image, layout.library), 50.0) << "library";
+
+	if (const auto directory = juce::SystemStats::getEnvironmentVariable ("STEMDECK_SNAPSHOT_DIR", {}); directory.isNotEmpty())
+	{
+		const auto file = juce::File (directory).getChildFile ("one-deck-landscape.png");
+		ASSERT_TRUE (file.getParentDirectory().createDirectory().wasOk());
+		file.deleteFile();
+		juce::FileOutputStream stream (file);
+		ASSERT_TRUE (stream.openedOk());
+		EXPECT_TRUE (juce::PNGImageFormat().writeImageToStream (image, stream));
+	}
+	deck.screen.setLookAndFeel (nullptr);
 }

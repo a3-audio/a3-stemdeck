@@ -220,6 +220,9 @@ target_sources(StemDeck PRIVATE
     Source/Scs3d.cpp
     Source/Scs3dDevice.cpp
     Source/SurfaceLayout.cpp
+    Source/DeckLayout.cpp
+    Source/LabelStrip.cpp
+    Source/OneDeckLandscape.cpp
     Source/LibraryFolders.cpp
     Source/Tips.cpp
     Source/PanelProtocol.cpp

@@ -270,6 +270,9 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruth.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckView.cpp
+    ${CMAKE_SOURCE_DIR}/Source/OneDeckLandscape.cpp
+    ${CMAKE_SOURCE_DIR}/Source/LabelStrip.cpp
+    ${CMAKE_SOURCE_DIR}/Source/DeckLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemColumn.cpp
     ${CMAKE_SOURCE_DIR}/Source/AuxPots.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneShotKeys.cpp

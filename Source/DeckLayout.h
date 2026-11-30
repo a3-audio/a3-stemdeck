@@ -26,13 +26,20 @@ namespace decklayout
 	// The keys above and below the display, and the columns the strips draw over them.
 	constexpr int keyColumns = 8;
 
+	// What the strips say over the keys. The layers are placeholders (Plan 12) but the
+	// editor's: the 3D editor is the fourth key. Cues are lettered as on a CDJ.
+	constexpr int libraryLayer = 1, editorLayer = 3;
+	using ColumnNames = std::array<const char*, keyColumns>;
+	const ColumnNames& layerNames();
+	const ColumnNames& cueNames();
+
 	// Width over height from which the deck screen is the landscape one.
 	constexpr int landscapeWidthParts = 3, landscapeHeightParts = 2;
 	bool isLandscape (int width, int height);
 
-	// The deck's display, measured 2026-11-30: 600 px down over 87 mm. Down, not across,
-	// because the strips and rows are stacked down and the across figure (6.5) is the
-	// smaller, unconfirmed one. No settings override: no other display exists yet.
+	// The deck's display, measured 2026-11-30: 600 px down over 87 mm (1024 across over
+	// 157 mm is 6.5). The denser figure, so the fingertip errs large. A constant, not a
+	// setting: no other display exists yet, and AppSettings holds no such numbers.
 	constexpr double displayPixelsPerMillimetre = 6.9;
 	constexpr double fingertipMillimetres = 9.0;
 	int fingertipPixels (double pixelsPerMillimetre = displayPixelsPerMillimetre);
