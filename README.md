@@ -20,6 +20,25 @@ into drums, bass, other and vocals while the decks play on. See
 (stem sets, decks, mixer, sync, audio routing, the rig service, troubleshooting).
 Everything else: https://a3-audio.github.io/a3-doc/
 
+## Install from the A³ apt archive
+
+The package `stemdeck` installs StemDeck as a user service; installing an update restarts a running StemDeck. Add the signed archive once (suite `forky`: Debian testing, amd64; `trixie`: Debian 13 or Raspberry Pi OS, arm64), then install:
+
+```sh
+SUITE=forky   # or trixie
+wget -qO- https://a3-audio.github.io/a3-system/KEY.gpg | sudo gpg --dearmor -o /usr/share/keyrings/a3-audio.gpg
+sudo tee /etc/apt/sources.list.d/a3-audio.sources >/dev/null <<EOF
+Types: deb
+URIs: https://a3-audio.github.io/a3-system
+Suites: $SUITE
+Components: main
+Signed-By: /usr/share/keyrings/a3-audio.gpg
+EOF
+sudo apt update && sudo apt install stemdeck
+```
+
+More: [installing A³](https://a3-audio.github.io/a3-doc/configuration/install.html).
+
 ## Build and run
 
 Needs CMake ≥ 3.22, a C++17 compiler, pkg-config, **JUCE 9.0.3** (the A³ pin, `JUCE_VERSION` in a3-system's `installer/roles/base.py`; found via `CMAKE_PREFIX_PATH`,
