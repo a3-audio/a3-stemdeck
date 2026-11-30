@@ -641,6 +641,9 @@ TEST_F (LayerStripTest, TapOnTheStemLaneIsNotStolen)
 		const auto x = surface::toJuce (layout.top.column (i)).getCentreX();
 		for (const auto y : { lane.getY(), lane.getY() + decklayout::fingertipPixels() - layout.top.area.h, lane.getBottom() - 1 })
 		{
+			// The app stacks the strips over the view (the fixture the other way round), so the strip's
+			// own area is what must stay off the lane, whatever lies on top here.
+			EXPECT_FALSE (landscape.layers().getBounds().contains (x, y)) << "column " << i << " y " << y;
 			auto* under = screen.getComponentAt (juce::Point<int> (x, y));
 			EXPECT_TRUE (under == &view.waveform() || view.waveform().isParentOf (under)) << "column " << i << " y " << y;
 		}
