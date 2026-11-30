@@ -182,7 +182,6 @@ void EventSheet::close()
 	stopTimer();
 	if (host.recPressed())
 		host.recRelease();
-	recArmed = false;
 	draggingWidth = false;
 	setVisible (false);
 	if (coveredLibrary != nullptr)
@@ -249,7 +248,7 @@ bool EventSheet::editable() const
 // Standing, a touch sets the start; playing, it records only with REC on, else the sphere only shows.
 bool EventSheet::sphereTakesTouches() const
 {
-	return editable() && (! host.player().isPlaying() || recArmed);
+	return editable() && (! host.player().isPlaying() || host.isRecording());
 }
 
 std::optional<double> EventSheet::snap() const
@@ -320,13 +319,13 @@ void EventSheet::dragWidth (Drag drag, double newWidth)
 	refresh();
 }
 
+// The strip's own toggle (DeckHost::setRecording lets a held gesture go when it turns off), so its
+// key lights at once too.
 void EventSheet::pressRec()
 {
 	if (! editable())
 		return;
-	recArmed = ! recArmed;
-	if (! recArmed && host.recPressed())
-		host.recRelease();
+	strip.toggleRecording();
 	refresh();
 }
 
@@ -456,7 +455,7 @@ void EventSheet::showKeys()
 	const auto hasPath = event != nullptr && ! (event->path.empty() && event->widthPath.empty());
 
 	recButton.setEnabled (canEdit);
-	recButton.setToggleState (recArmed, juce::dontSendNotification);
+	recButton.setToggleState (host.isRecording(), juce::dontSendNotification);
 	snapButton.setEnabled (canEdit);
 	snapButton.setToggleState (snapStep > 0, juce::dontSendNotification);
 	snapButton.setButtonText (snap() ? "SNAP " + juce::String (PathRecorder::snapName (*snap())) : juce::String ("SNAP OFF"));

@@ -8,6 +8,7 @@
 #include "EditorActions.h"
 #include "EventSheet.h"
 #include "EventStrip.h"
+#include "KeyboardBinding.h"
 #include "OneDeckAudio.h"
 #include "OneShotKeys.h"
 #include "StemThumbnails.h"
@@ -921,4 +922,128 @@ TEST_F (ValueEncoderTest, DisplayNamesTheFocusedValue)
 	EXPECT_EQ (sheet.startCaptionText(), juce::String::fromUTF8 ("\xe2\x96\xba WIDTH")) << "the sheet names the width";
 	ASSERT_TRUE (step (1));
 	EXPECT_EQ (sheet.startCaptionText(), "START") << "a position has no value to turn";
+}
+
+//==============================================================================
+// One REC for the deck (plan 12, Task 12.5): the strip's 3D REC, the sheet's REC and the REC key are
+// one switch. Armed, a shot press records a shot and a finger on the sphere records a path.
+class OneRecTest : public ValueEncoderTest
+{
+protected:
+	bool rec() { return actions.apply (editor::Action::recToggle()); }
+
+	// Stem 0's Pos set at beat 0, the playhead on beat 1, the sheet open on it.
+	void openOnAPosSet()
+	{
+		loadA3mkv ({ setpos (0, 0.0) });
+		playheadAt (1.0);
+		ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+		ASSERT_TRUE (sheet.isOpen());
+		ASSERT_EQ (host().trackEvents().document().selected(), 0);
+	}
+
+	void touch (SphereView::Blob phase, double azimuth, double elevation)
+	{
+		sheet.sphereView().dragBlob (phase, sheet.sphereView().pointOf (azimuth, elevation));
+	}
+
+	int undoSteps()
+	{
+		auto steps = 0;
+		while (host().canUndoEvents() && steps < 100)
+		{
+			host().undoEvents();
+			++steps;
+		}
+		return steps;
+	}
+};
+
+TEST_F (OneRecTest, OneRecStateIsSharedByStripSheetAndKey)
+{
+	openOnAPosSet();
+	const auto lit = [this] {
+		strip.refresh();
+		sheet.refresh();
+		return std::pair { strip.recKey().getToggleState(), sheet.recKey().getToggleState() };
+	};
+	ASSERT_EQ (lit(), std::pair (false, false));
+
+	strip.recKey().onClick();
+	EXPECT_TRUE (host().isRecording());
+	EXPECT_TRUE (sheet.recOn()) << "the strip's REC is the sheet's";
+	EXPECT_EQ (lit(), std::pair (true, true));
+
+	sheet.recKey().onClick();
+	EXPECT_FALSE (host().isRecording()) << "the sheet's REC is the strip's";
+	EXPECT_FALSE (sheet.recOn());
+	EXPECT_EQ (lit(), std::pair (false, false));
+
+	const auto key = keyboard::KeyboardBinding::pressed ('a', false);
+	ASSERT_TRUE (key.has_value());
+	EXPECT_TRUE (actions.apply (key->action));
+	EXPECT_TRUE (host().isRecording());
+	EXPECT_EQ (lit(), std::pair (true, true)) << "the REC key flips the same switch";
+	EXPECT_TRUE (actions.apply (key->action));
+	EXPECT_EQ (lit(), std::pair (false, false));
+}
+
+TEST_F (OneRecTest, RecArmedShotAndPathBothRecord)
+{
+	openOnAPosSet();
+	sheet.recKey().onClick();   // the sheet's REC: the one switch
+	host().player().play();
+	sheet.refresh();
+	ASSERT_TRUE (sheet.sphereView().recArmed());
+	strip.pressRecorded (2, motionlite::Shape::ping, false, 7);
+	dragBlob ({ { 30.0, 10.0 }, { 60.0, 20.0 } }, [this] (size_t i) { playheadAt (1.0 + 0.5 * (double) i); });
+	host().player().pause();
+
+	auto shots = 0;
+	for (const auto& e : documentEvents())
+		shots += e.type == a3t::EventType::shot && e.stem == 2 ? 1 : 0;
+	EXPECT_EQ (shots, 1) << "the shot press recorded a shot";
+	const auto& pos = eventAt (a3t::EventType::setpos, 0.0);
+	EXPECT_EQ (pos.path.size(), 2u) << "the finger recorded a path";
+}
+
+// Leaving the sheet while REC is armed: a held gesture ends (its undo step closes), REC stays armed:
+// it is the deck's, shown on the strip, and shot presses keep recording.
+TEST_F (OneRecTest, ClosingTheSheetEndsTheGestureAndKeepsRec)
+{
+	openOnAPosSet();
+	ASSERT_TRUE (rec());
+	host().player().play();
+	sheet.refresh();
+	touch (SphereView::Blob::down, 30.0, 10.0);
+	ASSERT_TRUE (host().recPressed());
+	ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	EXPECT_FALSE (sheet.isOpen());
+	EXPECT_FALSE (host().recPressed()) << "the gesture ended";
+	EXPECT_TRUE (host().isRecording()) << "REC stays armed";
+	strip.refresh();
+	EXPECT_TRUE (strip.recKey().getToggleState());
+	host().player().pause();
+	EXPECT_EQ (undoSteps(), 1);
+}
+
+// Turning REC off mid-gesture ends the gesture, whichever control turned it off (here the strip's,
+// with the finger still on the sheet's sphere).
+TEST_F (OneRecTest, RecOffEndsAHeldGesture)
+{
+	openOnAPosSet();
+	ASSERT_TRUE (rec());
+	host().player().play();
+	sheet.refresh();
+	touch (SphereView::Blob::down, 30.0, 10.0);
+	ASSERT_TRUE (host().recPressed());
+	strip.recKey().onClick();
+	EXPECT_FALSE (host().isRecording());
+	EXPECT_FALSE (host().recPressed()) << "REC off lets the gesture go";
+	playheadAt (1.5);
+	touch (SphereView::Blob::move, 60.0, 20.0);
+	touch (SphereView::Blob::up, 60.0, 20.0);
+	host().player().pause();
+	EXPECT_EQ (documentEvents()[0].path.size(), 1u) << "nothing after REC went off";
+	EXPECT_EQ (undoSteps(), 1);
 }

@@ -90,7 +90,9 @@ public:
 
 	//==============================================================================
 	// The held set's events (TrackEvents.h). 3D REC needs a grid: without one it
-	// stays off and the note says "no grid". A recorded press lands where the
+	// stays off and the note says "no grid". It is the deck's one REC (plan 12,
+	// Task 12.5): the strip's 3D REC, the sheet's REC and the REC key all show and
+	// flip it; armed, pad presses record shots and the sheet's sphere records paths. A recorded press lands where the
 	// live press starts (EventRecorder.h); while the deck stands it is placed at
 	// the playhead instead (eventAtPlayhead) and plays nothing. An occupied
 	// slot is refused.

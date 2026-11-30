@@ -29,7 +29,9 @@ class EventStrip;
 //
 // The sphere and the width slider follow the deck: while it stands, a touch sets the edited event's
 // start value; while it plays, they record a path only with REC on (one undo step per gesture),
-// otherwise they only show. With no Pos set (Width set) of the stem selected, the first touch puts
+// otherwise they only show. REC is the deck's one REC (DeckHost::isRecording, plan 12 Task 12.5):
+// the sheet's key, the strip's 3D REC and the REC key show and flip the same switch, so with it
+// armed pad presses record shots too. Closing the sheet ends a held gesture and leaves REC armed. With no Pos set (Width set) of the stem selected, the first touch puts
 // one on the stem at the playhead (SphereRec's rule, as in Tunes). A set that is not an .a3mkv
 // cannot keep positions or widths: the sheet says why and those controls stay dark.
 //
@@ -66,7 +68,7 @@ public:
 	void dragWidth (Drag, double width);
 
 	int selectedStem() const { return stem; }
-	bool recOn() const { return recArmed; }
+	bool recOn() const { return host.isRecording(); }
 	std::optional<double> snap() const;
 	// Why positions and widths cannot be edited here (no set, no grid, a set that is not an .a3mkv);
 	// empty when they can.
@@ -115,7 +117,6 @@ private:
 	const EditorStyle style;
 	juce::Component* coveredLibrary = nullptr;
 	int stem = 0;
-	bool recArmed = false;
 	int snapStep = 0;   // 0: off, else 1 + an index into PathRecorder::snapChoices()
 	bool draggingWidth = false;
 

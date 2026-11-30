@@ -467,9 +467,13 @@ bool DeckHost::hasGrid() const
 	return set.has_value() && deckPlayer.getBeatGrid().isValid();
 }
 
+// One REC for the deck (plan 12, Task 12.5): off, it also lets a held sheet gesture go, whichever
+// control turned it off, so a path never keeps recording past it.
 void DeckHost::setRecording (bool on)
 {
 	events.setRecording (on && hasGrid());
+	if (! events.isRecording() && events.recPressed())
+		recRelease();
 }
 
 TrackEvents::Record DeckHost::recordPress (int stem, motionlite::Shape shape, bool shift, std::uint64_t seed)
