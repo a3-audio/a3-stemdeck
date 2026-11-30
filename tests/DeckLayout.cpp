@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
 
+#include "CueStripModel.h"
 #include "DeckLayout.h"
+#include "LayerModel.h"
 
 #include <cstdlib>
 #include <string>
@@ -244,13 +246,11 @@ TEST (DeckLayout, TheReadoutsEndInTwoTouchRows)
 	EXPECT_GE (e.texts.h, e.fingertip) << "room for four lines of text";
 }
 
-// The upper keys' layers: placeholder names but the editor's, which is the fourth key.
+// A column per key: the layer names (LayerModel, the editor the fourth) over the upper keys, the cue
+// letters (CueStripModel) over the lower ones. The names themselves are those models' tests.
 TEST (DeckLayout, TheEditorIsTheFourthLayerAndTheCuesAreLettered)
 {
-	EXPECT_EQ (decklayout::editorLayer, 3);
-	EXPECT_STREQ (decklayout::layerNames()[decklayout::editorLayer], "3D");
-	EXPECT_STREQ (decklayout::layerNames()[decklayout::libraryLayer], "LIBRARY");
-	const char* letters[] = { "A", "B", "C", "D", "E", "F", "G", "H" };
-	for (int i = 0; i < decklayout::keyColumns; ++i)
-		EXPECT_STREQ (decklayout::cueNames()[(size_t) i], letters[i]) << i;
+	EXPECT_EQ (layers::count, decklayout::keyColumns);
+	EXPECT_EQ (CueStripModel::count, decklayout::keyColumns);
+	EXPECT_EQ (layers::threeDIndex, 3);
 }

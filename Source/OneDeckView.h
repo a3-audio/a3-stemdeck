@@ -9,6 +9,7 @@
 #include "EventSheet.h"
 #include "EventStrip.h"
 #include "KeyboardBinding.h"
+#include "LayerModel.h"
 #include "LevelMeter.h"
 #include "OneDeckAudio.h"
 #include "StemColumn.h"
@@ -95,6 +96,11 @@ public:
 	// The editor's actions, for the owner's joystick (its library is the owner's).
 	EditorActions& actions() { return editorActions; }
 
+	// The menu layers (Task 12.7): which one the body shows, following the sheet; the layer keys
+	// reach them through actions(). `onLayerChanged` runs after the active layer moved.
+	const layers::LayerModel& layers() const { return layerModel; }
+	std::function<void()> onLayerChanged;
+
 	// The landscape deck screen (OneDeckLandscape): the view is the waveform stack only; the
 	// panel, the columns, the strip and the meters wait for their menu layers. Off: as before.
 	void setLandscape (bool);
@@ -114,6 +120,7 @@ private:
 	juce::TextButton shiftKey { "SHIFT" };
 	EventStrip events;   // after the waveform, which shows its markers
 	EventSheet sheet;
+	layers::LayerModel layerModel;
 	DeckEditor editor { audio.host(), events, &sheet, [this] (int stem) { sheet.openOrClose (stem); } };
 	EditorActions editorActions { editor };
 	std::array<std::unique_ptr<StemColumn>, StemDeckPlayer::numStems> columns;

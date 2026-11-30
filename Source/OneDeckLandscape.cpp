@@ -4,13 +4,15 @@
 
 #include "OneDeckView.h"
 #include "SurfaceJuce.h"
+#include "Theme.h"
 
-// The cue keys carry plain letters: the deck has one cue point, no hot cues to colour them by.
+static_assert (layers::count == decklayout::keyColumns, "a layer per key above the display");
+static_assert (CueStripModel::count == decklayout::keyColumns, "a cue per key below the display");
+
 OneDeckLandscape::OneDeckLandscape()
 {
-	layerStrip.setLabels (decklayout::layerNames());
-	layerStrip.setActive (decklayout::libraryLayer);
-	cueStrip.setLabels (decklayout::cueNames());
+	showLayers (layers::LayerModel {});
+	showCues();
 }
 
 void OneDeckLandscape::addTo (juce::Component& parent)
@@ -32,13 +34,36 @@ void OneDeckLandscape::place (const decklayout::Layout& layout, OneDeckView& vie
 	auto& sheet = view.eventSheet();
 	sheet.setLibrary (&library);
 	sheet.setLandscape (layout.editor);
-	sheet.onOpenChanged = [this] (bool open) { markLayer (open); };
-	markLayer (sheet.isOpen());
+	view.onLayerChanged = [this, &view] { showLayers (view.layers()); };
+	layerStrip.setOnColumnPressed ([&view] (int layer) { view.actions().apply (editor::Action::layerSelect (layer)); });
+	showLayers (view.layers());
 }
 
-void OneDeckLandscape::markLayer (bool sheetOpen)
+void OneDeckLandscape::showLayers (const layers::LayerModel& model)
 {
-	layerStrip.setActive (sheetOpen ? decklayout::editorLayer : decklayout::libraryLayer);
+	decklayout::ColumnNames names {};
+	for (int i = 0; i < layers::count; ++i)
+	{
+		names[(size_t) i] = layers::LayerModel::name (i);
+		layerStrip.setDimmed (i, ! layers::LayerModel::implemented (i));
+	}
+	layerStrip.setLabels (names);
+	layerStrip.setActive (model.active());
+}
+
+// No hot cues yet (CueStripModel.h): plain letters until something sets a colour.
+void OneDeckLandscape::showCues()
+{
+	decklayout::ColumnNames names {};
+	std::array<juce::Colour, decklayout::keyColumns> colours;
+	for (int i = 0; i < CueStripModel::count; ++i)
+	{
+		const auto& entry = cueModel.entry (i);
+		names[(size_t) i] = entry.label;
+		colours[(size_t) i] = entry.argb ? juce::Colour (*entry.argb) : Theme::textDim;
+	}
+	cueStrip.setLabels (names);
+	cueStrip.setColours (colours);
 }
 
 void OneDeckLandscape::hide()

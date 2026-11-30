@@ -8,6 +8,7 @@
 #include "KnobSetup.h"
 #include "DeckLayout.h"
 #include "LabelStrip.h"
+#include "LayerModel.h"
 #include "OneDeckLandscape.h"
 #include "OneDeckView.h"
 #include "StemLibrary.h"
@@ -1286,7 +1287,7 @@ TEST (LabelStrip, MarksTheActiveColumn)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
 	LabelStrip strip;
-	strip.setLabels (decklayout::layerNames());
+	strip.setLabels ({ "DECK", "LIBRARY", "STEMS", "3D", "FX", "CLIPS", "SYNC", "SETUP" });
 	strip.setBounds (surface::toJuce (deckLayout().top.area));
 	strip.setActive (1);
 	const auto first = strip.createComponentSnapshot (strip.getLocalBounds());
@@ -1324,7 +1325,7 @@ TEST_F (OneDeck, LandscapePlacesTheStripsTheWaveformStackAndTheLibrary)
 
 	// The layer shown is the library's; the cue keys are lettered, the deck has no hot cues yet.
 	EXPECT_EQ (deck.landscape.layers().label (3), "3D");
-	EXPECT_EQ (deck.landscape.layers().active(), decklayout::libraryLayer);
+	EXPECT_EQ (deck.landscape.layers().active(), layers::libraryIndex);
 	EXPECT_EQ (deck.landscape.cues().label (0), "A");
 	EXPECT_EQ (deck.landscape.cues().label (7), "H");
 	EXPECT_EQ (deck.landscape.cues().active(), -1);

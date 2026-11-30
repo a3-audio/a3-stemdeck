@@ -126,6 +126,14 @@ OneDeckView::OneDeckView (OneDeckAudio& a, juce::AudioFormatManager& formats, in
 	addAndMakeVisible (outputRow);
 	events.showOn (wave, panel.overviewWaveform());
 	events.onOpenSheet = [this] (int stem) { sheet.openOrClose (stem); };
+	// Every way the sheet opens or closes ends here, so the layer shown never disagrees with it.
+	sheet.onOpenChanged = [this] (bool open)
+	{
+		layerModel.sheetChanged (open);
+		if (onLayerChanged != nullptr)
+			onLayerChanged();
+	};
+	editorActions.setLayers (&layerModel);
 	addAndMakeVisible (events);
 }
 

@@ -52,18 +52,6 @@ namespace decklayout
 		}
 	}
 
-	const ColumnNames& layerNames()
-	{
-		static const ColumnNames names { "DECK", "LIBRARY", "STEMS", "3D", "FX", "CLIPS", "SYNC", "SETUP" };
-		return names;
-	}
-
-	const ColumnNames& cueNames()
-	{
-		static const ColumnNames names { "A", "B", "C", "D", "E", "F", "G", "H" };
-		return names;
-	}
-
 	bool isLandscape (int width, int height)
 	{
 		return height > 0 && width * landscapeHeightParts >= height * landscapeWidthParts;

@@ -3,11 +3,13 @@
 #include <gtest/gtest.h>
 
 #include "A3mkvFixture.h"
+#include "CueStripModel.h"
 #include "DeckLayout.h"
 #include "EditorAction.h"
 #include "EventSheet.h"
 #include "KeyboardBinding.h"
 #include "LabelStrip.h"
+#include "LayerModel.h"
 #include "OneDeckAudio.h"
 #include "OneDeckLandscape.h"
 #include "OneDeckView.h"
@@ -374,15 +376,15 @@ TEST_F (LandscapeSheetTest, LibraryReturnsOnClose)
 TEST_F (LandscapeSheetTest, TopStripMarks3DWhileOpen)
 {
 	loadA3mkv ({ setpos (0, 0.0) });
-	EXPECT_EQ (landscape.layers().active(), decklayout::libraryLayer);
+	EXPECT_EQ (landscape.layers().active(), layers::libraryIndex);
 	EXPECT_TRUE (pressKey ('e'));
-	EXPECT_EQ (landscape.layers().active(), decklayout::editorLayer) << "3D while the sheet is open";
+	EXPECT_EQ (landscape.layers().active(), layers::threeDIndex) << "3D while the sheet is open";
 	sheet().closeKey().onClick();
-	EXPECT_EQ (landscape.layers().active(), decklayout::libraryLayer) << "LIBRARY again";
+	EXPECT_EQ (landscape.layers().active(), layers::libraryIndex) << "LIBRARY again";
 
 	sheet().open (0);
 	landscape.place (layout, view, library);   // a resize while open keeps the mark
-	EXPECT_EQ (landscape.layers().active(), decklayout::editorLayer);
+	EXPECT_EQ (landscape.layers().active(), layers::threeDIndex);
 }
 
 // What the WERT encoder turns now is named in the readouts and outlined: the selected shot's
@@ -470,4 +472,209 @@ TEST_F (LandscapeSheetTest, PaintsTheLandscapeSheet)
 		ASSERT_TRUE (stream.openedOk());
 		EXPECT_TRUE (juce::PNGImageFormat().writeImageToStream (picture, stream));
 	}
+}
+
+//==============================================================================
+// The menu layers (Plan 12, task 12.7): the top strip draws LayerModel, the layer keys (F5-F12, a press
+// on a column of the strip) select a layer through the editor's actions, the sheet and the mark agree.
+namespace
+{
+juce::MouseEvent pressAt (juce::Component& c, juce::Point<int> where)
+{
+	const auto at = where.toFloat();
+	const auto source = juce::Desktop::getInstance().getMainMouseSource();
+	return juce::MouseEvent (source, at, juce::ModifierKeys().withFlags (juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f,
+							 0.0f, 0.0f, 0.0f, &c, &c, juce::Time::getCurrentTime(), at, juce::Time::getCurrentTime(), 1, false);
+}
+
+float brightestIn (const juce::Image& image, juce::Rectangle<int> area)
+{
+	auto brightest = 0.0f;
+	for (int y = area.getY(); y < area.getBottom(); ++y)
+		for (int x = area.getX(); x < area.getRight(); ++x)
+			brightest = juce::jmax (brightest, image.getPixelAt (x, y).getPerceivedBrightness());
+	return brightest;
+}
+
+using LayerStripTest = LandscapeSheetTest;
+}
+
+TEST_F (LayerStripTest, StripTextComesFromTheModel)
+{
+	auto& strip = landscape.layers();
+	for (int i = 0; i < layers::count; ++i)
+	{
+		EXPECT_EQ (strip.label (i), juce::String (layers::LayerModel::name (i))) << i;
+		EXPECT_EQ (strip.dimmed (i), ! layers::LayerModel::implemented (i)) << layers::LayerModel::name (i);
+	}
+	EXPECT_EQ (strip.active(), view.layers().active());
+	EXPECT_EQ (strip.active(), layers::libraryIndex);
+
+	const CueStripModel cues;
+	for (int i = 0; i < CueStripModel::count; ++i)
+	{
+		EXPECT_EQ (landscape.cues().label (i), juce::String (cues.entry (i).label)) << i;
+		EXPECT_FALSE (landscape.cues().dimmed (i));
+	}
+	EXPECT_EQ (landscape.cues().active(), -1);
+}
+
+TEST_F (LayerStripTest, SheetOpenByAnyMeansMarks3D)
+{
+	loadA3mkv ({ shot (2, 2.0) });
+	playheadAt (1.0);
+	const auto marks = [this] (int layer)
+	{
+		return view.layers().active() == layer && landscape.layers().active() == layer;
+	};
+	auto& wave = view.waveform();
+	const std::vector<std::pair<const char*, std::function<void()>>> openers {
+		{ "second tap", [&] { wave.onMarkerTapped (0); if (! sheet().isOpen()) wave.onMarkerTapped (0); } },
+		{ "E", [&] { pressKey ('e'); } },
+		{ "EVENT push", [&] { view.actions().apply (editor::Action::sheetToggle()); } },
+		{ "3D key", [&] { view.actions().apply (editor::Action::layerSelect (layers::threeDIndex)); } },
+		{ "F8", [&] { pressKey (keyboard::layerKey (layers::threeDIndex)); } },
+		{ "open()", [&] { sheet().open (1); } },
+	};
+	const std::vector<std::pair<const char*, std::function<void()>>> closers {
+		{ "CLOSE", [&] { sheet().closeKey().onClick(); } },
+		{ "E", [&] { pressKey ('e'); } },
+		{ "EVENT push", [&] { view.actions().apply (editor::Action::sheetToggle()); } },
+		{ "LIBRARY key", [&] { view.actions().apply (editor::Action::layerSelect (layers::libraryIndex)); } },
+		{ "F6", [&] { pressKey (keyboard::layerKey (layers::libraryIndex)); } },
+		{ "close()", [&] { sheet().close(); } },
+	};
+	for (const auto& [opener, open] : openers)
+		for (const auto& [closer, close] : closers)
+		{
+			ASSERT_FALSE (sheet().isOpen());
+			open();
+			EXPECT_TRUE (sheet().isOpen()) << opener;
+			EXPECT_TRUE (marks (layers::threeDIndex)) << opener;
+			close();
+			EXPECT_FALSE (sheet().isOpen()) << closer;
+			EXPECT_TRUE (marks (layers::libraryIndex)) << closer << " after " << opener;
+			EXPECT_TRUE (library.isVisible()) << closer;
+		}
+}
+
+TEST_F (LayerStripTest, SelectingThreeDOpensTheSheetOnTheEditedStem)
+{
+	loadA3mkv ({ setpos (2, 0.0) });
+	ASSERT_TRUE (view.actions().apply (editor::Action::stemSelect (2)));
+	EXPECT_TRUE (view.actions().apply (editor::Action::layerSelect (layers::threeDIndex)));
+	ASSERT_TRUE (sheet().isOpen());
+	EXPECT_EQ (sheet().selectedStem(), 2);
+	EXPECT_FALSE (view.actions().apply (editor::Action::layerSelect (layers::threeDIndex))) << "already shown";
+	EXPECT_TRUE (sheet().isOpen());
+	EXPECT_TRUE (view.actions().apply (editor::Action::layerSelect (layers::libraryIndex)));
+	EXPECT_FALSE (sheet().isOpen());
+	EXPECT_TRUE (library.isVisible());
+}
+
+TEST_F (LayerStripTest, UnimplementedLayersDoNothingOnTheScreen)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	for (const bool open : { false, true })
+	{
+		if (open)
+			sheet().open (0);
+		for (int i = 0; i < layers::count; ++i)
+		{
+			if (layers::LayerModel::implemented (i))
+				continue;
+			EXPECT_FALSE (view.actions().apply (editor::Action::layerSelect (i))) << layers::LayerModel::name (i);
+			EXPECT_FALSE (pressKey (keyboard::layerKey (i))) << layers::LayerModel::name (i);
+			EXPECT_EQ (sheet().isOpen(), open) << layers::LayerModel::name (i);
+			EXPECT_EQ (landscape.layers().active(), open ? layers::threeDIndex : layers::libraryIndex);
+		}
+	}
+}
+
+// The strip is the on-screen stand-in of the eight keys above the display: a press on a column is that
+// key, over the whole column (128 x 30 px at 1024 x 600). The cue strip stays display only.
+TEST_F (LayerStripTest, TapOnAColumnSelectsThatLayer)
+{
+	loadA3mkv ({ setpos (1, 0.0) });
+	auto& strip = landscape.layers();
+	for (int i = 0; i < layers::count; ++i)
+	{
+		const auto column = surface::toJuce (layout.top.column (i));
+		for (const auto at : { column.getCentre(), column.getTopLeft(), column.getBottomRight() - juce::Point<int> (1, 1) })
+			EXPECT_EQ (screen.getComponentAt (at), &strip) << "column " << i;
+	}
+	const auto cueColumn = surface::toJuce (layout.bottom.column (2)).getCentre();
+	EXPECT_NE (screen.getComponentAt (cueColumn), &landscape.cues()) << "the cue strip takes no touch";
+
+	const auto tap = [&] (int layer)
+	{
+		const auto at = strip.columnBounds (layer).getCentre();
+		strip.mouseDown (pressAt (strip, at));
+		strip.mouseUp (pressAt (strip, at));
+	};
+	ASSERT_TRUE (view.actions().apply (editor::Action::stemSelect (1)));
+	tap (layers::threeDIndex);
+	ASSERT_TRUE (sheet().isOpen());
+	EXPECT_EQ (sheet().selectedStem(), 1);
+	EXPECT_EQ (strip.active(), layers::threeDIndex);
+	tap (layers::threeDIndex);
+	EXPECT_TRUE (sheet().isOpen()) << "a touch delivered twice (touch and the emulated mouse) is one change";
+	tap (0);
+	EXPECT_TRUE (sheet().isOpen()) << "DECK has nothing behind it yet";
+	tap (layers::libraryIndex);
+	EXPECT_FALSE (sheet().isOpen());
+	EXPECT_EQ (strip.active(), layers::libraryIndex);
+}
+
+// The strip stays 30 px (0.05 of the height), under the 62 px fingertip. Growing its touch area down
+// into the waveform stack would cover the first lane (49 px) and the top of the second, where the stem
+// markers take their taps (a second tap opens the sheet), so the lanes keep every pixel under the strip.
+TEST_F (LayerStripTest, TapOnTheStemLaneIsNotStolen)
+{
+	loadA3mkv ({ shot (0, 2.0) });
+	playheadAt (2.0);
+	const auto lane = surface::toJuce (layout.waveRows[0]);
+	ASSERT_EQ (lane.getY(), layout.top.area.y + layout.top.area.h) << "the first lane starts under the strip";
+	EXPECT_LT (layout.top.area.h, decklayout::fingertipPixels()) << "the column is below the fingertip: noted";
+	for (int i = 0; i < layers::count; ++i)
+	{
+		const auto x = surface::toJuce (layout.top.column (i)).getCentreX();
+		for (const auto y : { lane.getY(), lane.getY() + decklayout::fingertipPixels() - layout.top.area.h, lane.getBottom() - 1 })
+		{
+			auto* under = screen.getComponentAt (juce::Point<int> (x, y));
+			EXPECT_TRUE (under == &view.waveform() || view.waveform().isParentOf (under)) << "column " << i << " y " << y;
+		}
+	}
+	ASSERT_NE (view.waveform().onMarkerTapped, nullptr);
+	view.waveform().onMarkerTapped (0);
+	view.waveform().onMarkerTapped (0);
+	EXPECT_TRUE (sheet().isOpen()) << "the marker on the first lane still opens the sheet";
+}
+
+// The layer names over the keys with the ones that have nothing behind them dimmed. With
+// STEMDECK_SNAPSHOT_DIR set, one-deck-landscape-layers.png for the maintainer's eye.
+TEST_F (LayerStripTest, PaintsTheDimmedLayers)
+{
+	loadA3mkv ({ setpos (1, 0.0), setpos (0, 0.0, 70.0), setpos (2, 0.0, -110.0), setpos (3, 0.0, 150.0) });
+	library.setOneDeck (Theme::deck (0));
+	library.setFolder (dir.dir);
+	view.refresh();
+	const auto image = snapshot();
+	const auto column = [this] (int i) { return surface::toJuce (layout.top.column (i)); };
+	const auto shown = brightestIn (image, column (layers::threeDIndex));   // implemented, not active
+	for (int i = 0; i < layers::count; ++i)
+		if (! layers::LayerModel::implemented (i))
+			EXPECT_LT (brightestIn (image, column (i)), shown * 0.8f) << layers::LayerModel::name (i) << " is dimmed";
+	EXPECT_GT (brightestIn (image, column (layers::libraryIndex)), shown) << "the active one is brightest";
+	EXPECT_GT (lumaVariance (image, column (0)), 1.0) << "a dimmed name is still drawn";
+
+	const auto directory = juce::SystemStats::getEnvironmentVariable ("STEMDECK_SNAPSHOT_DIR", {});
+	if (directory.isEmpty())
+		return;
+	const auto file = juce::File (directory).getChildFile ("one-deck-landscape-layers.png");
+	ASSERT_TRUE (file.getParentDirectory().createDirectory().wasOk());
+	file.deleteFile();
+	juce::FileOutputStream stream (file);
+	ASSERT_TRUE (stream.openedOk());
+	EXPECT_TRUE (juce::PNGImageFormat().writeImageToStream (image, stream));
 }

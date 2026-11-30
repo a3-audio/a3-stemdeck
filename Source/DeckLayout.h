@@ -26,12 +26,9 @@ namespace decklayout
 	// The keys above and below the display, and the columns the strips draw over them.
 	constexpr int keyColumns = 8;
 
-	// What the strips say over the keys. The layers are placeholders (Plan 12) but the
-	// editor's: the 3D editor is the fourth key. Cues are lettered as on a CDJ.
-	constexpr int libraryLayer = 1, editorLayer = 3;
+	// What a strip says over its keys, a name per column. The names are LayerModel's (upper
+	// keys) and CueStripModel's (lower keys).
 	using ColumnNames = std::array<const char*, keyColumns>;
-	const ColumnNames& layerNames();
-	const ColumnNames& cueNames();
 
 	// Width over height from which the deck screen is the landscape one.
 	constexpr int landscapeWidthParts = 3, landscapeHeightParts = 2;
