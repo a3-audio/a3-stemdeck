@@ -18,24 +18,27 @@ namespace keyboard
 		return number >= 1 && number <= (int) codes.size() ? codes[(size_t) number - 1] : -1;
 	}
 
-	// The simulated joystick's keys (KeyboardBinding.h): JUCE's codes for them, -1 for another key.
-	inline int juceStickKey (int key)
+	// The keys without a character (KeyboardBinding.h: the simulated joystick and jog): JUCE's codes
+	// for them, -1 for another key.
+	inline int juceNamedKey (int key)
 	{
 		switch (key)
 		{
-			case arrowLeft:  return juce::KeyPress::leftKey;
-			case arrowRight: return juce::KeyPress::rightKey;
-			case arrowUp:    return juce::KeyPress::upKey;
-			case arrowDown:  return juce::KeyPress::downKey;
-			case enterKey:   return juce::KeyPress::returnKey;
-			default:         return -1;
+			case arrowLeft:   return juce::KeyPress::leftKey;
+			case arrowRight:  return juce::KeyPress::rightKey;
+			case arrowUp:     return juce::KeyPress::upKey;
+			case arrowDown:   return juce::KeyPress::downKey;
+			case enterKey:    return juce::KeyPress::returnKey;
+			case pageUpKey:   return juce::KeyPress::pageUpKey;
+			case pageDownKey: return juce::KeyPress::pageDownKey;
+			default:          return -1;
 		}
 	}
 
 	// A letter counts with or without SHIFT (or caps lock), as the keys always did.
 	inline bool isDownNow (int key)
 	{
-		if (const auto code = juceStickKey (key); code >= 0)
+		if (const auto code = juceNamedKey (key); code >= 0)
 			return juce::KeyPress::isKeyCurrentlyDown (code);
 		if (isFunctionKey (key))
 		{
@@ -49,8 +52,8 @@ namespace keyboard
 	// The table's key a press is, or -1.
 	inline int keyOf (const juce::KeyPress& press)
 	{
-		for (const auto key : { arrowLeft, arrowRight, arrowUp, arrowDown, enterKey })
-			if (press.getKeyCode() == juceStickKey (key))
+		for (const auto key : { arrowLeft, arrowRight, arrowUp, arrowDown, enterKey, pageUpKey, pageDownKey })
+			if (press.getKeyCode() == juceNamedKey (key))
 				return key;
 		for (int n = 1; n <= 4; ++n)
 			if (press.getKeyCode() == juceFunctionKey (n))

@@ -5,6 +5,7 @@
 #include "EditorActions.h"
 #include "KeyboardBinding.h"
 
+#include <optional>
 #include <set>
 #include <utility>
 #include <vector>
@@ -58,6 +59,17 @@ namespace
 		bool nextValue() override
 		{
 			++valuePushes;
+			return true;
+		}
+		bool jogs = true;                    // the sheet open, the deck standing
+		std::optional<double> snap;          // the sheet's SNAP
+		struct Move { int steps; double stepBeats; };
+		std::vector<Move> moves;
+		bool jogMovesPlayhead() const override { return jogs; }
+		std::optional<double> snapBeats() const override { return snap; }
+		bool movePlayheadByBeats (int steps, double stepBeats) override
+		{
+			moves.push_back ({ steps, stepBeats });
 			return true;
 		}
 	};
@@ -291,6 +303,96 @@ TEST (EditorActions, ValueGoesToTheEditorAndTheStickToTheLists)
 	EXPECT_FALSE (actions.apply (Action::navigate (0, 0))) << "no step";
 	EXPECT_NE (Action::navigate (0, 1), Action::navigate (0, -1));
 	EXPECT_TRUE (deck.fired.empty() && deck.undos == 0 && deck.redos == 0) << "the deck is not touched";
+}
+
+//==============================================================================
+// The jog in the editor (Task 12.6): while the editor takes it (sheet open, deck standing) a turn
+// moves the playhead by steps of the grid: a beat, the snap's step, a bar with SHIFT.
+TEST (EditorJog, PausedJogMovesBeatByBeatInEditorMode)
+{
+	FakeEditor deck;
+	EditorActions actions (deck);
+	EXPECT_TRUE (actions.apply (Action::jogTurn (1, false)));
+	EXPECT_TRUE (actions.apply (Action::jogTurn (-3, false)));
+	ASSERT_EQ (deck.moves.size(), 2u);
+	EXPECT_EQ (deck.moves[0].steps, 1);
+	EXPECT_EQ (deck.moves[0].stepBeats, 1.0) << "no snap: a beat";
+	EXPECT_EQ (deck.moves[1].steps, -3);
+	EXPECT_FALSE (actions.apply (Action::jogTurn (0, false))) << "no detent, no move";
+	EXPECT_EQ (deck.moves.size(), 2u);
+}
+
+TEST (EditorJog, SnapSetMovesBySnapSteps)
+{
+	FakeEditor deck;
+	EditorActions actions (deck);
+	for (const double snap : { 1.0, 0.5, 0.25 })
+	{
+		deck.snap = snap;
+		EXPECT_TRUE (actions.apply (Action::jogTurn (2, false)));
+		ASSERT_FALSE (deck.moves.empty());
+		EXPECT_EQ (deck.moves.back().steps, 2);
+		EXPECT_EQ (deck.moves.back().stepBeats, snap);
+	}
+}
+
+TEST (EditorJog, ShiftChangesTheStep)
+{
+	FakeEditor deck;
+	EditorActions actions (deck);
+	EXPECT_TRUE (actions.apply (Action::jogTurn (1, true)));
+	ASSERT_EQ (deck.moves.size(), 1u);
+	EXPECT_EQ (deck.moves.back().stepBeats, motionlite::beatsPerBar) << "SHIFT: a bar";
+	deck.snap = 0.25;
+	EXPECT_TRUE (actions.apply (Action::jogTurn (-1, true)));
+	ASSERT_EQ (deck.moves.size(), 2u);
+	EXPECT_EQ (deck.moves.back().stepBeats, motionlite::beatsPerBar) << "a bar, whatever the snap";
+	EXPECT_EQ (deck.moves.back().steps, -1);
+	EXPECT_NE (Action::jogTurn (1, true), Action::jogTurn (1, false));
+}
+
+TEST (EditorJog, OutsideEditorJogIsUntouched)
+{
+	FakeEditor deck;
+	deck.jogs = false;   // the sheet closed, or the deck playing
+	EditorActions actions (deck);
+	EXPECT_FALSE (actions.apply (Action::jogTurn (1, false))) << "the jog nudges and searches as always";
+	EXPECT_FALSE (actions.apply (Action::jogTurn (-1, true)));
+	EXPECT_TRUE (deck.moves.empty());
+}
+
+TEST (EditorJog, JogDoesNothingToEvents)
+{
+	FakeEditor deck;
+	deck.stems = { 0, 0, 1 };
+	deck.selected = 1;
+	EditorActions actions (deck);
+	EXPECT_TRUE (actions.apply (Action::jogTurn (2, false)));
+	EXPECT_TRUE (actions.apply (Action::jogTurn (-1, true)));
+	EXPECT_TRUE (deck.nudges.empty()) << "EVENT + SHIFT nudges, the jog does not";
+	EXPECT_EQ (deck.selected, 1) << "nor does it select";
+	EXPECT_TRUE (deck.turns.empty() && deck.fired.empty() && deck.undos == 0 && deck.redos == 0 && ! deck.rec);
+}
+
+TEST (EditorJog, PageKeysAreTheJog)
+{
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed (keyboard::pageUpKey, false)), Action::jogTurn (-1, false));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed (keyboard::pageDownKey, false)), Action::jogTurn (1, false));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed (keyboard::pageUpKey, true)), Action::jogTurn (-1, true));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed (keyboard::pageDownKey, true)), Action::jogTurn (1, true));
+	EXPECT_EQ (bound (KeyboardBinding::pressed (keyboard::pageDownKey, false)).deck, keyboard::editorDeck);
+	// No other key gives a jog turn, and the page keys are no other key's codes.
+	for (const auto key : KeyboardBinding::keys())
+		if (key != keyboard::pageUpKey && key != keyboard::pageDownKey)
+			for (const bool shift : { false, true })
+			{
+				const auto action = editorAction (KeyboardBinding::pressed (key, shift));
+				EXPECT_FALSE (action && action->kind == Action::Kind::jogTurn) << key;
+			}
+	EXPECT_FALSE (keyboard::isFunctionKey (keyboard::pageUpKey));
+	EXPECT_FALSE (keyboard::isArrowKey (keyboard::pageUpKey) || keyboard::isArrowKey (keyboard::pageDownKey));
+	EXPECT_NE (keyboard::pageUpKey, keyboard::enterKey);
+	EXPECT_NE (keyboard::pageDownKey, keyboard::enterKey);
 }
 
 //==============================================================================

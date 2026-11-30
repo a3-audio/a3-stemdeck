@@ -24,7 +24,8 @@ namespace editor
 			valueTurn,      // `amount`: detents of the focused value; `fine`: SHIFT held
 			valueFocusNext, // the next value to turn (the value encoder's push)
 			navigate,       // the joystick's step (Task 12.5): `dx` +1 right, `dy` +1 up (forward)
-			select          // the joystick's push: the focused row's tap
+			select,         // the joystick's push: the focused row's tap
+			jogTurn         // `amount`: jog detents, + forward; `shift`: SHIFT held (Task 12.6)
 		};
 
 		Kind kind = Kind::undo;
@@ -33,6 +34,7 @@ namespace editor
 		bool immediate = false;
 		int dx = 0, dy = 0;
 		bool fine = false;
+		bool shift = false;
 
 		static Action stemSelect (int stem) { return withAmount (Kind::stemSelect, stem); }
 		static Action fire (motionlite::Shape shape, bool immediate)
@@ -64,11 +66,17 @@ namespace editor
 			return a;
 		}
 		static Action select() { return of (Kind::select); }
+		static Action jogTurn (int detents, bool shift)
+		{
+			auto a = withAmount (Kind::jogTurn, detents);
+			a.shift = shift;
+			return a;
+		}
 
 		bool operator== (const Action& o) const
 		{
 			return kind == o.kind && amount == o.amount && shape == o.shape && immediate == o.immediate
-				&& dx == o.dx && dy == o.dy && fine == o.fine;
+				&& dx == o.dx && dy == o.dy && fine == o.fine && shift == o.shift;
 		}
 		bool operator!= (const Action& o) const { return ! (*this == o); }
 

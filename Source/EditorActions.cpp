@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "EditorActions.h"
 
+#include "JogStepper.h"
+
 EditorActions::EditorActions (Editor& target, Navigation* lists)
 	: editor (target), navigation (lists)
 {
@@ -44,6 +46,9 @@ bool EditorActions::apply (const editor::Action& action)
 			return navigation != nullptr && (action.dx != 0 || action.dy != 0) && navigation->navigate (action.dx, action.dy);
 		case Kind::select:
 			return navigation != nullptr && navigation->select();
+		case Kind::jogTurn:
+			return action.amount != 0 && editor.jogMovesPlayhead()
+				&& editor.movePlayheadByBeats (action.amount, jog::stepBeats (editor.snapBeats(), action.shift));
 	}
 	return false;
 }

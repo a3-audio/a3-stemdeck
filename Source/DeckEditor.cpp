@@ -5,8 +5,10 @@
 #include "DeckHost.h"
 #include "EventSheet.h"
 #include "EventStrip.h"
+#include "JogStepper.h"
 #include "OneShotKeys.h"
 
+#include <cmath>
 #include <cstdlib>
 
 DeckEditor::DeckEditor (DeckHost& deckHost, EventStrip& eventStrip, EventSheet* eventSheet, std::function<void (int)> toggle)
@@ -147,6 +149,11 @@ bool DeckEditor::nudgeOnce (int direction)
 
 namespace
 {
+	double secondsPerBeat (const BeatGrid& grid)
+	{
+		return grid.isValid() ? grid.beatLength() : jog::noGridSecondsPerBeat;
+	}
+
 	// The edited event's focused value `steps` on; false when it is already there (a limit).
 	bool turnedIn (EventDocument& doc, int index, valuefocus::Value value, int steps, bool fine)
 	{
@@ -201,6 +208,36 @@ bool DeckEditor::nextValue()
 	if (! strip.valueFocus().next (strip.editedKey()))
 		return false;
 	strip.repaint();
+	showSheet();
+	return true;
+}
+
+// The smallest honest sign that the editor is in use: its sheet is open on this deck.
+bool DeckEditor::jogMovesPlayhead() const
+{
+	return sheetOpen() && host.loadedSet() && ! host.player().isPlaying();
+}
+
+std::optional<double> DeckEditor::snapBeats() const
+{
+	return sheetOpen() ? sheet->snap() : std::nullopt;
+}
+
+// Through the player's seek, as the jog's search does (atomics only, the audio thread picks it up).
+// Without a grid a beat is a fixed time, and the strip and the sheet already say NO GRID.
+bool DeckEditor::movePlayheadByBeats (int steps, double stepBeats)
+{
+	if (steps == 0 || ! host.loadedSet())
+		return false;
+	auto& player = host.player();
+	const auto from = player.getPosition();
+	const auto grid = player.getBeatGrid();
+	const auto to = juce::jlimit (0.0, player.getLength(), grid.isValid()
+		? grid.firstBeat + jog::landedBeat (grid.beatsAt (from), stepBeats, steps) * grid.beatLength()
+		: from + (double) steps * stepBeats * jog::noGridSecondsPerBeat);
+	if (std::abs (to - from) < jog::onLineTolerance * stepBeats * secondsPerBeat (grid))
+		return false;
+	player.setPosition (to);
 	showSheet();
 	return true;
 }

@@ -32,6 +32,10 @@
 //   arrow keys      the stick deflected fully while held: up and down step through the library
 //   Enter           its push: the library's selected row, as a double tap loads it
 //
+//   The jog in the editor, simulated on a PC (JogStepper.h): while the sheet is open and the deck stands
+//   Page Up         the playhead a step back (a beat, or the snap's step); with SHIFT: a bar
+//   Page Down       a step on; with SHIFT: a bar
+//
 // The shot keys are A3 Tunes' (ShotKeys) where the deck has nothing on the letter already: S is
 // deck A's CUE, so SCAT is T, and 1-4 are deck A's mutes, so the stems are F1-F4.
 namespace keyboard
@@ -50,6 +54,9 @@ namespace keyboard
 	constexpr int arrowDown = arrowLeft + 3;
 	constexpr int enterKey = arrowLeft + 4;
 	constexpr bool isArrowKey (int key) { return key >= arrowLeft && key <= arrowDown; }
+	// The jog in the editor, simulated on a PC (Task 12.6): Page Up a detent back, Page Down on.
+	constexpr int pageUpKey = arrowLeft + 5;
+	constexpr int pageDownKey = arrowLeft + 6;
 
 	// Deck -1: the deck the editor works on, which the screen knows.
 	constexpr int editorDeck = -1;

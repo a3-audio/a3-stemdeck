@@ -94,6 +94,9 @@ MainComponent::MainComponent()
 		deckEditors[(size_t) d] = std::make_unique<DeckEditor> (hosts[(size_t) d], *eventStrips[(size_t) d], sheet.get(),
 																[this, d] (int stem) { toggleSheet (d, stem); });
 		editorActions[(size_t) d] = std::make_unique<EditorActions> (*deckEditors[(size_t) d], &libraryNavigation);
+		auto& jog = decks[(size_t) d]->jogWheel();
+		jog.editorTakesJog = [this, d] { return deckEditors[(size_t) d]->jogMovesPlayhead(); };
+		jog.onEditorJog = [this, d] (int detents, bool shift) { editorActions[(size_t) d]->apply (editor::Action::jogTurn (detents, shift)); };
 	}
 
 	library.onLoadSet = [this] (const StemSet& set, int deckIndex) { loadSet (set, deckIndex); };

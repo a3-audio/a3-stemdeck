@@ -34,6 +34,11 @@ void JogWheel::mouseDown (const juce::MouseEvent& e)
 
 	const auto distance = e.position.getDistanceFrom (centre()) / radius();
 	touch = (distance <= platterFraction && vinylMode && ! gridMode) ? Touch::platter : Touch::ring;
+	if (editorJogs())
+	{
+		touch = Touch::editor;
+		editorStepper.reset();
+	}
 	lastAngle = angleAt (e.position);
 	lastMoveTime = juce::Time::getMillisecondCounterHiRes();
 
@@ -58,7 +63,12 @@ void JogWheel::mouseDrag (const juce::MouseEvent& e)
 
 	const auto turns = (double) delta / juce::MathConstants<double>::twoPi;
 
-	if (gridMode)
+	if (touch == Touch::editor)
+	{
+		if (editorJogs())
+			turnEditor (turns, e.mods.isShiftDown());
+	}
+	else if (gridMode)
 	{
 		if (onGridShift)
 			onGridShift (turns * gridSecondsPerTurn);
@@ -87,7 +97,7 @@ void JogWheel::mouseUp (const juce::MouseEvent&)
 	repaint();
 }
 
-void JogWheel::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
+void JogWheel::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
 {
 	if (! player.isLoaded())
 		return;
@@ -105,10 +115,27 @@ void JogWheel::mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDe
 		player.setPitchBend (bend);
 		lastMoveTime = juce::Time::getMillisecondCounterHiRes();
 	}
+	else if (editorJogs())
+	{
+		turnEditor (jog::turnsOfWheel (wheel.deltaY), e.mods.isShiftDown());
+	}
 	else
 	{
 		player.setPosition (player.getPosition() + wheel.deltaY * 0.25);
 	}
+}
+
+// Grid Adjust is a mode the hand chose; it stays first.
+bool JogWheel::editorJogs() const
+{
+	return ! gridMode && ! player.isPlaying() && editorTakesJog != nullptr && editorTakesJog();
+}
+
+void JogWheel::turnEditor (double turns, bool shift)
+{
+	const auto detents = editorStepper.turn (turns);
+	if (detents != 0 && onEditorJog != nullptr)
+		onEditorJog (detents, shift);
 }
 
 void JogWheel::refresh()

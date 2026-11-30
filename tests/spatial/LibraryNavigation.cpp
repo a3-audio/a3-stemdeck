@@ -30,6 +30,9 @@ struct NoEditor : EditorActions::Editor
 	bool nudgeSelected (int) override { return false; }
 	bool turnValue (int, bool) override { return false; }
 	bool nextValue() override { return false; }
+	bool jogMovesPlayhead() const override { return false; }
+	std::optional<double> snapBeats() const override { return std::nullopt; }
+	bool movePlayheadByBeats (int, double) override { return false; }
 };
 
 class LibraryNavigationTest : public ::testing::Test

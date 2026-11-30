@@ -5,6 +5,7 @@
 #include "DeckMotion.h"
 #include "DeckSpatialFixture.h"
 #include "EditorActions.h"
+#include "JogStepper.h"
 #include "StickNavigator.h"
 #include "TwoDeckFixture.h"
 
@@ -394,6 +395,9 @@ TEST (StickAllocation, NoAllocationOnTheNavigatePath)
 		bool nudgeSelected (int) override { return false; }
 		bool turnValue (int, bool) override { return false; }
 		bool nextValue() override { return false; }
+		bool jogMovesPlayhead() const override { return false; }
+		std::optional<double> snapBeats() const override { return std::nullopt; }
+		bool movePlayheadByBeats (int, double) override { return false; }
 	};
 	struct Counting : EditorActions::Navigation
 	{
@@ -428,4 +432,54 @@ TEST (StickAllocation, NoAllocationOnTheNavigatePath)
 	EXPECT_EQ (count.allocated, 0);
 	EXPECT_GT (lists.steps, 10) << "the readings stepped";
 	EXPECT_EQ (lists.selects, 8);
+}
+
+// The jog in the editor (plan 12, Task 12.6): turns through the stepper, the detents through the
+// editor's actions, the step and the landing on the grid. A panel polls the jog every few
+// milliseconds, so none of it may allocate. (The seek itself is the player's atomics, as a search.)
+TEST (JogAllocation, NoAllocationOnTheJogPath)
+{
+	struct Landing : EditorActions::Editor
+	{
+		int stem() const override { return 0; }
+		void selectStem (int) override {}
+		void fire (int, motionlite::Shape, bool) override {}
+		void toggleRec() override {}
+		void undo() override {}
+		void redo() override {}
+		void toggleSheet (int) override {}
+		int eventCount() const override { return 0; }
+		int eventStem (int) const override { return -1; }
+		int selectedEvent() const override { return -1; }
+		void selectEvent (int) override {}
+		bool nudgeSelected (int) override { return false; }
+		bool turnValue (int, bool) override { return false; }
+		bool nextValue() override { return false; }
+		bool jogMovesPlayhead() const override { return true; }
+		std::optional<double> snapBeats() const override { return snap; }
+		bool movePlayheadByBeats (int steps, double stepBeats) override
+		{
+			beat = jog::landedBeat (beat, stepBeats, steps);
+			++moves;
+			return true;
+		}
+		std::optional<double> snap;
+		double beat = 0.3;
+		int moves = 0;
+	};
+	Landing editor;
+	EditorActions actions (editor);
+	jog::JogStepper stepper;
+	const auto count = countDuring ([&]
+	{
+		for (int i = 0; i < 4000; ++i)
+		{
+			editor.snap = i % 3 == 0 ? std::optional<double> (0.25) : std::nullopt;
+			const auto turns = std::sin ((double) i * 0.01) * 0.05;   // a hand going back and forth
+			if (const auto detents = stepper.turn (turns))
+				actions.apply (editor::Action::jogTurn (detents, i % 7 == 0));
+		}
+	});
+	EXPECT_EQ (count.allocated, 0);
+	EXPECT_GT (editor.moves, 10) << "the turns stepped";
 }

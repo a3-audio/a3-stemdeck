@@ -4,6 +4,8 @@
 
 #include "EditorAction.h"
 
+#include <optional>
+
 // Carries out an editor::Action on one deck's editor (plan 12, Task 12.1): the one place where the
 // keyboard, the deck's panel and the touch keys meet, so the same action runs the same code from
 // any of them. Pure: it holds no UI and knows the deck only through `Editor`, which the app
@@ -14,6 +16,10 @@
 // positions, widths and their resets), in track order from the selected event, and stops at the
 // first and the last: it never wraps, so a fast turn cannot jump from the end of the track to its
 // start. With nothing selected, a step forward takes the stem's first event, back its last.
+//
+// The jog (Task 12.6) is the editor's only while its sheet is open and the deck stands: then a
+// detent moves the playhead a step (JogStepper.h) and never an event; otherwise apply() refuses the
+// turn, so the caller lets the jog nudge and search as it always did.
 //
 // The value encoder turns and cycles the selected event's values (ValueFocus.h). The joystick
 // (Task 12.5) does not edit: it navigates the screen's lists (`Navigation`, StickNavigator.h), the
@@ -47,6 +53,15 @@ public:
 		virtual bool turnValue (int steps, bool fine) = 0;
 		// The next value of the selected event to turn; false when it has none.
 		virtual bool nextValue() = 0;
+
+		// The jog is the editor's (Task 12.6) while its sheet is open and the deck stands; otherwise
+		// it nudges and searches as it always did, and a jogTurn does nothing.
+		virtual bool jogMovesPlayhead() const = 0;
+		// The snap's step in beats (the sheet's SNAP); none while it is off.
+		virtual std::optional<double> snapBeats() const = 0;
+		// The playhead `steps` steps of `stepBeats` on, landing on the step's lines of the beat grid,
+		// clamped to the track; false when it did not move (an end).
+		virtual bool movePlayheadByBeats (int steps, double stepBeats) = 0;
 	};
 
 	// What the joystick navigates: the screen's library list (LibraryNavigation.h). A step is

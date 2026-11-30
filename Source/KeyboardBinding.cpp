@@ -61,6 +61,8 @@ namespace keyboard
 				{ '+', editorKey (Action::valueTurn (1, false)), editorKey (Action::valueTurn (1, true)) },
 				{ 'v', editorKey (Action::valueFocusNext()), {} },
 				{ enterKey, editorKey (Action::select()), {} },
+				{ pageUpKey, editorKey (Action::jogTurn (-1, false)), editorKey (Action::jogTurn (-1, true)) },
+				{ pageDownKey, editorKey (Action::jogTurn (1, false)), editorKey (Action::jogTurn (1, true)) },
 			};
 			for (int s = 0; s < 4; ++s)
 			{

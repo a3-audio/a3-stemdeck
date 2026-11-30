@@ -8,6 +8,8 @@
 #include "EditorActions.h"
 #include "EventSheet.h"
 #include "EventStrip.h"
+#include "JogStepper.h"
+#include "JogWheel.h"
 #include "KeyboardBinding.h"
 #include "OneDeckAudio.h"
 #include "OneShotKeys.h"
@@ -1046,4 +1048,293 @@ TEST_F (OneRecTest, RecOffEndsAHeldGesture)
 	host().player().pause();
 	EXPECT_EQ (documentEvents()[0].path.size(), 1u) << "nothing after REC went off";
 	EXPECT_EQ (undoSteps(), 1);
+}
+
+//==============================================================================
+// The jog in the editor (plan 12, Task 12.6): while the sheet is open and the deck stands, a jog
+// detent moves the playhead a step of the grid (a beat, the snap's step, a bar with SHIFT), landing
+// on the step's lines; it never touches an event. Playing or with the sheet closed, the jog is
+// what it was. The set is 6 s at 120 BPM: beats 0 to 12.
+class EditorJogTest : public OneRecTest
+{
+protected:
+	// A seek lands on a whole sample: within a sample of the beat it was sent to (44.1 kHz, 120 BPM).
+	static constexpr double onSample = 1.0e-4;
+
+	bool jogBy (int detents, bool shift = false) { return actions.apply (editor::Action::jogTurn (detents, shift)); }
+	double beat() { return host().player().getBeatGrid().beatsAt (host().player().getPosition()); }
+
+	void openAt (double startBeat, std::vector<a3t::Event> events = { setpos (0, 0.0) })
+	{
+		loadA3mkv (std::move (events));
+		playheadAt (startBeat);
+		ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+		ASSERT_TRUE (sheet.isOpen());
+	}
+
+	// The JogWheel of the two-deck screen's panel, wired to this deck's editor as the screen wires it.
+	void wire (JogWheel& wheel)
+	{
+		wheel.setSize (200, 200);
+		wheel.editorTakesJog = [this] { return deck.jogMovesPlayhead(); };
+		wheel.onEditorJog = [this] (int detents, bool shift) { actions.apply (editor::Action::jogTurn (detents, shift)); };
+	}
+
+	static juce::MouseEvent pointerAt (juce::Component& c, juce::Point<float> where, juce::ModifierKeys mods = {})
+	{
+		const auto source = juce::Desktop::getInstance().getMainMouseSource();
+		return juce::MouseEvent (source, where, mods.withFlags (juce::ModifierKeys::leftButtonModifier), 0.0f, 0.0f, 0.0f,
+								 0.0f, 0.0f, &c, &c, juce::Time::getCurrentTime(), where, juce::Time::getCurrentTime(), 1, false);
+	}
+
+	// A quarter turn clockwise on the ring (outside the platter), from 3 o'clock to 6 o'clock.
+	static void quarterTurnOnTheRing (JogWheel& wheel, juce::ModifierKeys mods = {})
+	{
+		const auto c = wheel.getLocalBounds().toFloat().getCentre();
+		const auto r = (float) wheel.getWidth() * 0.5f * 0.92f;
+		wheel.mouseDown (pointerAt (wheel, { c.x + r, c.y }, mods));
+		wheel.mouseDrag (pointerAt (wheel, { c.x, c.y + r }, mods));
+		wheel.mouseUp (pointerAt (wheel, { c.x, c.y + r }, mods));
+	}
+
+	static void notch (JogWheel& wheel, float notches, juce::ModifierKeys mods = {})
+	{
+		juce::MouseWheelDetails details {};
+		details.deltaY = notches * (float) jog::wheelDeltaPerNotch;
+		wheel.mouseWheelMove (pointerAt (wheel, wheel.getLocalBounds().toFloat().getCentre(), mods), details);
+	}
+};
+
+TEST_F (EditorJogTest, PausedJogMovesBeatByBeatInEditorMode)
+{
+	openAt (2.0);
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (beat(), 3.0, onSample);
+	EXPECT_TRUE (jogBy (2));
+	EXPECT_NEAR (beat(), 5.0, onSample);
+	EXPECT_TRUE (jogBy (-1));
+	EXPECT_NEAR (beat(), 4.0, onSample);
+	EXPECT_FALSE (host().player().isPlaying()) << "the jog does not start the deck";
+
+	playheadAt (4.3);   // off the grid: the first detent lands on the next beat in its direction
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (beat(), 5.0, onSample);
+	playheadAt (4.3);
+	EXPECT_TRUE (jogBy (-1));
+	EXPECT_NEAR (beat(), 4.0, onSample);
+}
+
+TEST_F (EditorJogTest, SnapSetMovesBySnapSteps)
+{
+	openAt (2.0);
+	sheet.snapKey().onClick();
+	sheet.snapKey().onClick();
+	ASSERT_EQ (sheet.snap(), std::optional<double> (0.5)) << "SNAP 1/8";
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (beat(), 2.5, onSample);
+	sheet.snapKey().onClick();
+	ASSERT_EQ (sheet.snap(), std::optional<double> (0.25)) << "SNAP 1/16";
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (beat(), 2.75, onSample);
+	EXPECT_TRUE (jogBy (-3));
+	EXPECT_NEAR (beat(), 2.0, onSample);
+	sheet.snapKey().onClick();
+	ASSERT_FALSE (sheet.snap().has_value()) << "SNAP OFF";
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (beat(), 3.0, onSample) << "a beat again";
+}
+
+TEST_F (EditorJogTest, ShiftChangesTheStep)
+{
+	openAt (2.0);
+	EXPECT_TRUE (jogBy (1, true));
+	EXPECT_NEAR (beat(), 4.0, onSample) << "SHIFT: onto the next bar's one";
+	EXPECT_TRUE (jogBy (1, true));
+	EXPECT_NEAR (beat(), 8.0, onSample);
+	EXPECT_TRUE (jogBy (-1, true));
+	EXPECT_NEAR (beat(), 4.0, onSample);
+	sheet.snapKey().onClick();   // SNAP 1/4 ... the bar still wins with SHIFT
+	sheet.snapKey().onClick();
+	EXPECT_TRUE (jogBy (1, true));
+	EXPECT_NEAR (beat(), 8.0, onSample);
+}
+
+TEST_F (EditorJogTest, ClampsAtStartAndEnd)
+{
+	openAt (1.0);
+	const auto length = host().player().getLength();
+	ASSERT_NEAR (length, 6.0, 0.01);
+	EXPECT_TRUE (jogBy (-1));
+	EXPECT_EQ (host().player().getPosition(), 0.0);
+	EXPECT_FALSE (jogBy (-1)) << "at the start: nothing moved";
+	EXPECT_FALSE (jogBy (-4, true));
+	EXPECT_EQ (host().player().getPosition(), 0.0);
+
+	EXPECT_TRUE (jogBy (100)) << "a burst past the end stops at the end";
+	EXPECT_NEAR (host().player().getPosition(), length, 1e-3);
+	EXPECT_FALSE (jogBy (1)) << "at the end: nothing moved";
+	EXPECT_NEAR (host().player().getPosition(), length, 1e-3);
+	EXPECT_TRUE (jogBy (-1));
+	const auto end = host().player().getBeatGrid().beatsAt (length);
+	EXPECT_NEAR (beat(), jog::landedBeat (end, 1.0, -1), 1e-3) << "back onto the last beat line";
+}
+
+TEST_F (EditorJogTest, NoGridSaysNoGridAndStepsFixedTime)
+{
+	openAt (8.0);
+	host().player().setBeatGrid ({});
+	strip.refresh();
+	ASSERT_FALSE (host().hasGrid());
+	const auto from = host().player().getPosition();
+	EXPECT_TRUE (jogBy (1));
+	EXPECT_NEAR (host().player().getPosition(), from + jog::noGridSecondsPerBeat, 1e-4);
+	EXPECT_TRUE (jogBy (-1, true));
+	EXPECT_NEAR (host().player().getPosition(), from + jog::noGridSecondsPerBeat - jog::shiftStepBeats * jog::noGridSecondsPerBeat, 1e-4);
+	EXPECT_EQ (strip.note(), juce::String ("NO GRID"));
+	EXPECT_TRUE (sheet.reason().startsWith ("NO GRID")) << sheet.reason();
+	EXPECT_TRUE (jogBy (-10));
+	EXPECT_EQ (host().player().getPosition(), 0.0) << "clamped without a grid too";
+}
+
+TEST_F (EditorJogTest, OutsideEditorJogIsUntouched)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	playheadAt (2.0);
+	ASSERT_FALSE (sheet.isOpen());
+	EXPECT_FALSE (deck.jogMovesPlayhead());
+	EXPECT_FALSE (jogBy (1)) << "the sheet closed: not the editor's";
+	EXPECT_NEAR (beat(), 2.0, onSample);
+
+	ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	host().player().play();
+	EXPECT_FALSE (deck.jogMovesPlayhead()) << "playing: not the editor's";
+	const auto before = host().player().getPosition();
+	EXPECT_FALSE (jogBy (1));
+	EXPECT_NEAR (host().player().getPosition(), before, 0.05) << "no jump";
+	host().player().pause();
+	EXPECT_TRUE (deck.jogMovesPlayhead());
+}
+
+TEST_F (EditorJogTest, JogDoesNothingToEvents)
+{
+	openAt (2.0, { setpos (0, 0.0), shot (0, 4.0), setwidth (0, 6.0, 90.0) });
+	ASSERT_TRUE (step (1));
+	const auto events = documentEvents();
+	const auto selected = std::pair { strip.editedIndex(), strip.selected() };
+	const auto publishes = host().trackEvents().publishCount();
+	const auto undo = host().canUndoEvents();
+	const auto unsaved = host().trackEvents().hasUnsaved();
+	for (const auto& [detents, shift] : std::vector<std::pair<int, bool>> { { 1, false }, { 3, false }, { -2, true }, { 1, true } })
+		EXPECT_TRUE (jogBy (detents, shift));
+	EXPECT_EQ (documentEvents(), events) << "no event moved";
+	EXPECT_EQ (std::pair (strip.editedIndex(), strip.selected()), selected) << "nor the selection";
+	EXPECT_EQ (host().trackEvents().publishCount(), publishes);
+	EXPECT_EQ (host().canUndoEvents(), undo) << "nothing to undo";
+	EXPECT_EQ (host().trackEvents().hasUnsaved(), unsaved);
+}
+
+TEST_F (EditorJogTest, JogThenShotPressRecordsAtTheNewBeat)
+{
+	openAt (1.0);
+	ASSERT_TRUE (rec());
+	ASSERT_TRUE (host().placesPresses()) << "REC armed, the deck standing: a press places at the playhead";
+	EXPECT_TRUE (jogBy (3));
+	ASSERT_TRUE (actions.apply (editor::Action::fire (motionlite::Shape::orbit, false)));
+	ASSERT_TRUE (host().lastRecorded().has_value());
+	EXPECT_NEAR (host().lastRecorded()->beat, 4.0, onSample) << "where the jog left the playhead";
+	EXPECT_TRUE (has (a3t::EventType::shot, 4.0));
+
+	EXPECT_TRUE (jogBy (1, true));
+	ASSERT_TRUE (actions.apply (editor::Action::stemSelect (1)));
+	ASSERT_TRUE (actions.apply (editor::Action::fire (motionlite::Shape::rise, false)));
+	ASSERT_TRUE (host().lastRecorded().has_value());
+	EXPECT_NEAR (host().lastRecorded()->beat, 8.0, onSample) << "a bar on with SHIFT";
+	EXPECT_EQ (host().lastRecorded()->stem, 1);
+}
+
+TEST_F (EditorJogTest, PageKeysJogTheEditor)
+{
+	openAt (2.0);
+	const auto forward = keyboard::KeyboardBinding::pressed (keyboard::pageDownKey, false);
+	const auto back = keyboard::KeyboardBinding::pressed (keyboard::pageUpKey, true);
+	ASSERT_TRUE (forward && back);
+	EXPECT_TRUE (actions.apply (forward->action));
+	EXPECT_NEAR (beat(), 3.0, onSample);
+	EXPECT_TRUE (actions.apply (back->action));
+	EXPECT_NEAR (beat(), 0.0, onSample) << "SHIFT + Page Up: back onto the bar's one";
+}
+
+// The JogWheel: in the editor a wheel notch is a detent and a ring turn a sixteenth of a turn a
+// detent; the platter does not scratch there.
+TEST_F (EditorJogTest, JogWheelStepsTheEditorWhilePaused)
+{
+	openAt (2.0);
+	JogWheel wheel { host().player(), 0 };
+	wire (wheel);
+	notch (wheel, 1.0f);
+	EXPECT_NEAR (beat(), 3.0, onSample) << "a notch is a beat";
+	notch (wheel, -1.0f, juce::ModifierKeys::shiftModifier);
+	EXPECT_NEAR (beat(), 0.0, onSample) << "SHIFT: a bar back, onto the one";
+	notch (wheel, 0.5f);
+	EXPECT_NEAR (beat(), 0.0, onSample) << "half a notch is no detent yet";
+	notch (wheel, 0.5f);
+	EXPECT_NEAR (beat(), 1.0, onSample);
+
+	quarterTurnOnTheRing (wheel);
+	EXPECT_NEAR (beat(), 1.0 + jog::editorStepsPerTurn / 4, onSample) << "a quarter turn of the ring";
+
+	// The platter (vinyl mode, the default) steps too and does not scratch.
+	playheadAt (2.0);
+	const auto c = wheel.getLocalBounds().toFloat().getCentre();
+	wheel.mouseDown (pointerAt (wheel, { c.x + 40.0f, c.y }));
+	EXPECT_FALSE (host().player().isScratching());
+	wheel.mouseDrag (pointerAt (wheel, { c.x, c.y + 40.0f }));
+	wheel.mouseUp (pointerAt (wheel, { c.x, c.y + 40.0f }));
+	EXPECT_NEAR (beat(), 2.0 + jog::editorStepsPerTurn / 4, onSample);
+	EXPECT_EQ (documentEvents().size(), 1u);
+}
+
+TEST_F (EditorJogTest, PlayingJogIsUntouched)
+{
+	openAt (2.0);
+	JogWheel wheel { host().player(), 0 };
+	auto editorJogs = 0;
+	wire (wheel);
+	wheel.onEditorJog = [&editorJogs] (int, bool) { ++editorJogs; };
+	host().player().play();
+	ASSERT_EQ (host().player().getPitchBend(), 1.0);
+	notch (wheel, 1.0f);
+	EXPECT_NEAR (host().player().getPitchBend(), 1.0 + jog::wheelDeltaPerNotch * 0.1, 1e-9) << "a notch bends, as always";
+	quarterTurnOnTheRing (wheel);
+	EXPECT_GT (host().player().getPitchBend(), 1.0) << "the ring bends";
+	EXPECT_EQ (editorJogs, 0);
+	host().player().pause();
+	host().player().setPitchBend (1.0);
+}
+
+TEST_F (EditorJogTest, OutsideEditorWheelSearchesAsToday)
+{
+	loadA3mkv ({ setpos (0, 0.0) });
+	playheadAt (4.0);
+	JogWheel wheel { host().player(), 0 };
+	auto editorJogs = 0;
+	wire (wheel);
+	wheel.onEditorJog = [&editorJogs] (int, bool) { ++editorJogs; };
+	ASSERT_FALSE (sheet.isOpen());
+	notch (wheel, 1.0f);
+	EXPECT_NEAR (host().player().getPosition(), 2.0 + jog::wheelDeltaPerNotch * 0.25, 1e-4) << "the fine search";
+	playheadAt (4.0);
+	quarterTurnOnTheRing (wheel);
+	EXPECT_NEAR (host().player().getPosition(), 2.0 + 0.25 * 4.0, 1e-3) << "the ring searches 4 s a turn";
+	EXPECT_EQ (editorJogs, 0);
+
+	// Grid Adjust wins over the editor.
+	ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	ASSERT_TRUE (deck.jogMovesPlayhead());
+	auto shifted = 0.0;
+	wheel.onGridShift = [&shifted] (double seconds) { shifted += seconds; };
+	wheel.setGridMode (true);
+	notch (wheel, 1.0f);
+	EXPECT_NEAR (shifted, jog::wheelDeltaPerNotch * 0.02, 1e-9);
+	EXPECT_EQ (editorJogs, 0);
 }

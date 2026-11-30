@@ -26,6 +26,8 @@ class EventStrip;
 //   gestures      turns, and nudges, without a pause (EditGesture) are one undo step each
 //   selectStem    the sheet's stem keys while it is open; remembered for when it opens
 //   toggleSheet   the owner's (MainComponent::toggleSheet: one sheet at a time)
+//   jog           while the sheet is open and the deck stands: the player's seek, by steps of the
+//                 beat grid (JogStepper.h), clamped to the track; the sheet's SNAP is the step
 class DeckEditor : public EditorActions::Editor
 {
 public:
@@ -45,6 +47,9 @@ public:
 	bool nudgeSelected (int beats) override;
 	bool turnValue (int steps, bool fine) override;
 	bool nextValue() override;
+	bool jogMovesPlayhead() const override;
+	std::optional<double> snapBeats() const override;
+	bool movePlayheadByBeats (int steps, double stepBeats) override;
 
 	// The gestures' clock (ValueFocus.h's EditGesture), in seconds; a test turns its own.
 	std::function<double()> secondsNow;

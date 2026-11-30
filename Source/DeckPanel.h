@@ -100,6 +100,8 @@ public:
 
 	// The overview in the band.
 	OverviewWaveform& overviewWaveform() { return overview; }
+	// Hidden on the screen; its owner hands it the 3D editor's jog (JogWheel::onEditorJog).
+	JogWheel& jogWheel() { return jog; }
 
 	juce::TextButton& cueKey() { return cueButton; }
 	juce::TextButton& playKey() { return playButton; }

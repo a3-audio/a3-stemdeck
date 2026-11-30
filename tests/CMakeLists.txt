@@ -101,6 +101,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     StickNavigator.cpp
     ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
+    JogStepper.cpp
+    ${CMAKE_SOURCE_DIR}/Source/JogStepper.cpp
     PanelOwnership.cpp
     PanelFollowsWorkspace.cpp
     ${CMAKE_SOURCE_DIR}/Source/PanelFollowsWorkspace.cpp
@@ -289,6 +291,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/DeckEditor.cpp
     ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
+    ${CMAKE_SOURCE_DIR}/Source/JogStepper.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
