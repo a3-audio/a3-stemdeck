@@ -242,7 +242,6 @@ target_sources(StemDeck PRIVATE
     Source/StemColumn.cpp
     Source/OneDeckView.cpp
     Source/LevelMeter.cpp
-    Source/DeckMotion.cpp
     Source/DeckLinks.cpp)
 
 target_compile_definitions(StemDeck PRIVATE

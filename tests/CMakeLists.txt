@@ -171,7 +171,6 @@ add_executable(stemdeck-gui-tests
     ${CMAKE_SOURCE_DIR}/Source/StemSpatialPopup.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneShotKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckMotion.cpp
     ${CMAKE_SOURCE_DIR}/Source/PointerInjector.cpp
     ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp
     # a3-library's sphere view without its target: a3-spatial-view is built on
@@ -253,7 +252,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/ProLinkSender.cpp
     ${CMAKE_SOURCE_DIR}/Source/BeatScheduler.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckMotion.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemDeckPlayer.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyLockStretcher.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyLock.cpp
