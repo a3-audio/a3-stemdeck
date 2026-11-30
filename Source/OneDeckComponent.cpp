@@ -113,6 +113,9 @@ OneDeckComponent::OneDeckComponent (DeckInstance deck, double pathLatencySeconds
 	view.addSheetTo (*this);   // after the library, which it covers while open
 	library.onLoadSet = [this] (const StemSet& set, int) { loadSet (set); };
 	view.actions().setNavigation (&libraryNavigation);
+	// The landscape screen has no top bar: its SETUP layer shows these keys (task 12.9).
+	landscape.setSetupKeys (settingsButton, workspaceSwitch.motionButton(), workspaceSwitch.workspacesButton());
+	landscape.setListNavigation (&libraryNavigation);
 	library.onOrderChanged = [this] { findSteps(); };
 	library.lookUpBeatGrid = [this] (const StemSet& set) { return libraryGrids.find (set.firstFile(), analysisCache.find (set)); };
 	creatorLink = std::make_unique<StemCreatorLink> (library, stemCreator, settings(), *this);
