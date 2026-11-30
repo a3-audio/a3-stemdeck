@@ -37,13 +37,9 @@ bool EditorActions::apply (const editor::Action& action)
 		case Kind::nudge:
 			return action.amount != 0 && editor.nudgeSelected (action.amount);
 		case Kind::valueTurn:
-			if (later != nullptr)
-				later->valueTurn (action.amount);
-			return later != nullptr;
+			return action.amount != 0 && editor.turnValue (action.amount, action.fine);
 		case Kind::valueFocusNext:
-			if (later != nullptr)
-				later->valueFocusNext();
-			return later != nullptr;
+			return editor.nextValue();
 		case Kind::stick:
 			if (later != nullptr)
 				later->stick (action.x, action.y, action.pressed);

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "EditorActions.h"
+#include "ValueFocus.h"
 
 #include <functional>
 
@@ -17,7 +18,12 @@ class EventStrip;
 //                 only placed while the deck stands, an event shown at the playhead takes the shape
 //   toggleRec     the strip's 3D REC key
 //   undo, redo    the sheet's UNDO and REDO while it is open (it refreshes), else the strip's
-//   events        the strip's selection (its shots), nudged as its 1 BEAT keys do
+//   events        every kind of the document (EventStrip::editedIndex): a shot is the strip's
+//                 selection, nudged as its 1 BEAT keys do; a position, a width or a reset is the
+//                 document's selection, which the open sheet follows
+//   values        the value encoder (ValueFocus.h): the selected event's focused value, turned
+//                 through the document; the strip and the sheet name the focus
+//   gestures      turns, and nudges, without a pause (EditGesture) are one undo step each
 //   selectStem    the sheet's stem keys while it is open; remembered for when it opens
 //   toggleSheet   the owner's (MainComponent::toggleSheet: one sheet at a time)
 class DeckEditor : public EditorActions::Editor
@@ -37,9 +43,18 @@ public:
 	int selectedEvent() const override;
 	void selectEvent (int index) override;
 	bool nudgeSelected (int beats) override;
+	bool turnValue (int steps, bool fine) override;
+	bool nextValue() override;
+
+	// The gestures' clock (ValueFocus.h's EditGesture), in seconds; a test turns its own.
+	std::function<double()> secondsNow;
 
 private:
 	bool sheetOpen() const;
+	void showSheet();
+	bool nudgeOnce (int direction);
+
+	valuefocus::EditGesture valueGesture, nudgeGesture;
 
 	DeckHost& host;
 	EventStrip& strip;

@@ -21,8 +21,8 @@ namespace editor
 			eventStep,      // `amount`: events to walk, + later in the track
 			sheetToggle,    // the 3D event sheet open or closed on the edited stem
 			nudge,          // `amount`: beats to move the selected event, + later
-			valueTurn,      // `amount`: steps of the focused value (Task 12.4)
-			valueFocusNext, // the next value to turn (Task 12.4)
+			valueTurn,      // `amount`: detents of the focused value; `fine`: SHIFT held
+			valueFocusNext, // the next value to turn (the value encoder's push)
 			stick           // `x`, `y` in -1..1, `pressed` (Task 12.5)
 		};
 
@@ -32,6 +32,7 @@ namespace editor
 		bool immediate = false;
 		float x = 0.0f, y = 0.0f;
 		bool pressed = false;
+		bool fine = false;
 
 		static Action stemSelect (int stem) { return withAmount (Kind::stemSelect, stem); }
 		static Action fire (motionlite::Shape shape, bool immediate)
@@ -48,7 +49,12 @@ namespace editor
 		static Action eventStep (int steps) { return withAmount (Kind::eventStep, steps); }
 		static Action sheetToggle() { return of (Kind::sheetToggle); }
 		static Action nudge (int beats) { return withAmount (Kind::nudge, beats); }
-		static Action valueTurn (int steps) { return withAmount (Kind::valueTurn, steps); }
+		static Action valueTurn (int steps, bool fine)
+		{
+			auto a = withAmount (Kind::valueTurn, steps);
+			a.fine = fine;
+			return a;
+		}
 		static Action valueFocusNext() { return of (Kind::valueFocusNext); }
 		static Action stick (float x, float y, bool pressed)
 		{
@@ -63,7 +69,7 @@ namespace editor
 		bool operator== (const Action& o) const
 		{
 			return kind == o.kind && amount == o.amount && shape == o.shape && immediate == o.immediate
-				&& x == o.x && y == o.y && pressed == o.pressed;
+				&& x == o.x && y == o.y && pressed == o.pressed && fine == o.fine;
 		}
 		bool operator!= (const Action& o) const { return ! (*this == o); }
 

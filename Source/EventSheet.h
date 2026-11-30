@@ -73,6 +73,8 @@ public:
 	juce::String reason() const;
 	juce::String headerText() const { return header.getText(); }
 	juce::String startText() const { return startValue.getText(); }
+	// "START", or the value the value encoder turns on the sheet's event (a triangle, U+25BA, and "WIDTH").
+	juce::String startCaptionText() const { return startCaption.getText(); }
 	juce::String pathText() const { return pathValue.getText(); }
 
 	SphereView& sphereView() { return sphere; }
@@ -105,6 +107,7 @@ private:
 	void blob (SphereView::Blob, SphereView::Direction);
 	void showSphere();
 	void showTexts();
+	void showValueFocus();
 	void showKeys();
 
 	DeckHost& host;

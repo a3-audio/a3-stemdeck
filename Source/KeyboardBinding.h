@@ -25,8 +25,8 @@
 //   A               3D REC on, off
 //   G H             the edited stem's previous, next event; with SHIFT: nudge it a beat back, on
 //   E               the 3D event sheet open, closed
-//   - +             turn the focused value (Task 12.4)
-//   V               the next value to turn (Task 12.4)
+//   - +             turn the selected event's focused value down, up; with SHIFT: finely
+//   V               the next value to turn (the value encoder's push)
 //
 // The shot keys are A3 Tunes' (ShotKeys) where the deck has nothing on the letter already: S is
 // deck A's CUE, so SCAT is T, and 1-4 are deck A's mutes, so the stems are F1-F4.

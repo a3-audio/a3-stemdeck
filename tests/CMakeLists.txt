@@ -94,6 +94,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/PanelMapOneDeck.cpp
     EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
+    ValueFocus.cpp
+    ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     PanelOwnership.cpp
     PanelFollowsWorkspace.cpp
@@ -276,6 +278,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/EventStrip.cpp
     ${CMAKE_SOURCE_DIR}/Source/EventSheet.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckEditor.cpp
+    ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp

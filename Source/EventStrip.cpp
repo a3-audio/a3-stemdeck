@@ -138,6 +138,7 @@ void EventStrip::selectSlot (std::optional<std::pair<int, double>> slot)
 	if (slot != selection)
 		deleteArm.drop();
 	selection = slot;
+	focus.follow (editedKey());
 	showLights();
 	showEvents();
 }
@@ -169,6 +170,64 @@ bool EventStrip::editShown (int stem, const stemevents::Shot& shot)
 		return false;
 	showEvents();
 	return true;
+}
+
+//==============================================================================
+// The document's own selection counts for the kinds the strip does not show: a shot is the
+// strip's, so an undo that selects a shot in the document does not select it behind the strip.
+int EventStrip::editedIndex() const
+{
+	const auto& doc = host.trackEvents().document();
+	if (selection)
+		return doc.indexAt (selection->first, selection->second, a3t::EventType::shot);
+	const auto index = doc.selected();
+	if (index < 0 || index >= (int) doc.events().size())
+		return -1;
+	const auto type = doc.events()[(size_t) index].type;
+	return type != a3t::EventType::shot && valuefocus::isEditorKind (type) ? index : -1;
+}
+
+std::optional<valuefocus::Key> EventStrip::editedKey() const
+{
+	const auto index = editedIndex();
+	if (index < 0)
+		return std::nullopt;
+	const auto& event = host.trackEvents().document().events()[(size_t) index];
+	valuefocus::Key key;
+	key.type = event.type;
+	key.stem = event.stem;
+	key.beat = event.beat;
+	return key;
+}
+
+valuefocus::Value EventStrip::focusedValue() const
+{
+	return focus.focused (editedKey());
+}
+
+std::vector<EventStrip::ReadoutItem> EventStrip::readout() const
+{
+	const auto index = selected();
+	if (index < 0)
+		return {};
+	const auto& event = host.trackEvents().list().events()[(size_t) index];
+	const auto focused = focusedValue();
+	const auto item = [focused] (valuefocus::Value which, const juce::String& value)
+	{ return ReadoutItem { valuefocus::nameOf (which), value, focused == which, which }; };
+	return { item (valuefocus::Value::length, OneShotKeys::lengthName (event.lengthBars)),
+			 item (valuefocus::Value::speed, OneShotKeys::speedName (event.speed)) };
+}
+
+juce::String EventStrip::focusedName (valuefocus::Value value)
+{
+	return juce::String::fromUTF8 ("\xe2\x96\xba ") + valuefocus::nameOf (value);   // U+25BA, as the forward keys
+}
+
+void EventStrip::showChanges()
+{
+	showLights();
+	showEvents();
+	repaint (noteArea);
 }
 
 OneShotKeys::EventLink EventStrip::eventLink (int stem)
@@ -260,6 +319,7 @@ void EventStrip::steppedThroughHistory()
 	deleteArm.drop();
 	if (selection && selected() < 0)
 		selection.reset();
+	focus.follow (editedKey());
 	showLights();
 	showEvents();
 }
@@ -303,6 +363,7 @@ void EventStrip::refresh()
 	}
 	if (selection && selected() < 0)
 		selection.reset();
+	focus.follow (editedKey());
 	// A grid lost (a set without one) ends the recording.
 	if (host.isRecording() && ! host.hasGrid())
 		host.setRecording (false);
@@ -359,12 +420,34 @@ void EventStrip::paint (juce::Graphics& g)
 	g.setColour (Theme::panel);
 	g.fillRoundedRectangle (tile, Theme::corner (tile));
 
-	const auto text = note();
-	if (text.isEmpty() || noteArea.isEmpty())
+	if (noteArea.isEmpty())
 		return;
-	g.setColour (Theme::cue);
+	const auto text = note();
+	if (text.isNotEmpty())
+	{
+		g.setColour (Theme::cue);
+		g.setFont (juce::FontOptions ((float) noteArea.getHeight() * noteFontShare, juce::Font::bold));
+		g.drawFittedText (text, noteArea, juce::Justification::centred, 2, 0.7f);
+		return;
+	}
+	paintReadout (g);
+}
+
+// One line a value, as the note's two lines: the focused one lit and marked, the other dim.
+void EventStrip::paintReadout (juce::Graphics& g)
+{
+	const auto items = readout();
+	if (items.empty())
+		return;
+	auto area = noteArea;
+	const auto line = area.getHeight() / (int) items.size();
 	g.setFont (juce::FontOptions ((float) noteArea.getHeight() * noteFontShare, juce::Font::bold));
-	g.drawFittedText (text, noteArea, juce::Justification::centred, 2, 0.7f);
+	for (const auto& item : items)
+	{
+		g.setColour (item.focused ? Theme::text : Theme::textDim);
+		const auto text = (item.focused ? focusedName (item.which) : item.name) + " " + item.value;
+		g.drawFittedText (text, area.removeFromTop (line), juce::Justification::centred, 1, 0.7f);
+	}
 }
 
 void EventStrip::resized()

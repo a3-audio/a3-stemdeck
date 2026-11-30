@@ -47,15 +47,24 @@ namespace
 			nudges.push_back (beats);
 			return true;
 		}
+		struct Turn { int steps; bool fine; };
+		std::vector<Turn> turns;
+		int valuePushes = 0;
+		bool turnValue (int steps, bool fine) override
+		{
+			turns.push_back ({ steps, fine });
+			return true;
+		}
+		bool nextValue() override
+		{
+			++valuePushes;
+			return true;
+		}
 	};
 
 	struct FakeLater : EditorActions::Later
 	{
-		std::vector<int> turns;
-		int focusNexts = 0;
 		std::vector<std::pair<float, float>> sticks;
-		void valueTurn (int steps) override { turns.push_back (steps); }
-		void valueFocusNext() override { ++focusNexts; }
 		void stick (float x, float y, bool) override { sticks.emplace_back (x, y); }
 	};
 
@@ -238,24 +247,31 @@ TEST (EditorActions, SheetToggleOpensOnTheEditedStem)
 	EXPECT_EQ (deck.sheetToggles, std::vector<int> { 3 });
 }
 
-TEST (EditorActions, ValueAndStickGoToTheLaterSink)
+// The value encoder turns the editor's focused value (Task 12.4); the joystick waits for 12.5.
+TEST (EditorActions, ValueGoesToTheEditorAndStickToTheLaterSink)
 {
-	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('-', false)), Action::valueTurn (-1));
-	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('+', false)), Action::valueTurn (1));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('-', false)), Action::valueTurn (-1, false));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('+', false)), Action::valueTurn (1, false));
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('-', true)), Action::valueTurn (-1, true)) << "SHIFT: fine";
+	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('+', true)), Action::valueTurn (1, true));
 	EXPECT_EQ (editorAction (KeyboardBinding::pressed ('v', false)), Action::valueFocusNext());
+	EXPECT_NE (Action::valueTurn (1, true), Action::valueTurn (1, false));
 
 	FakeEditor deck;
 	EditorActions withoutSink (deck);
-	EXPECT_FALSE (withoutSink.apply (Action::valueTurn (1)));
+	EXPECT_TRUE (withoutSink.apply (Action::valueTurn (-2, true)));
+	EXPECT_TRUE (withoutSink.apply (Action::valueFocusNext()));
+	ASSERT_EQ (deck.turns.size(), 1u);
+	EXPECT_EQ (deck.turns[0].steps, -2);
+	EXPECT_TRUE (deck.turns[0].fine);
+	EXPECT_EQ (deck.valuePushes, 1);
+	EXPECT_FALSE (withoutSink.apply (Action::valueTurn (0, false))) << "no detent, no turn";
+	EXPECT_EQ (deck.turns.size(), 1u);
 	EXPECT_FALSE (withoutSink.apply (Action::stick (0.5f, 0.0f, false)));
 
 	FakeLater later;
 	EditorActions actions (deck, &later);
-	EXPECT_TRUE (actions.apply (Action::valueTurn (-2)));
-	EXPECT_TRUE (actions.apply (Action::valueFocusNext()));
 	EXPECT_TRUE (actions.apply (Action::stick (0.5f, -0.25f, true)));
-	EXPECT_EQ (later.turns, std::vector<int> { -2 });
-	EXPECT_EQ (later.focusNexts, 1);
 	ASSERT_EQ (later.sticks.size(), 1u);
 	EXPECT_FLOAT_EQ (later.sticks[0].first, 0.5f);
 	EXPECT_TRUE (deck.fired.empty() && deck.undos == 0 && deck.redos == 0) << "the deck is not touched";

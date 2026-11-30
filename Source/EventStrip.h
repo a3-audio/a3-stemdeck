@@ -7,6 +7,7 @@
 #include "DeleteArm.h"
 #include "MotionLite.h"
 #include "OneShotKeys.h"
+#include "ValueFocus.h"
 
 #include <cstdint>
 #include <functional>
@@ -75,6 +76,30 @@ public:
 	void undo();
 	void redo();
 
+	// The editor's selected event (plan 12, Task 12.4), any kind: the strip's selected shot, else the
+	// document's selected position, width or reset (EVENT steps onto those; the strip shows shots
+	// only). Its index in the document; -1 for none.
+	int editedIndex() const;
+	std::optional<valuefocus::Key> editedKey() const;
+
+	// Which value of the edited event the value encoder turns (ValueFocus.h): it follows the
+	// selection, so another event starts at its first value.
+	valuefocus::ValueFocus& valueFocus() { return focus; }
+	valuefocus::Value focusedValue() const;
+	// The selected shot's values, as the strip draws them over its note area when there is no note:
+	// LENGTH and SPEED, the focused one lit. Empty without a selected shot.
+	struct ReadoutItem
+	{
+		juce::String name, value;
+		bool focused = false;
+		valuefocus::Value which = valuefocus::Value::none;
+	};
+	std::vector<ReadoutItem> readout() const;
+	// A focused value's name as the readouts draw it, marked with the forward key's triangle.
+	static juce::String focusedName (valuefocus::Value);
+	// An edit made past the strip (DeckEditor's value turns): the markers redrawn, the focus kept.
+	void showChanges();
+
 	// What the 3D REC and nudge keys do, also from the editor's other controls (DeckEditor).
 	// A nudge is false without a selection or onto a taken slot (the note says SLOT TAKEN).
 	void toggleRecording();
@@ -116,6 +141,7 @@ private:
 	void steppedThroughHistory();
 	void showLights();
 	void showEvents();
+	void paintReadout (juce::Graphics&);
 
 	DeckHost& host;
 	const int deckIndex;
@@ -132,6 +158,7 @@ private:
 	size_t shownCount = 0;
 	size_t shownPathCount = 0;   // an unload empties the markers without a new load
 	DeleteArm deleteArm;
+	valuefocus::ValueFocus focus;
 	double slotTakenUntil = -1.0, listFullUntil = -1.0;
 
 	juce::TextButton rec, events, quantize, active, remove;

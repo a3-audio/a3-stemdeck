@@ -135,6 +135,8 @@ public:
 	static constexpr int recDrainHz = 30;
 	// The sheet's edits of positions and widths (TrackEvents::changeDocument); saved like a change.
 	bool changeDocument (const std::function<bool (EventDocument&)>& edit);
+	// A gesture's edits (changeEvents, changeDocument) as one undo step (TrackEvents::joinGesture).
+	void joinGesture (long long& gestureMark, const std::function<void()>& edits) { events.joinGesture (gestureMark, edits); }
 	// The sheet's event: the document's selection (no edit, nothing saved).
 	void selectInDocument (int index) { events.selectInDocument (index); }
 	// The playhead's beat on the grid now; not finite without one (stemevents::noBeat).

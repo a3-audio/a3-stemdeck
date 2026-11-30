@@ -10,7 +10,8 @@
 #include <cstdlib>
 
 DeckEditor::DeckEditor (DeckHost& deckHost, EventStrip& eventStrip, EventSheet* eventSheet, std::function<void (int)> toggle)
-	: host (deckHost), strip (eventStrip), sheet (eventSheet), sheetToggle (std::move (toggle))
+	: secondsNow ([] { return juce::Time::getMillisecondCounterHiRes() / 1000.0; }),
+	  host (deckHost), strip (eventStrip), sheet (eventSheet), sheetToggle (std::move (toggle))
 {
 }
 
@@ -72,34 +73,140 @@ void DeckEditor::toggleSheet (int sheetStem)
 
 int DeckEditor::eventCount() const
 {
-	return (int) host.trackEvents().list().events().size();
+	return (int) host.trackEvents().document().events().size();
 }
 
 int DeckEditor::eventStem (int index) const
 {
-	return host.trackEvents().list().events()[(size_t) index].stem;
+	const auto& event = host.trackEvents().document().events()[(size_t) index];
+	return valuefocus::isEditorKind (event.type) ? event.stem : -1;
 }
 
 int DeckEditor::selectedEvent() const
 {
-	return strip.selected();
+	return strip.editedIndex();
 }
 
+// A shot goes to the strip, so its keys act on it; any other kind to the document, which the sheet
+// shows, and the strip lets its shot go so the two never disagree on what is selected.
 void DeckEditor::selectEvent (int index)
 {
-	strip.select (index);
+	const auto& event = host.trackEvents().document().events()[(size_t) index];
+	if (event.type == a3t::EventType::shot)
+		strip.select (host.trackEvents().list().indexAt (event.stem, event.beat));
+	else
+	{
+		host.selectInDocument (index);
+		strip.select (-1);
+	}
+	showSheet();
 }
 
-// Beat by beat, as the strip's 1 BEAT keys: each beat is its own undo step, and a taken slot stops it.
+// Beat by beat, so a taken slot stops it where the last free beat was; the whole burst, and the
+// nudges that follow it without a pause, are one undo step.
 bool DeckEditor::nudgeSelected (int beats)
 {
-	const auto which = beats > 0 ? EventStrip::Nudge::beatForward : EventStrip::Nudge::beatBack;
+	const auto from = strip.editedKey();
+	if (! from || beats == 0)
+		return false;
 	auto moved = false;
-	for (auto left = std::abs (beats); left > 0; --left)
+	host.joinGesture (nudgeGesture.markAt (secondsNow(), host.loadGeneration()), [&]
 	{
-		if (! strip.nudge (which))
-			break;
-		moved = true;
+		for (auto left = std::abs (beats); left > 0; --left)
+		{
+			if (! nudgeOnce (beats > 0 ? 1 : -1))
+				break;
+			moved = true;
+		}
+	});
+	if (! moved)
+		return false;
+	if (const auto to = strip.editedKey())
+		strip.valueFocus().moved (*from, *to);
+	showSheet();
+	return true;
+}
+
+// A shot through the strip's 1 BEAT key (its note says SLOT TAKEN); any other kind in the document,
+// which then selects it where it landed.
+bool DeckEditor::nudgeOnce (int direction)
+{
+	if (strip.selected() >= 0)
+		return strip.nudge (direction > 0 ? EventStrip::Nudge::beatForward : EventStrip::Nudge::beatBack);
+	const auto index = strip.editedIndex();
+	if (index < 0)
+		return false;
+	return host.changeDocument ([index, direction] (EventDocument& doc)
+	{
+		const auto edit = doc.nudge (index, (double) direction);
+		if (edit.ok())
+			doc.select (edit.index);
+		return edit.ok();
+	});
+}
+
+namespace
+{
+	// The edited event's focused value `steps` on; false when it is already there (a limit).
+	bool turnedIn (EventDocument& doc, int index, valuefocus::Value value, int steps, bool fine)
+	{
+		using valuefocus::Value;
+		if (value == Value::length || value == Value::speed)
+		{
+			auto shot = doc.shotAt (index);
+			if (! shot)
+				return false;
+			if (value == Value::length)
+				shot->lengthBars = valuefocus::turnedLength (shot->lengthBars, steps);
+			else
+				shot->speed = valuefocus::turnedSpeed (shot->speed, steps);
+			return doc.setShot (index, *shot).ok();   // refused when nothing changed
+		}
+		if (value != Value::width)
+			return false;
+		auto event = doc.events()[(size_t) index];
+		const auto width = valuefocus::turnedWidth (event.width, steps, fine);
+		if (width == event.width)
+			return false;
+		event.width = width;
+		event.origin = a3t::Origin::hand;
+		return doc.replaceEvent (index, std::move (event)).ok();
 	}
-	return moved;
+}
+
+bool DeckEditor::turnValue (int steps, bool fine)
+{
+	const auto key = strip.editedKey();
+	const auto value = strip.focusedValue();
+	if (! key || value == valuefocus::Value::none || steps == 0)
+		return false;
+	strip.valueFocus().follow (key);
+	const auto index = strip.editedIndex();
+	auto changed = false;
+	host.joinGesture (valueGesture.markAt (secondsNow(), host.loadGeneration()), [&]
+	{
+		changed = host.changeDocument ([&] (EventDocument& doc) { return turnedIn (doc, index, value, steps, fine); });
+	});
+	if (! changed)
+		return false;
+	strip.showChanges();
+	showSheet();
+	return true;
+}
+
+// The next value is another gesture: its turns are an undo step of their own.
+bool DeckEditor::nextValue()
+{
+	valueGesture.end();
+	if (! strip.valueFocus().next (strip.editedKey()))
+		return false;
+	strip.repaint();
+	showSheet();
+	return true;
+}
+
+void DeckEditor::showSheet()
+{
+	if (sheetOpen())
+		sheet->refresh();
 }

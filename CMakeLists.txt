@@ -184,6 +184,7 @@ target_sources(StemDeck PRIVATE
     Source/KeyboardBinding.cpp
     Source/EditorActions.cpp
     Source/DeckEditor.cpp
+    Source/ValueFocus.cpp
     Source/OnScreenKeyboard.cpp
     Source/OnScreenKeys.cpp
     Source/WorkspacePanel.cpp

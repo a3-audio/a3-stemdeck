@@ -95,7 +95,6 @@ EventSheet::EventSheet (DeckHost& deckHost, EventStrip& eventStrip, int deckInde
 		caption->setColour (juce::Label::textColourId, Theme::textDim);
 	for (auto* value : { &startValue, &pathValue })
 		value->setColour (juce::Label::textColourId, Theme::text);
-	startCaption.setText ("START", juce::dontSendNotification);
 	pathCaption.setText ("PATH", juce::dontSendNotification);
 	notice.setColour (juce::Label::textColourId, Theme::cue);
 	notice.setColour (juce::Label::backgroundColourId, Theme::panel.withAlpha (noticeBacking));
@@ -431,10 +430,22 @@ void EventSheet::showTexts()
 	}
 	startValue.setText (start, juce::dontSendNotification);
 	pathValue.setText (path, juce::dontSendNotification);
+	showValueFocus();
 
 	const auto why = reason().isNotEmpty() ? reason() : host.recNotice().toUpperCase();
 	notice.setText (why, juce::dontSendNotification);
 	notice.setVisible (why.isNotEmpty());
+}
+
+// The start value is what the value encoder turns on a width set: the caption names it while it is
+// the editor's selection and focused, lit and marked as the strip marks its own.
+void EventSheet::showValueFocus()
+{
+	const auto index = selectedIndex();
+	const auto focused = index >= 0 && strip.editedIndex() == index && strip.focusedValue() != valuefocus::Value::none;
+	startCaption.setText (focused ? EventStrip::focusedName (strip.focusedValue()) : juce::String ("START"),
+						  juce::dontSendNotification);
+	startCaption.setColour (juce::Label::textColourId, focused ? Theme::text : Theme::textDim);
 }
 
 void EventSheet::showKeys()

@@ -57,8 +57,8 @@ namespace keyboard
 				{ 'g', editorKey (Action::eventStep (-1)), editorKey (Action::nudge (-1)) },
 				{ 'h', editorKey (Action::eventStep (1)), editorKey (Action::nudge (1)) },
 				{ 'e', editorKey (Action::sheetToggle()), {} },
-				{ '-', editorKey (Action::valueTurn (-1)), {} },
-				{ '+', editorKey (Action::valueTurn (1)), {} },
+				{ '-', editorKey (Action::valueTurn (-1, false)), editorKey (Action::valueTurn (-1, true)) },
+				{ '+', editorKey (Action::valueTurn (1, false)), editorKey (Action::valueTurn (1, true)) },
 				{ 'v', editorKey (Action::valueFocusNext()), {} },
 			};
 			for (int s = 0; s < 4; ++s)

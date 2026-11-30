@@ -15,6 +15,7 @@
 #include "SurfaceLayout.h"
 #include "Theme.h"
 #include "TwoDeckFixture.h"
+#include "ValueFocus.h"
 #include "Waveforms.h"
 
 #include <a3t/Sidecar.h>
@@ -1347,4 +1348,53 @@ TEST_F (EventStripTest, TheStripKeepsItsNineKeysWhereTheyWere)
 	EXPECT_EQ (strip.deleteKey().getBounds(), surface::toJuce (k.remove));
 	EXPECT_EQ (strip.nudgeKey (EventStrip::Nudge::barForward).getBounds(), surface::toJuce (k.nudge[3]));
 	window.removeChildComponent (&strip);
+}
+
+// The value keys on a real deck, through the one-deck screen's editor: - and + turn the selected
+// shot's length, V moves the focus to its speed, which + then turns; the strip names the focus.
+TEST_F (EventStripTest, KeyboardValueKeysTurnTheSelectedShot)
+{
+	OneDeckView view (audio, formats, 0);
+	view.setSize (756, 718);
+	ASSERT_TRUE (host().changeEvents ([] (stemevents::EventList& list)
+	{
+		stemevents::Event e;
+		e.stem = 0;
+		e.beat = 2.0;
+		e.lengthBars = 2.0;
+		return list.add (e) == stemevents::EventList::Add::added;
+	}));
+	view.eventStrip().refresh();
+
+	keyboard::KeyboardBinding binding;
+	std::set<int> down;
+	bool shift = false;
+	const auto press = [&] (int key)
+	{
+		down = { key };
+		const auto acted = view.editorKeys (binding.update ([&down] (int k) { return down.count (k) > 0; }, shift, false));
+		down.clear();
+		view.editorKeys (binding.update ([] (int) { return false; }, shift, false));
+		return acted;
+	};
+
+	EXPECT_FALSE (press ('+')) << "nothing selected: nothing to turn";
+	ASSERT_TRUE (press ('h')) << "EVENT: the stem's first event";
+	ASSERT_EQ (view.eventStrip().selected(), 0);
+	EXPECT_EQ (view.eventStrip().focusedValue(), valuefocus::Value::length);
+	EXPECT_TRUE (press ('+'));
+	EXPECT_DOUBLE_EQ (events()[0].lengthBars, 4.0);
+	EXPECT_TRUE (press ('-'));
+	EXPECT_TRUE (press ('-'));
+	EXPECT_DOUBLE_EQ (events()[0].lengthBars, 1.0);
+
+	EXPECT_TRUE (press ('v'));
+	EXPECT_EQ (view.eventStrip().focusedValue(), valuefocus::Value::speed);
+	ASSERT_EQ (view.eventStrip().readout().size(), 2u);
+	EXPECT_TRUE (view.eventStrip().readout()[1].focused) << "the strip names SPEED";
+	EXPECT_TRUE (press ('+'));
+	EXPECT_DOUBLE_EQ (events()[0].speed, 2.0);
+	EXPECT_DOUBLE_EQ (events()[0].lengthBars, 1.0) << "the length stays";
+	EXPECT_TRUE (press ('v'));
+	EXPECT_EQ (view.eventStrip().focusedValue(), valuefocus::Value::length) << "around: two values";
 }

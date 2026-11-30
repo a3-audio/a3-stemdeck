@@ -4,10 +4,12 @@
 
 #include "A3mkvFixture.h"
 #include "DeckEditor.h"
+#include "ValueFocus.h"
 #include "EditorActions.h"
 #include "EventSheet.h"
 #include "EventStrip.h"
 #include "OneDeckAudio.h"
+#include "OneShotKeys.h"
 #include "StemThumbnails.h"
 #include "SurfaceJuce.h"
 #include "SurfaceLayout.h"
@@ -17,6 +19,7 @@
 
 #include <PathRecorder.h>
 
+#include <cmath>
 #include <iostream>
 #include <vector>
 
@@ -47,6 +50,33 @@ a3t::Event shot (int stem, double beat)
 	e.type = a3t::EventType::shot;
 	e.stem = stem;
 	e.beat = beat;
+	return e;
+}
+
+a3t::Event setwidth (int stem, double beat, double width)
+{
+	a3t::Event e;
+	e.type = a3t::EventType::setwidth;
+	e.stem = stem;
+	e.beat = beat;
+	e.width = width;
+	return e;
+}
+
+a3t::Event resetpos (int stem, double beat)
+{
+	a3t::Event e;
+	e.type = a3t::EventType::resetpos;
+	e.stem = stem;
+	e.beat = beat;
+	return e;
+}
+
+a3t::Event shotOf (int stem, double beat, double bars, double speed = 1.0)
+{
+	auto e = shot (stem, beat);
+	e.bars = bars;
+	e.speed = speed;
 	return e;
 }
 
@@ -598,4 +628,297 @@ TEST_F (EventSheetTest, PublisherDrainsWhileRecording)
 	host().player().pause();
 	EXPECT_FALSE (host().recDrainRunning());
 	EXPECT_FALSE (documentEvents()[0].path.empty());
+}
+
+//==============================================================================
+// The value encoder and the EVENT encoder (plan 12, Task 12.4) on a real deck: EVENT walks every kind
+// of the edited stem's events, the value encoder turns the selected one's focused value, and a
+// gesture (turns, or nudges, without a pause) is one undo step. The clock is the test's.
+class ValueEncoderTest : public EventSheetTest
+{
+protected:
+	void SetUp() override
+	{
+		EventSheetTest::SetUp();
+		deck.secondsNow = [this] { return clock; };
+	}
+
+	bool step (int n) { return actions.apply (editor::Action::eventStep (n)); }
+	bool turn (int n, bool fine = false) { return actions.apply (editor::Action::valueTurn (n, fine)); }
+	bool push() { return actions.apply (editor::Action::valueFocusNext()); }
+	bool nudge (int n) { return actions.apply (editor::Action::nudge (n)); }
+	// A moment later, inside a gesture, or after a pause.
+	void soon() { clock += valuefocus::EditGesture::pauseSeconds * 0.2; }
+	void pause() { clock += valuefocus::EditGesture::pauseSeconds * 1.5; }
+
+	// The editor's selected event as (type, beat); (unknown, -1) for none.
+	std::pair<a3t::EventType, double> edited()
+	{
+		const auto index = strip.editedIndex();
+		if (index < 0)
+			return { a3t::EventType::unknown, -1.0 };
+		const auto& e = documentEvents()[(size_t) index];
+		return { e.type, e.beat };
+	}
+
+	bool has (a3t::EventType type, double beat)
+	{
+		for (const auto& e : documentEvents())
+			if (e.type == type && std::abs (e.beat - beat) < 1e-6)
+				return true;
+		return false;
+	}
+
+	const a3t::Event& eventAt (a3t::EventType type, double beat)
+	{
+		for (const auto& e : documentEvents())
+			if (e.type == type && std::abs (e.beat - beat) < 1e-6)
+				return e;
+		static const a3t::Event none;
+		ADD_FAILURE() << "no event of type " << (int) type << " at " << beat;
+		return none;
+	}
+
+	DeckEditor deck { audio.host(), strip, &sheet, [this] (int stem) { sheet.openOrClose (stem); } };
+	EditorActions actions { deck };
+};
+
+TEST_F (ValueEncoderTest, EventStepWalksAllKindsInBeatOrder)
+{
+	using T = a3t::EventType;
+	loadA3mkv ({ shot (0, 2.0), setpos (0, 4.0), shot (1, 5.0), setwidth (0, 6.0, 90.0), resetpos (0, 8.0), shot (0, 10.0) });
+	const std::vector<std::pair<T, double>> walk { { T::shot, 2.0 }, { T::setpos, 4.0 }, { T::setwidth, 6.0 },
+												   { T::resetpos, 8.0 }, { T::shot, 10.0 } };
+	for (const auto& expected : walk)
+	{
+		ASSERT_TRUE (step (1));
+		EXPECT_EQ (edited(), expected) << "stem 1's shot is passed";
+		EXPECT_EQ (strip.selected() >= 0, expected.first == T::shot) << "the strip shows a shot, nothing else";
+	}
+	EXPECT_FALSE (step (1)) << "the last";
+
+	// The same with the sheet open; it follows where it can edit: positions and widths.
+	ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	ASSERT_TRUE (sheet.isOpen());
+	EXPECT_EQ (edited(), walk.back()) << "opening the sheet leaves the selection";
+	ASSERT_TRUE (step (-1));
+	EXPECT_EQ (edited(), walk[3]);
+	ASSERT_TRUE (step (-1));
+	EXPECT_EQ (edited(), walk[2]);
+	EXPECT_TRUE (sheet.headerText().contains ("WIDTH SET")) << sheet.headerText();
+	ASSERT_TRUE (step (-1));
+	EXPECT_EQ (edited(), walk[1]);
+	EXPECT_TRUE (sheet.headerText().contains ("POS SET")) << sheet.headerText();
+	ASSERT_TRUE (step (-1));
+	EXPECT_EQ (edited(), walk[0]);
+	EXPECT_EQ (strip.selected(), 0);
+	EXPECT_FALSE (step (-1)) << "the first";
+	EXPECT_EQ (edited(), walk[0]);
+}
+
+TEST_F (ValueEncoderTest, EventStepStopsAtTheEnds)
+{
+	loadA3mkv ({ shot (0, 2.0), setwidth (0, 6.0, 90.0), shot (0, 10.0) });
+	EXPECT_TRUE (step (10)) << "a burst lands on the last";
+	EXPECT_EQ (edited(), std::make_pair (a3t::EventType::shot, 10.0));
+	EXPECT_FALSE (step (1)) << "and never wraps to the first";
+	EXPECT_TRUE (step (-10));
+	EXPECT_EQ (edited(), std::make_pair (a3t::EventType::shot, 2.0));
+	EXPECT_FALSE (step (-1));
+}
+
+TEST_F (ValueEncoderTest, TurnChangesTheFocusedValueByOneStep)
+{
+	loadA3mkv ({ shotOf (0, 4.0, 2.0) });
+	ASSERT_TRUE (step (1));
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::length);
+	EXPECT_TRUE (turn (1));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 4.0);
+	EXPECT_DOUBLE_EQ (host().trackEvents().list().events()[0].lengthBars, 4.0) << "the deck's list follows";
+	EXPECT_TRUE (turn (-2));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 1.0);
+
+	EXPECT_TRUE (push());
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::speed);
+	EXPECT_TRUE (turn (1));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).speed, 2.0);
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 1.0) << "the length stays";
+	EXPECT_EQ (eventAt (a3t::EventType::shot, 4.0).origin, a3t::Origin::hand);
+	EXPECT_TRUE (strip.selected() >= 0) << "the turned shot stays selected";
+}
+
+TEST_F (ValueEncoderTest, ShiftTurnIsFine)
+{
+	loadA3mkv ({ setwidth (0, 6.0, 90.0) });
+	ASSERT_TRUE (step (1));
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::width);
+	EXPECT_TRUE (turn (1));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::setwidth, 6.0).width, 90.0 + valuefocus::widthStepDegrees);
+	EXPECT_TRUE (turn (1, true));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::setwidth, 6.0).width, 91.0 + valuefocus::widthStepDegrees);
+	EXPECT_FLOAT_EQ (host().trackEvents().widths()[0].width, (float) (91.0 + valuefocus::widthStepDegrees))
+		<< "the motion has it";
+}
+
+TEST_F (ValueEncoderTest, TurnClampsAtTheFormatLimits)
+{
+	loadA3mkv ({ shotOf (0, 2.0, 8.0, 4.0), setwidth (0, 6.0, a3t::maxWidthDegrees) });
+	ASSERT_TRUE (step (1));
+	EXPECT_FALSE (turn (1)) << "8 bars is the longest";
+	ASSERT_TRUE (push());
+	EXPECT_FALSE (turn (3)) << "x4 the fastest";
+	ASSERT_TRUE (step (1));
+	EXPECT_FALSE (turn (1)) << "360 degrees the widest";
+	EXPECT_FALSE (host().canUndoEvents()) << "nothing changed, nothing to undo";
+	EXPECT_TRUE (turn (-1));
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::setwidth, 6.0).width, a3t::maxWidthDegrees - valuefocus::widthStepDegrees);
+}
+
+TEST_F (ValueEncoderTest, OneGestureIsOneUndoStep)
+{
+	loadA3mkv ({ shotOf (0, 4.0, 0.25), setwidth (0, 6.0, 90.0) });
+	ASSERT_TRUE (step (1));
+	for (int detent = 0; detent < 3; ++detent)
+	{
+		EXPECT_TRUE (turn (1));
+		soon();
+	}
+	ASSERT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 2.0);
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 0.25) << "three detents, one step";
+	EXPECT_FALSE (host().canUndoEvents());
+
+	ASSERT_TRUE (step (1));
+	for (int detent = 0; detent < 4; ++detent)
+	{
+		EXPECT_TRUE (turn (-1, true));
+		soon();
+	}
+	ASSERT_DOUBLE_EQ (eventAt (a3t::EventType::setwidth, 6.0).width, 86.0);
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::setwidth, 6.0).width, 90.0);
+	EXPECT_FALSE (host().canUndoEvents());
+}
+
+TEST_F (ValueEncoderTest, APauseStartsANewUndoStep)
+{
+	loadA3mkv ({ shotOf (0, 4.0, 0.25) });
+	ASSERT_TRUE (step (1));
+	EXPECT_TRUE (turn (1));
+	pause();
+	EXPECT_TRUE (turn (1));
+	ASSERT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 1.0);
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 0.5) << "the second gesture only";
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 0.25);
+
+	// A push ends the gesture, pause or not: the next value's turns are a step of their own.
+	EXPECT_TRUE (turn (1));
+	soon();
+	ASSERT_TRUE (push());
+	EXPECT_TRUE (turn (1));
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).speed, 1.0);
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 0.5) << "the length's turn is a step before it";
+}
+
+TEST_F (ValueEncoderTest, NudgeGestureIsOneUndoStep)
+{
+	loadA3mkv ({ shot (0, 4.0), setpos (0, 20.0) });
+	ASSERT_TRUE (step (1));
+	for (int detent = 0; detent < 3; ++detent)
+	{
+		EXPECT_TRUE (nudge (1));
+		soon();
+	}
+	ASSERT_EQ (edited(), std::make_pair (a3t::EventType::shot, 7.0)) << "the nudged shot stays selected";
+	EXPECT_TRUE (nudge (2)) << "a burst in one call";
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_TRUE (has (a3t::EventType::shot, 4.0)) << "five beats, one step";
+	EXPECT_FALSE (host().canUndoEvents());
+
+	// A position set is nudged too, and stays the selection.
+	pause();
+	ASSERT_TRUE (step (1));
+	ASSERT_TRUE (step (1));
+	ASSERT_EQ (edited(), std::make_pair (a3t::EventType::setpos, 20.0));
+	EXPECT_TRUE (nudge (-1));
+	soon();
+	EXPECT_TRUE (nudge (-1));
+	EXPECT_EQ (edited(), std::make_pair (a3t::EventType::setpos, 18.0));
+	ASSERT_TRUE (host().undoEvents());
+	EXPECT_TRUE (has (a3t::EventType::setpos, 20.0)) << "two nudges, one step";
+}
+
+TEST_F (ValueEncoderTest, PosEventHasNoEncoderValue)
+{
+	loadA3mkv ({ setpos (0, 4.0, 30.0), resetpos (0, 8.0) });
+	for (int n = 0; n < 2; ++n)
+	{
+		ASSERT_TRUE (step (1));
+		EXPECT_EQ (strip.focusedValue(), valuefocus::Value::none);
+		EXPECT_FALSE (turn (1));
+		EXPECT_FALSE (push());
+	}
+	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::setpos, 4.0).azimuth, 30.0);
+	EXPECT_FALSE (host().canUndoEvents());
+}
+
+TEST_F (ValueEncoderTest, FocusResetsWhenTheSelectedEventChanges)
+{
+	loadA3mkv ({ shot (0, 4.0), shot (0, 8.0) });
+	ASSERT_TRUE (step (1));
+	ASSERT_TRUE (push());
+	ASSERT_EQ (strip.focusedValue(), valuefocus::Value::speed);
+	ASSERT_TRUE (step (1));
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::length);
+	ASSERT_TRUE (step (-1));
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::length) << "back on the first: its first value again";
+
+	ASSERT_TRUE (push());
+	strip.select (1);   // a tap on the other marker
+	strip.select (0);
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::length) << "a tap is a change of the selection too";
+
+	ASSERT_TRUE (push());
+	ASSERT_TRUE (nudge (1));
+	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::speed) << "a nudge moves the event, the focus stays";
+}
+
+TEST_F (ValueEncoderTest, DisplayNamesTheFocusedValue)
+{
+	loadA3mkv ({ shotOf (0, 4.0, 2.0, 0.5), setwidth (0, 6.0, 90.0), setpos (0, 8.0) });
+	EXPECT_TRUE (strip.readout().empty()) << "nothing selected, nothing to read";
+	window.addAndMakeVisible (strip);
+	strip.setBounds (0, 0, 756, 94);   // the two-deck screen's two rows
+	const auto noReadout = strip.createComponentSnapshot (strip.getLocalBounds());
+
+	ASSERT_TRUE (step (1));
+	auto items = strip.readout();
+	ASSERT_EQ (items.size(), 2u);
+	EXPECT_EQ (items[0].name, "LENGTH");
+	EXPECT_EQ (items[0].value, OneShotKeys::lengthName (2.0)) << "as the clip settings write it";
+	EXPECT_TRUE (items[0].focused);
+	EXPECT_EQ (items[1].name, "SPEED");
+	EXPECT_EQ (items[1].value, OneShotKeys::speedName (0.5));
+	EXPECT_FALSE (items[1].focused);
+	const auto lengthFocused = strip.createComponentSnapshot (strip.getLocalBounds());
+	EXPECT_GT (pixelsChanged (noReadout, lengthFocused, strip.getLocalBounds()), 0) << "the strip draws it";
+
+	ASSERT_TRUE (push());
+	items = strip.readout();
+	ASSERT_EQ (items.size(), 2u);
+	EXPECT_FALSE (items[0].focused);
+	EXPECT_TRUE (items[1].focused);
+	const auto speedFocused = strip.createComponentSnapshot (strip.getLocalBounds());
+	EXPECT_GT (pixelsChanged (lengthFocused, speedFocused, strip.getLocalBounds()), 0) << "and draws the change";
+
+	ASSERT_TRUE (actions.apply (editor::Action::sheetToggle()));
+	EXPECT_EQ (sheet.startCaptionText(), "START") << "a shot is not the sheet's";
+	ASSERT_TRUE (step (1));
+	EXPECT_TRUE (strip.readout().empty()) << "the strip reads shots";
+	EXPECT_EQ (sheet.startCaptionText(), juce::String::fromUTF8 ("\xe2\x96\xba WIDTH")) << "the sheet names the width";
+	ASSERT_TRUE (step (1));
+	EXPECT_EQ (sheet.startCaptionText(), "START") << "a position has no value to turn";
 }
