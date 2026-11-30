@@ -104,6 +104,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     StickNavigator.cpp
     ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
+    SetupFocus.cpp
+    ${CMAKE_SOURCE_DIR}/Source/SetupFocus.cpp
     JogStepper.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogStepper.cpp
     PanelOwnership.cpp
