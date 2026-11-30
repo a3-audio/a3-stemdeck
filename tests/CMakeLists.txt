@@ -80,6 +80,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/Preview.cpp
     SurfaceLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/SurfaceLayout.cpp
+    DeckLayout.cpp
+    ${CMAKE_SOURCE_DIR}/Source/DeckLayout.cpp
     LibraryFolders.cpp
     Tips.cpp
     PanelProtocol.cpp
