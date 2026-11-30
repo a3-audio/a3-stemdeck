@@ -96,6 +96,9 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/PanelMapOneDeck.cpp
     EditorActions.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
+    LayerModel.cpp
+    ${CMAKE_SOURCE_DIR}/Source/LayerModel.cpp
+    ${CMAKE_SOURCE_DIR}/Source/CueStripModel.cpp
     ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/ValueFocus.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
@@ -293,6 +296,8 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/StickNavigator.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogStepper.cpp
     ${CMAKE_SOURCE_DIR}/Source/EditorActions.cpp
+    ${CMAKE_SOURCE_DIR}/Source/LayerModel.cpp
+    ${CMAKE_SOURCE_DIR}/Source/CueStripModel.cpp
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogWheel.cpp

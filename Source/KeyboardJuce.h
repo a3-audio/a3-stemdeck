@@ -13,8 +13,10 @@ namespace keyboard
 {
 	inline int juceFunctionKey (int number)
 	{
-		static const std::array<int, 4> codes { juce::KeyPress::F1Key, juce::KeyPress::F2Key,
-												juce::KeyPress::F3Key, juce::KeyPress::F4Key };
+		static const std::array<int, 12> codes { juce::KeyPress::F1Key, juce::KeyPress::F2Key, juce::KeyPress::F3Key,
+												 juce::KeyPress::F4Key, juce::KeyPress::F5Key, juce::KeyPress::F6Key,
+												 juce::KeyPress::F7Key, juce::KeyPress::F8Key, juce::KeyPress::F9Key,
+												 juce::KeyPress::F10Key, juce::KeyPress::F11Key, juce::KeyPress::F12Key };
 		return number >= 1 && number <= (int) codes.size() ? codes[(size_t) number - 1] : -1;
 	}
 
@@ -55,7 +57,7 @@ namespace keyboard
 		for (const auto key : { arrowLeft, arrowRight, arrowUp, arrowDown, enterKey, pageUpKey, pageDownKey })
 			if (press.getKeyCode() == juceNamedKey (key))
 				return key;
-		for (int n = 1; n <= 4; ++n)
+		for (int n = 1; n <= 12; ++n)
 			if (press.getKeyCode() == juceFunctionKey (n))
 				return functionKey (n);
 		const auto c = (int) juce::CharacterFunctions::toLowerCase (press.getTextCharacter());

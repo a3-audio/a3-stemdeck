@@ -27,6 +27,8 @@
 //   E               the 3D event sheet open, closed
 //   - +             turn the selected event's focused value down, up; with SHIFT: finely
 //   V               the next value to turn (the value encoder's push)
+//   F5 ... F12      the menu layers' eight keys above the display: DECK LIBRARY STEMS 3D FX CLIPS SYNC SETUP
+//                   (LayerModel.h; only LIBRARY and 3D do something yet)
 //
 //   The joystick, simulated on a PC (StickNavigator.h):
 //   arrow keys      the stick deflected fully while held: up and down step through the library
@@ -57,6 +59,11 @@ namespace keyboard
 	// The jog in the editor, simulated on a PC (Task 12.6): Page Up a detent back, Page Down on.
 	constexpr int pageUpKey = arrowLeft + 5;
 	constexpr int pageDownKey = arrowLeft + 6;
+
+	// The menu layers' eight keys above the deck's display (Task 12.7), simulated on a PC by F5 to F12:
+	// F1 to F4 are the stems, the page keys the jog, the arrows and Enter the joystick.
+	constexpr int firstLayerFunctionKey = 5, layerKeyCount = 8;
+	constexpr int layerKey (int layer) { return functionKey (firstLayerFunctionKey + layer); }
 
 	// Deck -1: the deck the editor works on, which the screen knows.
 	constexpr int editorDeck = -1;

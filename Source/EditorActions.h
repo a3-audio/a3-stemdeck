@@ -3,6 +3,7 @@
 #pragma once
 
 #include "EditorAction.h"
+#include "LayerModel.h"
 
 #include <optional>
 
@@ -24,6 +25,9 @@
 // The value encoder turns and cycles the selected event's values (ValueFocus.h). The joystick
 // (Task 12.5) does not edit: it navigates the screen's lists (`Navigation`, StickNavigator.h), the
 // sphere stays touch only (decided 2026-11-30).
+//
+// A layer key (Task 12.7) opens or closes the sheet as the screen's LayerModel says: its select()
+// compares with the layer shown, which follows the sheet, so a toggle is the right way round.
 class EditorActions
 {
 public:
@@ -79,6 +83,9 @@ public:
 	explicit EditorActions (Editor&, Navigation* navigation = nullptr);
 	// The screen's lists, when they come after the editor (the one-deck screen's library).
 	void setNavigation (Navigation* lists) { navigation = lists; }
+	// The screen's menu layers (Task 12.7): a layer key opens or closes the sheet as the model says.
+	// Without them (the two-deck screen) a layer key does nothing.
+	void setLayers (const layers::LayerModel* model) { layerModel = model; }
 
 	// True when the action reached the deck: a stem out of range, a step past the end, a nudge
 	// without a selection, are nothing.
@@ -86,7 +93,9 @@ public:
 
 private:
 	bool step (int steps);
+	bool selectLayer (int layer);
 
 	Editor& editor;
 	Navigation* navigation;
+	const layers::LayerModel* layerModel = nullptr;
 };

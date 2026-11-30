@@ -440,7 +440,7 @@ TEST (KeyboardBinding, EveryKeyIsInTheTableOnce)
 
 TEST (KeyboardBinding, UnboundKeyDoesNothing)
 {
-	for (const int key : std::vector<int> { 'q', 'b', 'y', '5', ' ', keyboard::functionKey (5) })
+	for (const int key : std::vector<int> { 'q', 'b', 'y', '5', ' ', keyboard::functionKey (13) })
 	{
 		EXPECT_FALSE (KeyboardBinding::binds (key)) << key;
 		EXPECT_FALSE (KeyboardBinding::pressed (key, false)) << key;

@@ -49,6 +49,26 @@ bool EditorActions::apply (const editor::Action& action)
 		case Kind::jogTurn:
 			return action.amount != 0 && editor.jogMovesPlayhead()
 				&& editor.movePlayheadByBeats (action.amount, jog::stepBeats (editor.snapBeats(), action.shift));
+		case Kind::layerSelect:
+			return selectLayer (action.amount);
+	}
+	return false;
+}
+
+// The model says what the key asks; the mark moves when the sheet tells the model it opened or
+// closed, so a key that did nothing leaves the strip as it was.
+bool EditorActions::selectLayer (int layer)
+{
+	if (layerModel == nullptr)
+		return false;
+	switch (layerModel->select (layer))
+	{
+		case layers::Effect::openSheet:
+		case layers::Effect::closeSheet:
+			editor.toggleSheet (editor.stem());
+			return true;
+		case layers::Effect::nothing:
+			return false;
 	}
 	return false;
 }

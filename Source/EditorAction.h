@@ -25,7 +25,8 @@ namespace editor
 			valueFocusNext, // the next value to turn (the value encoder's push)
 			navigate,       // the joystick's step (Task 12.5): `dx` +1 right, `dy` +1 up (forward)
 			select,         // the joystick's push: the focused row's tap
-			jogTurn         // `amount`: jog detents, + forward; `shift`: SHIFT held (Task 12.6)
+			jogTurn,        // `amount`: jog detents, + forward; `shift`: SHIFT held (Task 12.6)
+			layerSelect     // `amount`: the menu layer's key above the display, 0..7 (Task 12.7, LayerModel.h)
 		};
 
 		Kind kind = Kind::undo;
@@ -72,6 +73,8 @@ namespace editor
 			a.shift = shift;
 			return a;
 		}
+
+		static Action layerSelect (int layer) { return withAmount (Kind::layerSelect, layer); }
 
 		bool operator== (const Action& o) const
 		{

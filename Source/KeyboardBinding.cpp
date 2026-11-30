@@ -70,6 +70,8 @@ namespace keyboard
 				table.push_back ({ "7890"[s], deckKey (Command::Kind::mute, 1, s), {} });
 				table.push_back ({ functionKey (s + 1), editorKey (Action::stemSelect (s)), {} });
 			}
+			for (int layer = 0; layer < layerKeyCount; ++layer)
+				table.push_back ({ layerKey (layer), editorKey (Action::layerSelect (layer)), {} });
 			return table;
 		}
 
