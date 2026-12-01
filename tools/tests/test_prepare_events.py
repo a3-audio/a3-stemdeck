@@ -833,9 +833,12 @@ class TheDrumGapsV3(unittest.TestCase):
         self.assertEqual([], [e for e in self.plan([(41, 43), (101, 105)]) if e["stem"] == 0])
 
     def test_gaps_go_before_the_phrase_end_scats(self):
-        events = self.plan([(61, 63)])                        # bar 16, where the tops' phrase scat sits
-        self.assertIn((1, 61.0, 0.5), summary(events, "stem", "beat", "bars"))
-        self.assertNotIn((1, 60.0), summary(events, "stem", "beat"))
+        # The tops' phrase scat sits in the last bar of every fourth phrase: beat 124 (bar 32). The control
+        # shows it is there without a gap; with a gap in that bar the gap's accent wins and the scat goes.
+        tops = lambda events: [(b, bars, shape) for stem, b, bars, shape in summary(events, "stem", "beat", "bars", "shape")
+                               if stem == 1 and 120 <= b < 128]
+        self.assertEqual([(124.0, 1, "scat")], tops(self.plan([])))
+        self.assertEqual([(125.0, 0.5, "ping")], tops(self.plan([(125, 127)])))
 
 
 class TheLongHatsV3(unittest.TestCase):
