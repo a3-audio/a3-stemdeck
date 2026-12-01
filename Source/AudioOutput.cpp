@@ -13,7 +13,7 @@ AudioOutput::~AudioOutput()
 }
 
 void AudioOutput::open (const juce::String& clientName, const juce::StringArray& portNames, juce::AudioSource& source,
-                        const juce::StringArray& inputNames, JackOutput::InputSink* inputSink)
+                        const juce::StringArray& inputNames, a3::links::JackOutput::InputSink* inputSink)
 {
 	jackOpen = jack.open (clientName, portNames, source, inputNames, inputSink).isEmpty();
 	if (! jackOpen)

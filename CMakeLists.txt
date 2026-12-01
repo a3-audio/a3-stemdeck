@@ -86,12 +86,12 @@ target_compile_definitions(stemdeck-juce PUBLIC
     JUCE_STANDALONE_APPLICATION=1
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
-    JUCE_JACK=0 # JACK output is handled by JackOutput (fixed 8 ports)
+    JUCE_JACK=0 # JACK output is handled by a3-library's JackOutput (named ports)
     JUCE_MODAL_LOOPS_PERMITTED=1)
 target_compile_definitions(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,COMPILE_DEFINITIONS>)
 target_include_directories(stemdeck-juce INTERFACE $<TARGET_PROPERTY:stemdeck-juce,INCLUDE_DIRECTORIES>)
 
-# a3-engine-core (Laws, PurestGain), a3-links (LinkMap, LinkPlan, JackLinker)
+# a3-engine-core (Laws, PurestGain), a3-links (LinkMap, LinkPlan, JackLinker), a3-jack-output (JackOutput)
 # and a3-iem, all on stemdeck-juce: one JUCE in the binary. EXCLUDE_FROM_ALL:
 # only what is linked is built.
 set(A3_LIBRARY_ONLY ON)
@@ -101,6 +101,8 @@ add_subdirectory(${STEMDECK_A3_LIBRARY_DIR} a3-library EXCLUDE_FROM_ALL)
 # optimisation as the app's in every build type (JUCE's -O3 unless Debug).
 target_link_libraries(a3-engine-core PRIVATE juce::juce_recommended_config_flags)
 target_link_libraries(a3-links PRIVATE juce::juce_recommended_config_flags)
+# JackOutput was StemDeck's own source until 2026-12-01: the same optimisation, as above.
+target_link_libraries(a3-jack-output PRIVATE juce::juce_recommended_config_flags)
 # The spatial engine and the sphere view were StemDeck's own sources until 2026-11-29 (now
 # a3-library's src/a3-spatial): the same optimisation as the app's, as above.
 target_link_libraries(a3-spatial PRIVATE juce::juce_recommended_config_flags)
@@ -194,7 +196,6 @@ target_sources(StemDeck PRIVATE
     Source/OnScreenKeys.cpp
     Source/WorkspacePanel.cpp
     Source/WorkspaceSwitch.cpp
-    Source/JackOutput.cpp
     Source/ProLinkPackets.cpp
     Source/PioneerClock.cpp
     Source/FollowLeader.cpp
@@ -265,6 +266,7 @@ target_link_libraries(StemDeck
         stemdeck-juce
         a3-engine-core
         a3-links
+        a3-jack-output
         a3-iem
         a3-spatial
         a3-spatial-view

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "JackOutput.h"
+#include <a3-links/JackOutput.h>
 #include <cstdlib>
 #include "DataPaths.h"
 #include <functional>
@@ -10,7 +10,7 @@
 // The audio thread only hands blocks to a FIFO; a background thread writes
 // them, so a slow disk never costs a dropout. Input levels are metered
 // whether it records or not, to see that something is connected.
-class Recorder : public JackOutput::InputSink
+class Recorder : public a3::links::JackOutput::InputSink
 {
 public:
 	Recorder();
@@ -58,7 +58,7 @@ public:
 
 	float popPeak (int channel) { return peaks[(size_t) channel].exchange (0.0f); }
 
-	// JackOutput::InputSink, on the audio thread.
+	// a3::links::JackOutput::InputSink, on the audio thread.
 	void inputBlock (const float* const* channels, int numChannels, int numSamples) override;
 
 private:
