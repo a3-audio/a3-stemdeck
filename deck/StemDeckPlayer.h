@@ -3,7 +3,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include "GridEdit.h"
 #include "KeyLockStretcher.h"
-#include "Remote.h"
+#include "DeckLevels.h"
 #include "StemSet.h"
 #include "TempoAnalysis.h"
 

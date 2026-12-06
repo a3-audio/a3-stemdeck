@@ -46,7 +46,8 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     TruthKeeper.cpp
-    ${CMAKE_SOURCE_DIR}/deck/Remote.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Remote.cpp
+    ${CMAKE_SOURCE_DIR}/deck/DeckLevels.cpp
     PioneerClock.cpp
     ${CMAKE_SOURCE_DIR}/Source/PioneerClock.cpp
     FollowLeader.cpp
@@ -120,13 +121,13 @@ add_executable(stemdeck-tests
     KeyLockStretcher.cpp
     ${CMAKE_SOURCE_DIR}/deck/KeyLockStretcher.cpp
     Session.cpp
-    ${CMAKE_SOURCE_DIR}/deck/Session.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Session.cpp
     LaunchOptions.cpp
     ${CMAKE_SOURCE_DIR}/Source/LaunchOptions.cpp
     LinkInterface.cpp
     ${CMAKE_SOURCE_DIR}/Source/LinkInterface.cpp
     DeckInstance.cpp
-    ${CMAKE_SOURCE_DIR}/deck/DeckInstance.cpp
+    ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
     DeckLinks.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLinks.cpp
     # a3-library's link planning without its JackLinker: the target a3-links
@@ -215,14 +216,11 @@ add_executable(stemdeck-spatial-tests
     spatial/DeckSpatialAllocation.cpp
     spatial/DeckSpatialPorts.cpp
     spatial/DeckSpatialMotion.cpp
-    spatial/DeckHost.cpp
     spatial/OneDeck.cpp
     spatial/OneDeckStereo.cpp
     spatial/OneDeckSync.cpp
     spatial/PlayerTempo.cpp
-    spatial/PlayerLoop.cpp
     spatial/PlayerContinue.cpp
-    spatial/PlayerKeyLockEngine.cpp
     spatial/StemCreatorLock.cpp
     spatial/Recorder.cpp
     spatial/RecorderControls.cpp
@@ -234,8 +232,6 @@ add_executable(stemdeck-spatial-tests
     spatial/LibraryNavigation.cpp
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
-    spatial/DecodeGrowing.cpp
-    spatial/DeckGolden.cpp
     spatial/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeyboard.cpp
@@ -265,6 +261,8 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/LinkInterface.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProLinkSender.cpp
     ${CMAKE_SOURCE_DIR}/Source/BeatScheduler.cpp
+    ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Remote.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLink.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruth.cpp
@@ -303,11 +301,10 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/Theme.cpp)
 target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_CURRENT_SOURCE_DIR} ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests
+    ${CMAKE_SOURCE_DIR}/deck/tests   # AllocationCount.h
     ${STEMDECK_A3_LIBRARY_DIR}/tests/spatial   # DeckSpatialFixture.h: the engine's tests moved there
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
-# DeckGolden.cpp: the deck's render, held bit for bit against tests/golden/deck-render.txt.
-target_compile_definitions(stemdeck-spatial-tests PRIVATE STEMDECK_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
 target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
     a3-spatial a3-spatial-view a3-analysis a3-deck
     PkgConfig::RUBBERBAND PkgConfig::LIBAV
@@ -330,3 +327,9 @@ gtest_discover_tests(stemdeck-spatial-tests TEST_FILTER "ProLinkOnOneHost.*"
     PROPERTIES RESOURCE_LOCK stemdeck-prolink-loopback)
 gtest_discover_tests(stemdeck-spatial-tests TEST_FILTER "DeckLinkOnOneHost.*"
     PROPERTIES RESOURCE_LOCK stemdeck-decklink-loopback)
+
+# The deck engine's own tests: a3-deck and GoogleTest, nothing of the app's
+# Source/ (S2). A UI file the engine would pull in fails to build here.
+add_subdirectory(${CMAKE_SOURCE_DIR}/deck/tests ${CMAKE_CURRENT_BINARY_DIR}/a3-deck-tests)
+add_dependencies(a3-deck-tests stemdeck-gtest-stamp)
+target_compile_options(a3-deck-tests PRIVATE -include ${gtest_stamp_header})

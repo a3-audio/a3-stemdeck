@@ -6,7 +6,7 @@
 #include <juce_events/juce_events.h>
 #include "GridAction.h"
 #include "DeckSpatialPorts.h"
-#include "Session.h"
+#include "DeckSession.h"
 #include "StemDeckPlayer.h"
 #include "TempoAnalysis.h"
 #include "EventMarkers.h"

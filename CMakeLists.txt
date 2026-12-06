@@ -154,9 +154,11 @@ target_precompile_headers(StemDeck PRIVATE
 target_sources(StemDeck PRIVATE
     Source/Main.cpp
     Source/LaunchOptions.cpp
+    Source/DeckInstance.cpp
     Source/MainComponent.cpp
     Source/OscTruth.cpp
     Source/OscTruthFile.cpp
+    Source/Remote.cpp
     Source/RemoteLink.cpp
     Source/DeckLink.cpp
     Source/RemotePointer.cpp
@@ -213,6 +215,7 @@ target_sources(StemDeck PRIVATE
     Source/StemCreatorLock.cpp
     Source/ProcessGroup.cpp
     Source/MeterBallistics.cpp
+    Source/Session.cpp
     Source/AutoDj.cpp
     Source/StemHandover.cpp
     Source/StemLevels.cpp

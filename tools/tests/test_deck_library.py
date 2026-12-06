@@ -16,7 +16,12 @@ SOURCE = REPO / "Source"
 ENGINE = """DeckHost.cpp DeckHost.h DeckSpatialPorts.cpp DeckSpatialPorts.h DecodeGrowing.h
 DecodeLimits.h EventRecorder.cpp EventRecorder.h FollowLeader.cpp FollowLeader.h KeyLock.cpp
 KeyLock.h KeyLockStretcher.cpp KeyLockStretcher.h Outputs.h StemDeckPlayer.cpp
-StemDeckPlayer.h""".split()
+StemDeckPlayer.h DeckSession.h DeckLevels.h DeckLevels.cpp""".split()
+
+# The app's, though the engine's closure reached them at first: the session file
+# (the engine keeps only DeckSession.h), the OSC words to Core (the engine keeps
+# only the level meters, DeckLevels.h) and a one-deck instance's identity.
+APP = """Session.cpp Session.h Remote.cpp Remote.h DeckInstance.cpp DeckInstance.h""".split()
 
 INCLUDE = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]', re.M)
 
@@ -33,6 +38,10 @@ class TheDeckEngineIsALibrary(unittest.TestCase):
     def test_none_is_left_in_source(self):
         left = [name for name in ENGINE if (SOURCE / name).exists()]
         self.assertEqual([], left)
+
+    def test_the_app_parts_stay_in_source(self):
+        self.assertEqual([], [name for name in APP if not (SOURCE / name).is_file()])
+        self.assertEqual([], [name for name in APP if (DECK / name).exists()])
 
     def test_no_deck_file_includes_an_app_header(self):
         """An app header in deck/ would pull the app into every program that

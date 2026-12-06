@@ -23,14 +23,12 @@ endif()
 
 add_library(a3-deck STATIC
     DeckHost.cpp
-    DeckInstance.cpp
+    DeckLevels.cpp
     DeckSpatialPorts.cpp
     EventRecorder.cpp
     FollowLeader.cpp
     KeyLock.cpp
     KeyLockStretcher.cpp
-    Remote.cpp
-    Session.cpp
     StemDeckPlayer.cpp)
 # The headers are included by their bare names (#include "StemDeckPlayer.h"), as
 # when they were the app's own.

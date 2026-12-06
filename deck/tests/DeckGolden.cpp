@@ -118,7 +118,7 @@ std::string hex (std::uint64_t value)
 	return out.str();
 }
 
-juce::File goldenFile() { return juce::File (STEMDECK_GOLDEN_DIR).getChildFile ("deck-render.txt"); }
+juce::File goldenFile() { return juce::File (A3_DECK_GOLDEN_DIR).getChildFile ("deck-render.txt"); }
 
 class DeckGolden : public ::testing::Test
 {
