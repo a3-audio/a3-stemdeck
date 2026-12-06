@@ -35,9 +35,6 @@ pkg_check_modules(JACK REQUIRED IMPORTED_TARGET jack)
 # Key lock: Rubber Band's real-time stretcher (librubberband-dev; at run time librubberband3 on
 # forky, librubberband2 on trixie -- the package names it through shlibs).
 pkg_check_modules(RUBBERBAND REQUIRED IMPORTED_TARGET rubberband)
-# NI Stems (.stem.mp4): AAC or ALAC, which JUCE does not decode on Linux -- FFmpeg's libraries
-# (libavformat-dev, libavcodec-dev; at run time the package names them through shlibs).
-pkg_check_modules(LIBAV REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil)
 
 # The code StemDeck shares with the Core (a3-library submodule): the gain laws,
 # the link planning, the IEM nodes and the deck's spatial engine with its sphere
@@ -274,7 +271,6 @@ target_link_libraries(StemDeck
         PkgConfig::AUDIO_CODECS
         PkgConfig::JACK
         PkgConfig::RUBBERBAND
-        PkgConfig::LIBAV
         a3t-read
     PUBLIC
         juce::juce_recommended_config_flags

@@ -67,7 +67,6 @@ SHAPES = ("orbit", "ping", "rise", "scat")   # "ping" is the file's name for the
 # choose under half a bar (SHORTEST_BARS, GAP_ACCENT_LENGTHS); 0.25 is the DJ's.
 BAR_LENGTHS = (0.25, 0.5, 1, 2, 4, 8)
 EVENTS_SUFFIX = ".a3events.json"
-NI_SUFFIX = ".stem.mp4"
 AUDIO_EXTENSIONS = (".wav", ".aiff", ".aif", ".flac", ".ogg", ".mp3", ".m4a", ".opus")
 SEPARATORS = " -_"
 STREAMED_WAV_SIZE = 0xFFFFFFFF   # a recorder that never went back to fill in the data size
@@ -947,16 +946,10 @@ def prepare_set(first_stem_file, grid, length_beats, rules, kept_events=(), bars
 
 # --- how the app names files and keys its cache -----------------------------
 
-def is_ni_stem_file(name):
-    return name.lower().endswith(NI_SUFFIX)
-
-
 def events_file_for(first_stem_file):
-    """stemevents::fileFor: beside the first stem file, an NI file with its
-    whole .stem.mp4 extension dropped."""
+    """stemevents::fileFor: beside the first stem file, its extension dropped."""
     path = Path(first_stem_file)
-    base = path.name[:-len(NI_SUFFIX)] if is_ni_stem_file(path.name) else path.stem
-    return path.with_name(base + EVENTS_SUFFIX)
+    return path.with_name(path.stem + EVENTS_SUFFIX)
 
 
 def juce_hex_hash(text):
@@ -1079,7 +1072,7 @@ def group_stem_files(base_names):
 class StemSet:
     def __init__(self, name, files):
         self.name = name
-        self.files = files    # four paths or None; an NI set holds its file four times
+        self.files = files    # four paths or None
 
     @property
     def first_file(self):
@@ -1093,21 +1086,16 @@ def _in_ignored_folder(file, library):
 def find_sets(library):
     library = Path(library)
     by_folder = {}
-    ni_files = []
     for file in sorted(library.rglob("*")):
         if not file.is_file() or _in_ignored_folder(file, library):
             continue
-        if is_ni_stem_file(file.name):
-            ni_files.append(file)
-        elif file.suffix.lower() in AUDIO_EXTENSIONS:
+        if file.suffix.lower() in AUDIO_EXTENSIONS:
             by_folder.setdefault(file.parent, []).append(file)
 
     sets = []
     for files in by_folder.values():
         for name, slots in group_stem_files([file.stem for file in files]):
             sets.append(StemSet(name, [files[i] if i is not None else None for i in slots]))
-    for file in ni_files:
-        sets.append(StemSet(file.name[:-len(NI_SUFFIX)], [file] * STEMS))
     return sorted(sets, key=lambda s: (str(s.first_file.parent), natural_key(s.name)))
 
 
@@ -1140,60 +1128,12 @@ def _flac_seconds(data):
     return samples / rate if rate and samples else None
 
 
-def _mvhd_seconds(data):
-    at = 0
-    path = [b"moov", b"mvhd"]
-    end = len(data)
-    while path and at + 8 <= end:
-        size = struct.unpack(">I", data[at:at + 4])[0]
-        kind = data[at + 4:at + 8]
-        if size < 8:
-            return None
-        if kind == path[0]:
-            path.pop(0)
-            if not path:
-                version = data[at + 8]
-                if version == 1:
-                    scale, duration = struct.unpack(">IQ", data[at + 28:at + 40])
-                else:
-                    scale, duration = struct.unpack(">II", data[at + 20:at + 28])
-                return duration / scale if scale else None
-            at += 8
-            continue
-        at += size
-    return None
-
-
 def track_seconds(file):
     """From the header, like the app's reader; None for a format not read."""
     file = Path(file)
     with open(file, "rb") as handle:
-        if is_ni_stem_file(file.name):
-            return _mvhd_seconds(_read_moov(handle))
         data = handle.read(1 << 16)
     return _wav_seconds(data, file.stat().st_size) or _flac_seconds(data)
-
-
-def _read_moov(handle):
-    """The bytes of the file's moov box (the audio is seeked past)."""
-    handle.seek(0, os.SEEK_END)
-    total = handle.tell()
-    at = 0
-    while at + 8 <= total:
-        handle.seek(at)
-        header = handle.read(16)
-        size, kind = struct.unpack(">I", header[:4])[0], header[4:8]
-        if size == 1:
-            size = struct.unpack(">Q", header[8:16])[0]
-        if size == 0:
-            size = total - at
-        if size < 8:
-            break
-        if kind == b"moov":
-            handle.seek(at)
-            return handle.read(size)
-        at += size
-    return b""
 
 
 # --- reading and writing the events file -----------------------------------

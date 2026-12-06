@@ -316,7 +316,7 @@ target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/So
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
 target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
     a3-spatial a3-spatial-view a3-analysis
-    PkgConfig::RUBBERBAND PkgConfig::LIBAV
+    PkgConfig::RUBBERBAND
     a3t)   # the scan tests write .a3mkv fixtures
 # The player (Stage S2) includes the app's JuceHeader.h: StemDeck generates it.
 get_target_property(stemdeck_juce_header_dir StemDeck JUCE_GENERATED_SOURCES_DIRECTORY)

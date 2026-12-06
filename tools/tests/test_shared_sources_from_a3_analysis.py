@@ -21,7 +21,6 @@ MOVED = """A3mkvInfo.cpp A3mkvInfo.h A3mkvStemReader.cpp A3mkvStemReader.h A3tAd
 A3tAdapter.h AnalysisSteps.h BarPhase.cpp BarPhase.h Buses.h CachedGrid.cpp CachedGrid.h
 EventScheduler.cpp EventScheduler.h FileLock.cpp FileLock.h GridAction.h GridEdit.cpp GridEdit.h
 LibraryGrids.cpp LibraryGrids.h LibraryPath.cpp LibraryPath.h MotionLite.cpp MotionLite.h
-NiStemInfo.cpp NiStemInfo.h NiStemReader.cpp NiStemReader.h NiStems.cpp NiStems.h
 PositionEvents.h SectionAnalysis.cpp SectionAnalysis.h Sections.cpp Sections.h SpatialLaw.cpp
 SpatialLaw.h StemEvents.cpp StemEvents.h StemEventsFile.cpp StemEventsFile.h StemNames.cpp
 StemNames.h StemReader.cpp StemReader.h StemSet.cpp StemSet.h TempoAnalysis.cpp TempoAnalysis.h
@@ -41,7 +40,7 @@ class SharedSourcesFromA3Analysis(unittest.TestCase):
         self.assertIn("submodule.third_party/a3-analysis.url https://github.com/a3-audio/a3-analysis.git", out)
 
     def test_no_moved_file_is_left_in_source(self):
-        self.assertEqual(54, len(MOVED))
+        self.assertEqual(48, len(MOVED))
         left = [name for name in MOVED if (REPO / "Source" / name).exists()]
         self.assertEqual([], left)
 

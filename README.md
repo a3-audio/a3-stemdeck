@@ -49,7 +49,7 @@ apt install libjack-jackd2-dev libflac-dev libvorbis-dev libogg-dev librubberban
     libavformat-dev libavcodec-dev libavutil-dev libswresample-dev
 ```
 
-FFmpeg's libraries decode NI Stems files (`.stem.mp4`), which StemDeck plays straight from the library.
+FFmpeg's libraries read and write the `.a3mkv` tracks (through the a3-analysis and a3-mkv-format submodules).
 
 The code StemDeck shares with the A³ Core (gain laws, JACK link planning, the IEM spatial nodes, the deck's
 spatial engine and its sphere view) comes from
