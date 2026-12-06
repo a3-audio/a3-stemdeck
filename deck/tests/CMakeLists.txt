@@ -8,7 +8,8 @@ add_executable(a3-deck-tests
     DeckHost.cpp
     DecodeGrowing.cpp
     PlayerKeyLockEngine.cpp
-    PlayerLoop.cpp)
+    PlayerLoop.cpp
+    TwoDecks.cpp)
 target_compile_features(a3-deck-tests PRIVATE cxx_std_17)
 # DeckGolden.cpp: the deck's render, held bit for bit against golden/deck-render.txt.
 target_compile_definitions(a3-deck-tests PRIVATE A3_DECK_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
