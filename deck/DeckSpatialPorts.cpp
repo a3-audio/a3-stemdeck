@@ -87,8 +87,11 @@ void DeckSpatialPorts::followPlayer (const StemDeckPlayer& player, int numSample
 	auto& controls = spatial->controls();
 	copySettings (false);
 	stemMotion.advance (deckClock (player), numSamples / sampleRate, userSettings, controls);
+	const bool held = envelopeHeld();
 	for (int s = 0; s < DeckSpatial::stems; ++s)
 	{
+		if (held)
+			controls.envelope[(size_t) s].store (1.0f, std::memory_order_relaxed);
 		controls.muted[(size_t) s].store (player.isStemMuted (s), std::memory_order_relaxed);
 		controls.cued[(size_t) s].store (player.isStemCued (s), std::memory_order_relaxed);
 	}
