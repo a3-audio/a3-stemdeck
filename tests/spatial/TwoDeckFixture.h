@@ -8,6 +8,8 @@
 #include "Outputs.h"
 #include "StemDeckPlayer.h"
 
+#include <juce_events/juce_events.h>   // ScopedJuceInitialiser_GUI
+
 #include <memory>
 #include <stdexcept>
 

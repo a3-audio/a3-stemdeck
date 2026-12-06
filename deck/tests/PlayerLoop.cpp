@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
 
-#include "../SyntheticStems.h"
+#include "SyntheticStems.h"
 #include "DeckSpatialPorts.h"
 #include "StemDeckPlayer.h"
 

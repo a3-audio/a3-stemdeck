@@ -118,7 +118,7 @@ class TheNamesAreTheProgramsOwn(unittest.TestCase):
         after the ten bus ports; Buses.h (a3-library): deck1..4 for buses 0..3, aux for
         bus 4; the client is "StemDeck"."""
         buses = (REPO / "third_party/a3-library/src/a3-spatial/Buses.h").read_text()
-        outputs = (REPO / "Source/Outputs.h").read_text()
+        outputs = (REPO / "deck/Outputs.h").read_text()
         main = (REPO / "Source/MainComponent.cpp").read_text()
         self.assertIn("constexpr int aux = 4;", buses)
         self.assertIn('bus == aux ? "aux"', buses)

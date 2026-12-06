@@ -6,6 +6,7 @@
 #include "DeckSpatial.h"
 #include "Outputs.h"
 
+#include <atomic>
 #include <memory>
 
 class StemDeckPlayer;
@@ -43,6 +44,11 @@ public:
 	const DeckSpatial::Controls& settings() const { return userSettings; }
 	DeckMotion& motion() { return stemMotion; }
 	const DeckMotion& motion() const { return stemMotion; }
+	// FULL (A3 Tunes): while held, every stem is fully 3D at its pose, shot or
+	// not; off (the deck's way), a stem rests in the bed and only a shot lifts
+	// it. Any thread; read once per block.
+	void setEnvelopeHeld (bool held) { envelopeHeldNow.store (held, std::memory_order_relaxed); }
+	bool envelopeHeld() const { return envelopeHeldNow.load (std::memory_order_relaxed); }
 
 private:
 	void followPlayer (const StemDeckPlayer&, int numSamples);
@@ -52,6 +58,7 @@ private:
 	outputs::SpatialLayout layout;
 	DeckSpatial::Controls userSettings;
 	DeckMotion stemMotion;
+	std::atomic<bool> envelopeHeldNow { false };
 	std::unique_ptr<DeckSpatial> spatial;
 	double sampleRate = 44100.0;
 	juce::AudioBuffer<float> silence;   // fed while the deck gives no pre-mute block, so tails and ramps run out

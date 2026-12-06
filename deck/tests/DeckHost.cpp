@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
 
-#include "../SyntheticStems.h"
+#include "SyntheticStems.h"
 #include "DeckHost.h"
 #include "Outputs.h"
 
@@ -103,6 +103,64 @@ TEST (DeckHost, LoadsASyntheticSetAndPlays)
 		EXPECT_GT (stemPeak, 0.0f) << "the stems play";
 		EXPECT_GT (bformatPeak, 0.0f) << "into the deck's B-format too";
 		EXPECT_GT (host.player().getPosition(), 0.4);
+
+		pool.removeAllJobs (true, 5000);
+	}
+	folder.deleteRecursively();
+}
+
+// FULL (A3 Tunes' preview, S3): held, every stem plays fully 3D at its pose
+// without a shot; let go, the stems rest in the steady bed again, as on the deck.
+TEST (DeckHost, AHeldEnvelopeKeepsEveryStemFully3d)
+{
+	juce::ScopedJuceInitialiser_GUI juceInitialiser;
+	const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("stemdeck-held", "");
+	ASSERT_TRUE (folder.createDirectory().wasOk());
+
+	StemSet set;
+	set.name = "held";
+	const auto stems = synthetic::fromScript ("FFFF");
+	for (int s = 0; s < StemSet::numStems; ++s)
+	{
+		set.files[(size_t) s] = folder.getChildFile ("held-" + juce::String (s + 1) + ".wav");
+		writeStem (set.files[(size_t) s], stems.samples[(size_t) s]);
+	}
+
+	juce::AudioFormatManager formats;
+	formats.registerBasicFormats();
+	AnalysisCache cache (folder.getChildFile ("analysis.xml"));
+	cache.store (set, { synthetic::bpm, synthetic::firstBeat });
+	juce::ThreadPool pool;
+	{
+		DeckHost host (formats, pool, cache);
+		ASSERT_EQ (host.createSpatial(), juce::String());
+		ASSERT_TRUE (host.prepare (rate, block));
+		ASSERT_EQ (host.load (set), juce::String());
+		host.player().play();
+
+		auto& ports = host.spatialPorts();
+		juce::AudioBuffer<float> spatial (outputs::channelCount(), block);
+		const auto play = [&] (double seconds)
+		{
+			for (int i = 0; i < (int) (seconds * rate) / block; ++i)
+				host.render (spatial, outputs::spatialFirstChannel (0), block);
+		};
+
+		EXPECT_FALSE (ports.envelopeHeld());
+		play (0.1);
+		for (int s = 0; s < DeckSpatial::stems; ++s)
+			EXPECT_EQ (ports.deckSpatial()->movingGainNow (s), 0.0f) << "no shot: stem " << s << " rests in the bed";
+
+		ports.setEnvelopeHeld (true);
+		EXPECT_TRUE (ports.envelopeHeld());
+		play (0.1);
+		for (int s = 0; s < DeckSpatial::stems; ++s)
+			EXPECT_EQ (ports.deckSpatial()->movingGainNow (s), 1.0f) << "held: stem " << s << " fully 3D";
+
+		ports.setEnvelopeHeld (false);
+		play (0.1);
+		for (int s = 0; s < DeckSpatial::stems; ++s)
+			EXPECT_EQ (ports.deckSpatial()->movingGainNow (s), 0.0f) << "let go: stem " << s << " back in the bed";
 
 		pool.removeAllJobs (true, 5000);
 	}

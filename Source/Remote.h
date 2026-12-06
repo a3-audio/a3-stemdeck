@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Buses.h"
+#include "DeckLevels.h"   // Level, Block, LevelTap: the deck engine's meters
 
 #include <array>
-#include <atomic>
 #include <optional>
 #include <string>
 #include <utility>
@@ -115,38 +115,11 @@ namespace remote
 
 	unsigned maskOf (const std::array<bool, buses::count>& on);
 
-	// The rms of `samples` values whose squares sum to `sumOfSquares`; 0 for none.
-	float rmsOf (double sumOfSquares, long long samples);
-
 	// The number of the meter called `name` in the truth's vu_meters (its
 	// place, from 1), none if the truth does not name it.
 	std::optional<int> meterNumber (const std::vector<std::string>& meters, const std::string& name);
 	// The /vu address of the meter called `name`, none if the truth lacks it.
 	std::optional<std::string> vuAddressNamed (const Words& words, const std::string& name);
-
-	struct Level
-	{
-		float peak = 0.0f, rms = 0.0f;
-	};
-
-	// One channel's block: its peak magnitude and the sum of its squares.
-	struct Block
-	{
-		float peak = 0.0f;
-		double squares = 0.0;
-		int samples = 0;
-	};
-
-	Block measure (const float* samples, int count);
-
-	// A stem's block, measured after knob and mute, as it reaches a bus: the
-	// deck fader and the bus trim on it (Buses.h). The meters /vu 41-48.
-	Block sentToBus (const Block& afterKnob, float fader);
-
-	// The same block before the deck fader, with the bus trim: the screen's
-	// stem meters behind the volume fader (a DJ mixer's channel meter reads
-	// pre-fader); at the top of the fader it equals sentToBus.
-	Block beforeFader (const Block& afterKnob);
 
 	// The stem meters, deck by deck and stem by stem: /vu/41-48.
 	constexpr int stemMeters = 8;
@@ -208,19 +181,4 @@ namespace remote
 
 	std::vector<Meter> levelBundle (const Words& words, const std::array<Level, stemMeters>& stems,
 									const std::array<Level, 2>& aux);
-
-	// A meter gathered block by block on the audio thread and emptied by the
-	// sender. Lock-free and allocation-free; only one thread adds, so a pop in
-	// between loses at most one block -- the same terms as the stem meters.
-	class LevelTap
-	{
-	public:
-		void add (const Block& block);
-		Level pop();
-
-	private:
-		std::atomic<float> peak { 0.0f };
-		std::atomic<double> squares { 0.0 };
-		std::atomic<long long> samples { 0 };
-	};
 }
