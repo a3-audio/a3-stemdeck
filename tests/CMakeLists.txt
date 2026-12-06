@@ -235,6 +235,7 @@ add_executable(stemdeck-spatial-tests
     spatial/StemSetA3mkv.cpp
     spatial/A3mkvLoad.cpp
     spatial/DecodeGrowing.cpp
+    spatial/DeckGolden.cpp
     spatial/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeys.cpp
     ${CMAKE_SOURCE_DIR}/Source/OnScreenKeyboard.cpp
@@ -314,6 +315,8 @@ target_include_directories(stemdeck-spatial-tests PRIVATE ${CMAKE_SOURCE_DIR}/So
     ${STEMDECK_A3_LIBRARY_DIR}/tests/spatial   # DeckSpatialFixture.h: the engine's tests moved there
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/src)   # MkvMuxer.h for one fixture that is not five-track
 target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
+# DeckGolden.cpp: the deck's render, held bit for bit against tests/golden/deck-render.txt.
+target_compile_definitions(stemdeck-spatial-tests PRIVATE STEMDECK_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
 target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
     a3-spatial a3-spatial-view a3-analysis
     PkgConfig::RUBBERBAND PkgConfig::LIBAV
