@@ -94,6 +94,13 @@ Stem sets for the library can also be made off the rig, on a rented cloud GPU, b
 `a3-stem-separator` (since 2026-10-31; `git submodule update --init a3-stem-separator`).
 StemDeck's build does not need it.
 
+## Source layout
+
+`Source/` is the app: screens, panels, the audio device, settings, the session file, OSC and Pro
+DJ Link. `deck/` is the deck engine, the library `a3-deck` (player, key lock, spatial ports, the
+deck host) that A³ Tunes is meant to link too; see [deck/README.md](deck/README.md). Shared code
+from other repositories sits in `third_party/` (a3-analysis, a3-library, a3-mkv-format).
+
 ## Audio
 
 PipeWire is the only audio server; StemDeck is a JACK client of it. On a machine without the
@@ -110,6 +117,9 @@ cmake -S . -B build -DSTEMDECK_TESTS=ON
 cmake --build build --target stemdeck-tests
 ctest --test-dir build
 ```
+
+`./test.sh` builds and runs every runner and prints when each was built: `stemdeck-tests`, the
+spatial runner, the deck engine's `a3-deck-tests` and the GUI runner.
 
 `ctest` runs what was built; it does not build. The spatial engine's own tests (among them
 `SteadyBed.MatchesTheEnginesBed`, which compares the deck's bed with the Core's) run in a3-library since
