@@ -123,10 +123,15 @@ set(A3_ANALYSIS_ONLY ON)
 set(A3_ANALYSIS_JUCE_TARGET stemdeck-juce)
 add_subdirectory(${STEMDECK_A3_ANALYSIS_DIR} a3-analysis EXCLUDE_FROM_ALL)
 
-# The deck engine (deck/, the library a3-deck): one deck's player, key lock,
+# The deck engine (the library a3-deck, submodule): one deck's player, key lock,
 # spatial ports and host, which A3 Tunes links too. On stemdeck-juce: one JUCE.
+set(STEMDECK_A3_DECK_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/a3-deck
+    CACHE PATH "a3-deck checkout (submodule): the deck engine")
+if(NOT EXISTS ${STEMDECK_A3_DECK_DIR}/CMakeLists.txt)
+    message(FATAL_ERROR "third_party/a3-deck is not initialised: git submodule update --init third_party/a3-deck")
+endif()
 set(A3_DECK_JUCE_TARGET stemdeck-juce)
-add_subdirectory(deck)
+add_subdirectory(${STEMDECK_A3_DECK_DIR} a3-deck)
 
 juce_add_gui_app(StemDeck
     PRODUCT_NAME "StemDeck")
