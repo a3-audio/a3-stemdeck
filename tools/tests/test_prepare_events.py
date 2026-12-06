@@ -1675,8 +1675,11 @@ class TheFormats(unittest.TestCase):
         data = b"fLaC" + bytes([0x80, 0, 0, 34]) + bytes(10) + packed.to_bytes(8, "big") + bytes(16)
         self.assertAlmostEqual(10.0, pe._flac_seconds(data))
 
-    def test_an_NI_file_is_named_without_its_whole_extension(self):
-        self.assertEqual(Path("/m/Song.a3events.json"), pe.events_file_for("/m/Song.stem.mp4"))
+    def test_a_stem_mp4_is_no_set(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "Song.stem.mp4").write_bytes(b"\x00\x00\x00\x08ftyp")
+            self.assertEqual([], pe.find_sets(directory))
+
         self.assertEqual(Path("/m/Song - 1 - drums.a3events.json"), pe.events_file_for("/m/Song - 1 - drums.flac"))
 
     def test_a_numbered_stem_creator_set_is_one_set(self):

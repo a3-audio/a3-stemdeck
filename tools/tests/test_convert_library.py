@@ -481,10 +481,11 @@ class NamesAndFolders(LibraryCase):
             (directory / path.name).symlink_to(path)
         self.assertIn("symbolic link", self.one().problem)
 
-    def test_NiStemFileIsAProblem(self):
+    def test_AStemMp4IsNoSet(self):
         (self.library / FOLDER).mkdir(parents=True)
         (self.library / FOLDER / "Song.stem.mp4").write_bytes(b"\x00\x00\x00\x08ftyp")
-        self.assertIn("NI", self.one().problem)
+        sets, _ = self.plan()
+        self.assertEqual([], sets)
 
 
 class Cli(LibraryCase):

@@ -31,7 +31,6 @@ HIGH_BAND_HZ = 4000
 FLUX_FLOOR_DB = -60.0            # rises out of near silence count from here, not from -90
 DECODE_TIMEOUT_SECONDS = 900
 NICE_LEVEL = 19
-NI_SUFFIX = ".stem.mp4"
 STEMS = 4
 LEVEL_KEY = "lavfi.astats.1.RMS_level="
 BRIGHT_KEY = "lavfi.astats.2.RMS_level="
@@ -44,9 +43,7 @@ class AnalysisError(Exception):
 # --- decoding ---------------------------------------------------------------
 
 def decode_command(ffmpeg, file, slot):
-    """The ffmpeg call for one stem: an NI file's slot n is its audio track
-    n + 1 (track 0 is the master), a stem file has one track."""
-    track = slot + 1 if Path(file).name.lower().endswith(NI_SUFFIX) else 0
+    """The ffmpeg call for one stem: a stem file has one audio track."""
     window = int(DECODE_RATE * WINDOW_SECONDS)
     chain = ",".join((
         "aformat=channel_layouts=mono",
@@ -59,7 +56,7 @@ def decode_command(ffmpeg, file, slot):
         "ametadata=print:file=-",
     ))
     return [ffmpeg, "-nostdin", "-hide_banner", "-v", "error", "-i", str(file),
-            "-map", f"0:a:{track}", "-af", chain, "-f", "null", "-"]
+            "-map", "0:a:0", "-af", chain, "-f", "null", "-"]
 
 
 def _whole_db(text):

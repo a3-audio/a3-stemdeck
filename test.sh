@@ -25,9 +25,9 @@ status=0
 cmake --build "$BUILD" --target stemdeck-spatial-tests -j"${JOBS:-4}"
 echo "=== stemdeck-spatial-tests built $(date -r "$SPATIAL_RUNNER" '+%F %T') ==="
 # The whole spatial binary takes about 4 minutes (measured 2026-11-26, JOBS=2 under nice), so only
-# the groups that decide whether .a3mkv and NI Stems tracks are listed and read run here; the rest
+# the groups that decide whether .a3mkv tracks are listed and read run here; the rest
 # runs through ctest. SPATIAL_FILTER='*' runs it all.
-SPATIAL_FILTER="${SPATIAL_FILTER:-ScanA3mkv*:A3mkv*:NiStem*}"
+SPATIAL_FILTER="${SPATIAL_FILTER:-ScanA3mkv*:A3mkv*}"
 if command -v xvfb-run >/dev/null; then
     xvfb-run -a "$SPATIAL_RUNNER" --gtest_filter="$SPATIAL_FILTER" || status=$?
 else

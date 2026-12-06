@@ -31,8 +31,8 @@ public:
 		load.reset();
 		for (int i = 0; i < StemSet::numStems; ++i)
 		{
-			// An NI Stems or .a3mkv track has no file of its own to hand over: its reader instead.
-			if ((set.niStems || set.a3mkv) && set.hasStem (i))
+			// An .a3mkv track has no file of its own to hand over: its reader instead.
+			if (set.a3mkv && set.hasStem (i))
 				thumbnails[i]->setReader (createStemReader (set, i, formatManager),
 										  (set.files[(size_t) i].getFullPathName() + "#" + juce::String (i + 1)).hashCode64());
 			else if (set.hasStem (i))

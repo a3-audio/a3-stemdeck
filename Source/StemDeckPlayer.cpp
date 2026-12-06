@@ -68,8 +68,8 @@ juce::String StemDeckPlayer::open (const StemSet& set, LoadedSet& into, Readers&
 		if (! set.hasStem (i))
 			continue;
 		const auto& file = set.files[(size_t) i];
-		// An NI Stems or .a3mkv track is decoded into RAM like a FLAC (createStemReader); it has no format here to map.
-		const bool ownReader = set.niStems || set.a3mkv;
+		// An .a3mkv track is decoded into RAM like a FLAC (createStemReader); it has no format here to map.
+		const bool ownReader = set.a3mkv;
 		auto* format = ownReader ? nullptr : formatManager.findFormatForFileExtension (file.getFileExtension());
 
 		if (format == nullptr && ! ownReader)

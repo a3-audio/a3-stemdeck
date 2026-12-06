@@ -65,7 +65,7 @@ from collections import Counter, namedtuple
 from pathlib import Path
 
 from prepare_events import (AUDIO_EXTENSIONS, EVENTS_SUFFIX, AnalysisCache, analysis_file_for, cache_key,
-                            events_file_for, find_sets, is_ni_stem_file, natural_key, numbered_slot,
+                            events_file_for, find_sets, natural_key, numbered_slot,
                             read_events, split_stem_name)
 
 ConvertSet = namedtuple("ConvertSet", "folder name stems labels original events_file analysis_file events grid problem")
@@ -304,8 +304,6 @@ def _taken_problems(directory, name, own_events_file):
 
 def _slots(stem_set):
     """[(slot number from 1, file)] and the gap problems."""
-    if is_ni_stem_file(stem_set.first_file.name):
-        return [(1, stem_set.first_file)], ["NI stem file (.stem.mp4), not converted"]
     last = max(index for index, file in enumerate(stem_set.files) if file is not None)
     problems = [f"stem {index + 1} missing" for index in range(last) if stem_set.files[index] is None]
     slotted = [(index + 1, file) for index, file in enumerate(stem_set.files) if file is not None]
@@ -429,7 +427,7 @@ def _ungrouped_problem(library, stem_set, prefixes):
     number (`1 - Drums`, numbered_slot). A pair or triple of plain names
     (`Song - Live`, `Song - Studio`) are loose tracks and plan."""
     first = stem_set.first_file
-    if is_ni_stem_file(first.name) or sum(1 for f in stem_set.files if f is not None) != 1:
+    if sum(1 for f in stem_set.files if f is not None) != 1:
         return None
     split = split_stem_name(first.stem)
     if split is None:
