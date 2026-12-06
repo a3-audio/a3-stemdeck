@@ -6,7 +6,7 @@
 # spatial runner (reader, scan and player tests; it needs an X server, so it
 # runs under xvfb-run, never on the rig's screen). Then the whole GUI runner,
 # also under xvfb-run; GUI_FILTER narrows it. The deck engine's own runner
-# (a3-deck-tests, deck/tests) runs whole, before the GUI runner.
+# (a3-deck-tests, third_party/a3-deck/tests) runs whole, before the GUI runner.
 #   ./test.sh [gtest args]   (the args go to the first runner only)
 # JUCE is found via CMAKE_PREFIX_PATH (default ~/local/juce); JOBS sets build parallelism.
 set -e
@@ -36,7 +36,7 @@ else
     echo "WARNING: xvfb-run not found, stemdeck-spatial-tests NOT RUN" >&2
 fi
 
-# The deck engine's own runner (deck/tests): a3-deck without the app.
+# The deck engine's own runner (third_party/a3-deck/tests): a3-deck without the app.
 cmake --build "$BUILD" --target a3-deck-tests -j"${JOBS:-4}"
 echo "=== a3-deck-tests built $(date -r "$DECK_RUNNER" '+%F %T') ==="
 if command -v xvfb-run >/dev/null; then
