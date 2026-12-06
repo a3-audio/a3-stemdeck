@@ -18,7 +18,7 @@ add_executable(stemdeck-tests
     OrbitSwipe.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
     EventRecorder.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
+    ${CMAKE_SOURCE_DIR}/deck/EventRecorder.cpp
     DeckEventEditing.cpp
     DeckGoldenOnDocument.cpp
     TitleLayout.cpp
@@ -46,11 +46,11 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/RemotePointer.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     TruthKeeper.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Remote.cpp
+    ${CMAKE_SOURCE_DIR}/deck/Remote.cpp
     PioneerClock.cpp
     ${CMAKE_SOURCE_DIR}/Source/PioneerClock.cpp
     FollowLeader.cpp
-    ${CMAKE_SOURCE_DIR}/Source/FollowLeader.cpp
+    ${CMAKE_SOURCE_DIR}/deck/FollowLeader.cpp
     MasterDeck.cpp
     ${CMAKE_SOURCE_DIR}/Source/MasterDeck.cpp
     SyncLabels.cpp
@@ -116,24 +116,24 @@ add_executable(stemdeck-tests
     ${CMAKE_SOURCE_DIR}/Source/Tips.cpp
     ${CMAKE_SOURCE_DIR}/Source/LibraryFolders.cpp
     KeyLock.cpp
-    ${CMAKE_SOURCE_DIR}/Source/KeyLock.cpp
+    ${CMAKE_SOURCE_DIR}/deck/KeyLock.cpp
     KeyLockStretcher.cpp
-    ${CMAKE_SOURCE_DIR}/Source/KeyLockStretcher.cpp
+    ${CMAKE_SOURCE_DIR}/deck/KeyLockStretcher.cpp
     Session.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Session.cpp
+    ${CMAKE_SOURCE_DIR}/deck/Session.cpp
     LaunchOptions.cpp
     ${CMAKE_SOURCE_DIR}/Source/LaunchOptions.cpp
     LinkInterface.cpp
     ${CMAKE_SOURCE_DIR}/Source/LinkInterface.cpp
     DeckInstance.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
+    ${CMAKE_SOURCE_DIR}/deck/DeckInstance.cpp
     DeckLinks.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLinks.cpp
     # a3-library's link planning without its JackLinker: the target a3-links
     # would bring libjack and stemdeck-juce, a second JUCE beside juce_core here.
     ${STEMDECK_A3_LIBRARY_DIR}/src/a3-links/LinkMap.cpp
     ${STEMDECK_A3_LIBRARY_DIR}/src/a3-links/LinkPlan.cpp)
-target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${STEMDECK_A3_LIBRARY_DIR}/src
+target_include_directories(stemdeck-tests PRIVATE ${CMAKE_SOURCE_DIR}/Source ${CMAKE_SOURCE_DIR}/deck ${STEMDECK_A3_LIBRARY_DIR}/src
     ${STEMDECK_A3_MKV_FORMAT_DIR}/a3t/tests)   # TestAudio.h: TempDir and writeTestWav
 target_compile_definitions(stemdeck-tests PRIVATE STEMDECK_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
     STEMDECK_TESTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}")   # golden files
@@ -247,9 +247,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/RecorderControls.cpp
     ${CMAKE_SOURCE_DIR}/Source/RecordTarget.cpp
     ${CMAKE_SOURCE_DIR}/Source/DataPaths.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckSpatialPorts.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckHost.cpp
-    ${CMAKE_SOURCE_DIR}/Source/EventRecorder.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckAudio.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemCreator.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemCreatorLock.cpp
@@ -257,7 +254,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/ProcessGroup.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemLevels.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
-    ${CMAKE_SOURCE_DIR}/Source/FollowLeader.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckFollow.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckSync.cpp
     ${CMAKE_SOURCE_DIR}/Source/MasterDeck.cpp
@@ -269,11 +265,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/LinkInterface.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProLinkSender.cpp
     ${CMAKE_SOURCE_DIR}/Source/BeatScheduler.cpp
-    ${CMAKE_SOURCE_DIR}/Source/DeckInstance.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemDeckPlayer.cpp
-    ${CMAKE_SOURCE_DIR}/Source/KeyLockStretcher.cpp
-    ${CMAKE_SOURCE_DIR}/Source/KeyLock.cpp
-    ${CMAKE_SOURCE_DIR}/Source/Remote.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLink.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruthFile.cpp
     ${CMAKE_SOURCE_DIR}/Source/OscTruth.cpp
@@ -318,7 +309,7 @@ target_compile_features(stemdeck-spatial-tests PRIVATE cxx_std_17)
 # DeckGolden.cpp: the deck's render, held bit for bit against tests/golden/deck-render.txt.
 target_compile_definitions(stemdeck-spatial-tests PRIVATE STEMDECK_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/golden")
 target_link_libraries(stemdeck-spatial-tests PRIVATE GTest::gtest GTest::gtest_main a3-engine-core a3-iem
-    a3-spatial a3-spatial-view a3-analysis
+    a3-spatial a3-spatial-view a3-analysis a3-deck
     PkgConfig::RUBBERBAND PkgConfig::LIBAV
     a3t)   # the scan tests write .a3mkv fixtures
 # The player (Stage S2) includes the app's JuceHeader.h: StemDeck generates it.

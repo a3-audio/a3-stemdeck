@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <JuceHeader.h>
+#include <juce_audio_formats/juce_audio_formats.h>
+#include <juce_events/juce_events.h>
 #include "GridAction.h"
 #include "DeckSpatialPorts.h"
 #include "Session.h"

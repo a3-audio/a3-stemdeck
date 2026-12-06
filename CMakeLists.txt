@@ -126,6 +126,11 @@ set(A3_ANALYSIS_ONLY ON)
 set(A3_ANALYSIS_JUCE_TARGET stemdeck-juce)
 add_subdirectory(${STEMDECK_A3_ANALYSIS_DIR} a3-analysis EXCLUDE_FROM_ALL)
 
+# The deck engine (deck/, the library a3-deck): one deck's player, key lock,
+# spatial ports and host, which A3 Tunes links too. On stemdeck-juce: one JUCE.
+set(A3_DECK_JUCE_TARGET stemdeck-juce)
+add_subdirectory(deck)
+
 juce_add_gui_app(StemDeck
     PRODUCT_NAME "StemDeck")
 
@@ -149,20 +154,15 @@ target_precompile_headers(StemDeck PRIVATE
 target_sources(StemDeck PRIVATE
     Source/Main.cpp
     Source/LaunchOptions.cpp
-    Source/DeckInstance.cpp
     Source/MainComponent.cpp
     Source/OscTruth.cpp
     Source/OscTruthFile.cpp
-    Source/Remote.cpp
     Source/RemoteLink.cpp
     Source/DeckLink.cpp
     Source/RemotePointer.cpp
     Source/PointerInjector.cpp
     Source/TruthKeeperLink.cpp
     Source/Theme.cpp
-    Source/StemDeckPlayer.cpp
-    Source/KeyLock.cpp
-    Source/KeyLockStretcher.cpp
     Source/Waveforms.cpp
     Source/TitleLayout.cpp
     Source/EventMarkerView.cpp
@@ -198,7 +198,6 @@ target_sources(StemDeck PRIVATE
     Source/WorkspaceSwitch.cpp
     Source/ProLinkPackets.cpp
     Source/PioneerClock.cpp
-    Source/FollowLeader.cpp
     Source/DeckFollow.cpp
     Source/OneDeckSync.cpp
     Source/ProLinkAnnouncer.cpp
@@ -214,9 +213,7 @@ target_sources(StemDeck PRIVATE
     Source/StemCreatorLock.cpp
     Source/ProcessGroup.cpp
     Source/MeterBallistics.cpp
-    Source/Session.cpp
     Source/AutoDj.cpp
-    Source/EventRecorder.cpp
     Source/StemHandover.cpp
     Source/StemLevels.cpp
     Source/Recorder.cpp
@@ -240,8 +237,6 @@ target_sources(StemDeck PRIVATE
     Source/PanelWorkspacePoller.cpp
     Source/PanelLink.cpp
     Source/PanelDevice.cpp
-    Source/DeckSpatialPorts.cpp
-    Source/DeckHost.cpp
     Source/OneDeckAudio.cpp
     Source/AppSettings.cpp
     Source/AudioOutput.cpp
@@ -271,6 +266,7 @@ target_link_libraries(StemDeck
         a3-spatial
         a3-spatial-view
         a3-analysis
+        a3-deck
         PkgConfig::AUDIO_CODECS
         PkgConfig::JACK
         PkgConfig::RUBBERBAND
