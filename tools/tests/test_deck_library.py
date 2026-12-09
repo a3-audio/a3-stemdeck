@@ -19,7 +19,7 @@ SOURCE = REPO / "Source"
 ENGINE = """DeckHost.cpp DeckHost.h DeckSpatialPorts.cpp DeckSpatialPorts.h DecodeGrowing.h
 DecodeLimits.h EventRecorder.cpp EventRecorder.h FollowLeader.cpp FollowLeader.h KeyLock.cpp
 KeyLock.h KeyLockStretcher.cpp KeyLockStretcher.h Outputs.h StemDeckPlayer.cpp
-StemDeckPlayer.h DeckSession.h DeckLevels.h DeckLevels.cpp""".split()
+StemDeckPlayer.h DeckSession.h DeckLevels.h DeckLevels.cpp MasterChoice.cpp MasterChoice.h""".split()
 
 # The app's, though the engine's closure reached them at first: the session file
 # (the engine keeps only DeckSession.h), the OSC words to Core (the engine keeps

@@ -44,6 +44,7 @@
 #include "ProLinkReceiver.h"
 #include "ProLinkPresence.h"
 #include "ProLinkSender.h"
+#include "MasterChoice.h"
 #include "MasterDeck.h"
 #include "StemCreator.h"
 #include "OnScreenKeys.h"
