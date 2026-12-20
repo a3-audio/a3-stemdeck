@@ -11,7 +11,7 @@ namespace
 {
 	// A pad's face: armed blinks on the deck's beat between these two, running is the stem's colour.
 	constexpr float armedLit = 0.55f, armedDim = 0.2f, armedNoBeat = 0.35f;
-	// The note value at its default (a lap a bar) is there but quiet.
+	// The note value at its default (unset, or a shown event's shape's own) is there but quiet.
 	constexpr float defaultTempoAlpha = 0.4f;
 	constexpr int shapeCount = 4;
 
@@ -91,7 +91,7 @@ OneShotKeys::OneShotKeys (DeckMotion& deckMotion, int stemIndex, std::function<b
 			if (! pads[p].isSwipeClick())
 				press ((motionlite::Shape) p);
 		};
-		pads[p].onSwipe = [this] (OrbitSwipe::Result result) { swiped (result); };
+		pads[p].onSwipe = [this, p] (OrbitSwipe::Result result) { swiped ((motionlite::Shape) p, result); };
 	}
 	setUpKey (shorter, juce::String::fromUTF8 ("\xe2\x97\x82"));
 	setUpKey (longer, juce::String::fromUTF8 ("\xe2\x96\xb8"));
@@ -144,6 +144,11 @@ juce::String OneShotKeys::speedName (a3t::NoteValue speed)
 	return a3t::noteValueText (speed);
 }
 
+juce::String OneShotKeys::speedName (std::optional<a3t::NoteValue> stemSpeed)
+{
+	return stemSpeed ? speedName (*stemSpeed) : juce::String ("AUTO");
+}
+
 void OneShotKeys::press (motionlite::Shape shape)
 {
 	const auto places = placesOnly != nullptr && placesOnly();
@@ -183,7 +188,7 @@ OneShotKeys::Pressed OneShotKeys::pressShot (DeckMotion& deckMotion, int stemInd
 	return Pressed::fired;
 }
 
-void OneShotKeys::swiped (OrbitSwipe::Result result)
+void OneShotKeys::swiped (motionlite::Shape shape, OrbitSwipe::Result result)
 {
 	using Result = OrbitSwipe::Result;
 	if (result == Result::none || editEvent (swipeKey (result)))
@@ -192,8 +197,8 @@ void OneShotKeys::swiped (OrbitSwipe::Result result)
 	{
 		case Result::left:  setDirection (true); break;
 		case Result::right: setDirection (false); break;
-		case Result::up:    setSpeed (a3t::fasterNoteValue (motion.speed (stem))); break;
-		case Result::down:  setSpeed (a3t::slowerNoteValue (motion.speed (stem))); break;
+		case Result::up:    setSpeed (motionlite::steppedStemSpeed (motion.speed (stem), shape, true)); break;
+		case Result::down:  setSpeed (motionlite::steppedStemSpeed (motion.speed (stem), shape, false)); break;
 		case Result::none:  break;
 	}
 }
@@ -206,7 +211,7 @@ void OneShotKeys::setDirection (bool reversed)
 	lookOfPad (motionlite::Shape::orbit);
 }
 
-void OneShotKeys::setSpeed (a3t::NoteValue speed)
+void OneShotKeys::setSpeed (std::optional<a3t::NoteValue> speed)
 {
 	if (motion.speed (stem) == speed)
 		return;
@@ -255,10 +260,10 @@ void OneShotKeys::refresh()
 void OneShotKeys::showTempo()
 {
 	const auto shot = shownEvent();
-	const auto speed = shot ? shot->speed : motion.speed (stem);
+	const auto speed = shot ? std::optional { shot->speed } : motion.speed (stem);
 	const auto ink = tempoLabel.getLookAndFeel().findColour (juce::Label::textColourId);
 	tempoLabel.setText (speedName (speed), juce::dontSendNotification);
-	const bool atDefault = speed == (shot ? motionlite::defaultSpeed (shot->shape) : a3t::defaultLapRate);
+	const bool atDefault = shot ? shot->speed == motionlite::defaultSpeed (shot->shape) : ! speed.has_value();
 	tempoLabel.setColour (juce::Label::textColourId, atDefault ? ink.withMultipliedAlpha (defaultTempoAlpha) : ink);
 }
 

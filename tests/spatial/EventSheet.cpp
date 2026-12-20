@@ -423,7 +423,8 @@ TEST_F (EventSheetTest, ClosingLeavesAudioUntouched)
 		for (int stem = 0; stem < StemDeckPlayer::numStems; ++stem)
 		{
 			s.values.push_back (motion.lengthBars (stem));
-			s.values.push_back ((double) a3t::indexOf (motion.speed (stem)));
+			const auto speed = motion.speed (stem);
+			s.values.push_back (speed ? (double) a3t::indexOf (*speed) : -1.0);
 			s.values.push_back (motion.reversed (stem) ? 1.0 : 0.0);
 			s.values.push_back ((double) motion.stemState (stem));
 			s.values.push_back (host().player().getStemGain (stem));

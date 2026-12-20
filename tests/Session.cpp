@@ -300,8 +300,8 @@ TEST (Session, AnOlderFileWithoutTheDirectionLoadsForward)
 			EXPECT_FALSE (stem.reversed);
 }
 
-// The stem's note value (2026-12-20; a tempo step x1/4..x4 before): kept per stem as its token, a lap a bar in a file
-// without it, and anything that is no note value's token read as that default.
+// The stem's note value (2026-12-20; a tempo step x1/4..x4 before): kept per stem as its token, unset (each shape's
+// own) in a file without it, and anything that is no note value's token read as unset.
 TEST (Session, SessionKeepsTheSpeedPerStem)
 {
 	using a3t::NoteValue;
@@ -312,16 +312,16 @@ TEST (Session, SessionKeepsTheSpeedPerStem)
 	for (size_t d = 0; d < 2; ++d)
 		for (size_t s = 0; s < 4; ++s)
 			EXPECT_EQ (back.decks[d].stems[s].speed, session.decks[d].stems[s].speed) << d << "/" << s;
-	EXPECT_EQ (back.decks[0].stems[0].speed, a3t::defaultLapRate);
+	EXPECT_FALSE (back.decks[0].stems[0].speed.has_value());
 
 	OneDeckSession one;
 	one.deck.stems[2].speed = NoteValue::fourBars;
 	const auto oneBack = OneDeckSession::fromXml (*one.toXml());
 	EXPECT_EQ (oneBack.deck.stems[2].speed, NoteValue::fourBars);
-	EXPECT_EQ (oneBack.deck.stems[1].speed, a3t::defaultLapRate);
+	EXPECT_FALSE (oneBack.deck.stems[1].speed.has_value());
 }
 
-TEST (Session, AFileWithoutTheSpeedOrWithNoTokenLoadsTheDefault)
+TEST (Session, AFileWithoutTheSpeedOrWithNoTokenLoadsUnset)
 {
 	auto session = twoDeckSession();
 	session.decks[0].stems[0].speed = a3t::NoteValue::half;
@@ -340,7 +340,7 @@ TEST (Session, AFileWithoutTheSpeedOrWithNoTokenLoadsTheDefault)
 	const auto back = Session::fromXml (*xml);
 	for (size_t d = 0; d < 2; ++d)
 		for (size_t s = 0; s < 4; ++s)
-			EXPECT_EQ (back.decks[d].stems[s].speed, d == 1 && s == 2 ? a3t::NoteValue::eighthTriplet : a3t::defaultLapRate)
+			EXPECT_EQ (back.decks[d].stems[s].speed, d == 1 && s == 2 ? std::optional { a3t::NoteValue::eighthTriplet } : std::nullopt)
 				<< d << "/" << s;
 }
 
@@ -480,7 +480,16 @@ TEST (OneDeckSession, TwoInstancesHaveTwoFiles)
 // is part of that (index first), pinned here against the order main writes.
 TEST (Session, TwoDeckXmlKeepsItsAttributeOrder)
 {
-	const auto xml = twoDeckSession().toXml();
+	// A stem's speed is written only when set (unset: each shape's own), and then last.
+	auto session = twoDeckSession();
+	for (auto& deck : session.decks)
+		for (auto& stem : deck.stems)
+			stem.speed = a3t::NoteValue::eighth;
+	const auto xml = session.toXml();
+	const auto unsetXml = twoDeckSession().toXml();
+	for (auto* deck : unsetXml->getChildWithTagNameIterator ("Deck"))
+		for (auto* stem : deck->getChildWithTagNameIterator ("Stem"))
+			EXPECT_FALSE (stem->hasAttribute ("speed")) << "unset: not written";
 	const juce::StringArray deckOrder { "index", "set", "position", "playing", "cue", "loopStart", "loopEnd",
 		"repeat", "tempo", "tempoRange", "vinyl", "sync", "keyLock", "fader", "quantize", "events" };
 	const juce::StringArray stemOrder { "gain", "muted", "buses", "cue", "azimuth", "elevation", "width", "lengthBars", "reversed", "speed" };

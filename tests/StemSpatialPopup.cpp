@@ -307,7 +307,7 @@ TEST (OneShotKeys, SpeedNamesAreTheNoteValues)
 	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::twoBars), juce::String ("2 bars"));
 }
 
-// The stem's note value under its pads: a lap a bar (the default) dimmed, any other plain.
+// The stem's note value under its pads: AUTO (unset, each shape's own) dimmed, any value plain.
 TEST (OneShotKeys, TheTempoShowsTheStemsNoteValueDimmedAtTheDefault)
 {
 	juce::ScopedJuceInitialiser_GUI init;
@@ -316,7 +316,7 @@ TEST (OneShotKeys, TheTempoShowsTheStemsNoteValueDimmedAtTheDefault)
 	OneShotKeys keys (motion, 2, nullptr);
 	keys.addTo (parent);
 	keys.refresh();
-	EXPECT_EQ (keys.tempo().getText(), juce::String ("1 bar"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("AUTO"));
 	const auto dim = keys.tempo().findColour (juce::Label::textColourId).getFloatAlpha();
 
 	motion.setSpeed (2, a3t::NoteValue::twoBars);
@@ -392,9 +392,12 @@ TEST (StemSpatialPopup, AnUpOrDownSwipeStepsTheTempoAtOnce)
 	auto& scat = popup.pad (motionlite::Shape::scat);
 
 	downAndMove (scat, 0.0f, -far);
-	EXPECT_EQ (motion.speed (1), a3t::NoteValue::half) << "up: faster (half the bar), at the move";
-	EXPECT_EQ (popup.tempoText(), juce::String ("1/2"));
+	EXPECT_EQ (motion.speed (1), a3t::NoteValue::eighth) << "up: faster than SCAT's own beat, at the move";
+	EXPECT_EQ (popup.tempoText(), juce::String ("1/8"));
 	release (scat, 0.0f, -far);
+	swipe (scat, 0.0f, far);
+	EXPECT_FALSE (motion.speed (1).has_value()) << "back on SCAT's own: each shape's own again";
+	EXPECT_EQ (popup.tempoText(), juce::String ("AUTO"));
 	for (int i = 0; i < 5; ++i)
 		swipe (scat, 0.0f, -far);
 	EXPECT_EQ (motion.speed (1), a3t::NoteValue::thirtySecond) << "clamped at 1/32";
@@ -661,7 +664,7 @@ TEST (OneShotKeys, ShowTheEventAtThePlayheadNotTheStemsDefaults)
 	event.shot.reset();   // the playhead moved off it: the stem's own again
 	keys.refresh();
 	EXPECT_EQ (keys.length().getText(), juce::String ("4 BARS"));
-	EXPECT_EQ (keys.tempo().getText(), juce::String ("1 bar"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("AUTO"));
 	EXPECT_EQ (keys.orbitPad().getButtonText(), juce::String ("O >"));
 	EXPECT_NE (keys.pad (motionlite::Shape::scat).findColour (juce::TextButton::buttonColourId), stemColour);
 }
@@ -697,7 +700,7 @@ TEST (StemSpatialPopup, EveryKeyEditsTheShownEventAndLeavesTheStemAlone)
 
 	EXPECT_EQ (motion.lengthBars (1), 4.0) << "the stem's defaults stay";
 	EXPECT_FALSE (motion.reversed (1));
-	EXPECT_EQ (motion.speed (1), a3t::defaultLapRate);
+	EXPECT_FALSE (motion.speed (1).has_value());
 	motion.advance ({ 3.9, 120.0, 1.0, true }, 0.0, controls, played);
 	motion.advance ({ 4.1, 120.0, 1.0, true }, 0.0, controls, played);
 	EXPECT_EQ (motion.stemState (1), motionlite::PadState::idle) << "editing plays nothing";
@@ -729,7 +732,7 @@ TEST (OneShotKeys, WithoutAShownEventTheKeysSetTheStem)
 	FakeEvent event;   // none at the playhead
 	keys.event = event.link();
 	keys.lengthUp().onClick();
-	keys.swiped (OrbitSwipe::Result::left);
+	keys.swiped (motionlite::Shape::orbit, OrbitSwipe::Result::left);
 	EXPECT_EQ (motion.lengthBars (0), 8.0);
 	EXPECT_TRUE (motion.reversed (0));
 	EXPECT_EQ (event.edits, 0);

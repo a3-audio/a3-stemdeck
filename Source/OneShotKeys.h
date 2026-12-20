@@ -94,7 +94,7 @@ public:
 							  const std::function<void (motionlite::Shape, bool, std::uint64_t)>& onPressed);
 	// What a swipe on any shape pad does: sideways the stem's direction (left
 	// reversed), up a note value faster (half as long), down one slower. Shown at once.
-	void swiped (OrbitSwipe::Result);
+	void swiped (motionlite::Shape, OrbitSwipe::Result);
 
 	SwipePad& pad (motionlite::Shape shape) { return pads[(size_t) shape]; }
 	SwipePad& orbitPad() { return pad (motionlite::Shape::orbit); }
@@ -108,6 +108,7 @@ public:
 	static juce::String shapeName (motionlite::Shape, bool reversed = false);
 	static juce::String lengthName (double bars);   // "¼ BAR", "½ BAR", "1 BAR", "4 BARS"
 	static juce::String speedName (a3t::NoteValue speed);   // "1/4", "1/8T", "1/2.", "1 bar", "2 bars"
+	static juce::String speedName (std::optional<a3t::NoteValue> stemSpeed);   // unset: "AUTO", each shape's own
 
 private:
 	void lookOfPad (motionlite::Shape);
@@ -118,7 +119,7 @@ private:
 	bool editEvent (stemevents::ShotKey);
 	void editEvent (const stemevents::Shot&);
 	void setDirection (bool reversed);
-	void setSpeed (a3t::NoteValue speed);
+	void setSpeed (std::optional<a3t::NoteValue> speed);
 
 	DeckMotion& motion;
 	const int stem;

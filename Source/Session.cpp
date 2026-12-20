@@ -57,7 +57,8 @@ namespace
 				stem->setAttribute ("aux", mix.aux);
 			// Last: the files written before it keep their attribute order.
 			stem->setAttribute ("reversed", mix.reversed);
-			stem->setAttribute ("speed", a3t::noteValueToken (mix.speed));
+			if (mix.speed)
+				stem->setAttribute ("speed", a3t::noteValueToken (*mix.speed));
 		}
 	}
 
@@ -120,7 +121,7 @@ namespace
 			deck.stems[s].lengthBars = motionlite::validLength (stem->getDoubleAttribute ("lengthBars", defaults.lengthBars));
 			deck.stems[s].aux = juce::jlimit (0.0, 1.0, stem->getDoubleAttribute ("aux", defaults.aux));
 			deck.stems[s].reversed = stem->getBoolAttribute ("reversed", defaults.reversed);
-			deck.stems[s].speed = a3t::noteValueFromToken (stem->getStringAttribute ("speed").toStdString()).value_or (defaults.speed);
+			deck.stems[s].speed = a3t::noteValueFromToken (stem->getStringAttribute ("speed").toStdString());
 			if (withRouting)
 				deck.stems[s].buses = buses::fromStored ((unsigned) stem->getIntAttribute ("buses", (int) buses::defaultMask ((int) s)));
 			++s;
