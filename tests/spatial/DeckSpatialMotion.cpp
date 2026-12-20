@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Raphael Eismann
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <gtest/gtest.h>
+#include <algorithm>
+#include <vector>
 
 #include "TwoDeckFixture.h"
 
@@ -109,3 +111,36 @@ TEST_F (DeckSpatialMotion, PrepareDropsPendingPressesKeepsLengths)
 	ASSERT_TRUE (motion.progress (2).has_value());
 	EXPECT_EQ (motion.progress (2)->second, 8) << "2 bars, set before prepare";
 }
+
+// A CROSS shot (2026-12-20, a3-analysis 83d7ac2) starts where its seed says, never beside the stem's home: a stem at
+// home in front used to be hit by the first jump a few degrees from where it stood. The deck plays exactly the
+// seeded start that motionlite computes, and it is not beside home.
+class DeckSpatialCross : public DeckSpatialMotion
+{
+protected:
+	void expectSeededStart (std::uint64_t seed)
+	{
+		ports.settings().azimuth[0] = 0.0f;
+		setAllStems (false, false, 1.0f);
+		player.setBeatGrid ({ 120.0, 0.0 });
+		auto& motion = ports.motion();
+		ASSERT_TRUE (motion.lengthDown (0));
+		ASSERT_TRUE (motion.lengthDown (0));   // 1 bar = 4 beats
+		player.play();
+		renderBlocks (blocksFor (0.1));
+
+		ASSERT_TRUE (motion.press (0, motionlite::Shape::ping, true, seed));
+		renderBlocks (blocksFor (0.2));   // 0.4 beat into the shot, inside the first hit
+		ASSERT_EQ (motion.padState (0, motionlite::Shape::ping), motionlite::PadState::running);
+		const float played = motion.posePlayed (0).azimuth;
+		spatial::Pose home;
+		home.azimuth = 0.0f;
+		const float expected = motionlite::shapePose (motionlite::Shape::ping, home, 0.4, 4.0, seed, false).azimuth;
+		EXPECT_NEAR (played, expected, 1.0f) << "seed " << seed;
+		EXPECT_GE (std::abs (played), 40.0f) << "seed " << seed << " starts beside home";   // 60 clearance - 20 jitter
+	}
+};
+
+TEST_F (DeckSpatialCross, StartsAtSeed1sAzimuth) { expectSeededStart (1); }
+TEST_F (DeckSpatialCross, StartsAtSeed7sAzimuth) { expectSeededStart (7); }
+TEST_F (DeckSpatialCross, StartsAtSeed42sAzimuth) { expectSeededStart (42); }
