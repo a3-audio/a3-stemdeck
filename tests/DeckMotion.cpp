@@ -6,6 +6,8 @@
 
 #include <juce_events/juce_events.h>
 
+#include <a3t/NoteValue.h>
+
 #include <cmath>
 #include <initializer_list>
 #include <memory>
@@ -73,8 +75,8 @@ TEST_F (DeckMotionEvents, DirectionReachesTheAudioThreadThroughTheFifo)
 		deck->advance (at (1.0), oneBeatAt120, settings, played);
 	}
 	const auto turned = motion.posePlayed (1).azimuth, plain = forward.posePlayed (1).azimuth;
-	EXPECT_NEAR (plain, -22.5f, 1.0e-3f) << "forward: clockwise";
-	EXPECT_NEAR (turned, 22.5f, 1.0e-3f) << "the audio thread's stem turns the other way";
+	EXPECT_NEAR (plain, -90.0f, 1.0e-3f) << "forward: clockwise, a lap a bar";
+	EXPECT_NEAR (turned, 90.0f, 1.0e-3f) << "the audio thread's stem turns the other way";
 }
 
 TEST_F (DeckMotionEvents, AnEventCarriesItsOwnDirection)
@@ -85,21 +87,19 @@ TEST_F (DeckMotionEvents, AnEventCarriesItsOwnDirection)
 	advance (at (0.9));
 	advance (at (1.1), oneBeatAt120);
 	advance (at (2.1), oneBeatAt120);
-	EXPECT_NEAR (motion.posePlayed (2).azimuth, 22.5f, 1.0e-3f) << "reversed: counter-clockwise";
+	EXPECT_NEAR (motion.posePlayed (2).azimuth, 90.0f, 1.0e-3f) << "reversed: counter-clockwise, a lap a bar";
 	EXPECT_FALSE (motion.reversed (2)) << "the stem's own setting stays";
 }
 
-// The stem's tempo step goes the way of its direction (2026-11-10): readable at
+// The stem's note value goes the way of its direction (2026-11-10, a note value since 2026-12-20): readable at
 // once, played by the audio thread's next press.
 TEST_F (DeckMotionEvents, SpeedReachesTheAudioThreadThroughTheFifo)
 {
 	DeckMotion plain;
-	EXPECT_TRUE (motion.setSpeed (1, 2.0));
-	EXPECT_DOUBLE_EQ (motion.speed (1), 2.0);
-	EXPECT_DOUBLE_EQ (motion.speed (0), 1.0);
-	EXPECT_TRUE (motion.setSpeed (2, 3.0));
-	EXPECT_DOUBLE_EQ (motion.speed (2), 1.0) << "only the five steps";
-	EXPECT_FALSE (motion.setSpeed (4, 2.0));
+	EXPECT_TRUE (motion.setSpeed (1, a3t::NoteValue::twoBars));
+	EXPECT_EQ (motion.speed (1), a3t::NoteValue::twoBars);
+	EXPECT_EQ (motion.speed (0), a3t::defaultLapRate);
+	EXPECT_FALSE (motion.setSpeed (4, a3t::NoteValue::half));
 
 	for (auto* deck : { &motion, &plain })
 	{
@@ -107,18 +107,45 @@ TEST_F (DeckMotionEvents, SpeedReachesTheAudioThreadThroughTheFifo)
 		deck->advance (at (0.0), oneBeatAt120, settings, played);
 		deck->advance (at (1.0), oneBeatAt120, settings, played);
 	}
-	EXPECT_NEAR (plain.posePlayed (1).azimuth, -22.5f, 1.0e-3f);
-	EXPECT_NEAR (motion.posePlayed (1).azimuth, -45.0f, 1.0e-3f) << "two laps in the length: twice as far after a beat";
+	EXPECT_NEAR (plain.posePlayed (1).azimuth, -90.0f, 1.0e-3f) << "a lap a bar: a quarter turn a beat";
+	EXPECT_NEAR (motion.posePlayed (1).azimuth, -45.0f, 1.0e-3f) << "a lap in two bars: half as far after a beat";
 }
 
 TEST_F (DeckMotionEvents, AnEventCarriesItsOwnSpeed)
 {
 	auto fastEvent = event (2, 1.0, Shape::orbit);
-	fastEvent.speed = 4.0;
+	fastEvent.speed = a3t::NoteValue::half;
 	motion.setEvents ({ fastEvent });
 	advance (at (0.9));
 	advance (at (1.1), oneBeatAt120);
 	advance (at (2.1), oneBeatAt120);
-	EXPECT_NEAR (motion.posePlayed (2).azimuth, -90.0f, 1.0e-3f);
-	EXPECT_DOUBLE_EQ (motion.speed (2), 1.0) << "the stem's own step stays";
+	EXPECT_NEAR (motion.posePlayed (2).azimuth, -180.0f, 1.0e-3f) << "a lap in two beats: half a turn after one";
+	EXPECT_EQ (motion.speed (2), a3t::defaultLapRate) << "the stem's own value stays";
+}
+
+// The point of note values (2026-12-20): a lap of the same value takes the same time whatever the shot's length.
+// Before, the speed counted laps per shot and a long shot turned slower. 8 bars is the longest shot (motionlite).
+TEST_F (DeckMotionEvents, AQuarterNoteOrbitLapsAsFastOnAShortAndALongShot)
+{
+	// The pose a block publishes is the one at its start: the third block shows the shot `beats` after it fired.
+	const auto azimuthAfter = [] (double lengthBars, double beats)
+	{
+		DeckSpatial::Controls controls, out;
+		DeckMotion deck;
+		auto e = event (0, 1.0, Shape::orbit, lengthBars);
+		e.speed = a3t::NoteValue::quarter;
+		deck.setEvents ({ e });
+		deck.advance (at (0.9), 0.0, controls, out);
+		deck.advance (at (1.1), beats * oneBeatAt120, controls, out);
+		deck.advance (at (1.1 + beats), 0.0, controls, out);
+		return deck.posePlayed (0).azimuth;
+	};
+	for (const double beats : { 0.25, 0.5, 0.75 })
+	{
+		const auto shortShot = azimuthAfter (2.0, beats), longShot = azimuthAfter (8.0, beats);
+		EXPECT_NEAR (shortShot, longShot, 1.0e-3f) << beats << " beats in";
+		// A whole lap a beat at 120 bpm: a lap every half second.
+		EXPECT_NEAR (std::remainder (shortShot + 360.0f * (float) beats, 360.0f), 0.0f, 1.0e-3f) << beats << " beats in";
+	}
+	EXPECT_DOUBLE_EQ (a3t::cycleSeconds (a3t::NoteValue::quarter, 4 * oneBeatAt120), oneBeatAt120);
 }

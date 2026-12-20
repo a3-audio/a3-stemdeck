@@ -300,36 +300,37 @@ TEST (Session, AnOlderFileWithoutTheDirectionLoadsForward)
 			EXPECT_FALSE (stem.reversed);
 }
 
-// The stem's tempo step (2026-11-10): kept per stem, x1 in an older file, and
-// anything but the five steps read as x1.
+// The stem's note value (2026-12-20; a tempo step x1/4..x4 before): kept per stem as its token, a lap a bar in a file
+// without it, and anything that is no note value's token read as that default.
 TEST (Session, SessionKeepsTheSpeedPerStem)
 {
+	using a3t::NoteValue;
 	auto session = twoDeckSession();
-	session.decks[0].stems[1].speed = 2.0;
-	session.decks[1].stems[3].speed = 0.25;
+	session.decks[0].stems[1].speed = NoteValue::eighthTriplet;
+	session.decks[1].stems[3].speed = NoteValue::sixteenth;
 	const auto back = Session::fromXml (*session.toXml());
 	for (size_t d = 0; d < 2; ++d)
 		for (size_t s = 0; s < 4; ++s)
-			EXPECT_DOUBLE_EQ (back.decks[d].stems[s].speed, session.decks[d].stems[s].speed) << d << "/" << s;
-	EXPECT_DOUBLE_EQ (back.decks[0].stems[0].speed, 1.0);
+			EXPECT_EQ (back.decks[d].stems[s].speed, session.decks[d].stems[s].speed) << d << "/" << s;
+	EXPECT_EQ (back.decks[0].stems[0].speed, a3t::defaultLapRate);
 
 	OneDeckSession one;
-	one.deck.stems[2].speed = 4.0;
+	one.deck.stems[2].speed = NoteValue::fourBars;
 	const auto oneBack = OneDeckSession::fromXml (*one.toXml());
-	EXPECT_DOUBLE_EQ (oneBack.deck.stems[2].speed, 4.0);
-	EXPECT_DOUBLE_EQ (oneBack.deck.stems[1].speed, 1.0);
+	EXPECT_EQ (oneBack.deck.stems[2].speed, NoteValue::fourBars);
+	EXPECT_EQ (oneBack.deck.stems[1].speed, a3t::defaultLapRate);
 }
 
-TEST (Session, AnOlderFileWithoutTheSpeedLoadsX1AndGarbageReadsX1)
+TEST (Session, AFileWithoutTheSpeedOrWithNoTokenLoadsTheDefault)
 {
 	auto session = twoDeckSession();
-	session.decks[0].stems[0].speed = 2.0;
+	session.decks[0].stems[0].speed = a3t::NoteValue::half;
 	auto xml = session.toXml();
 	int n = 0;
 	for (auto* deck : xml->getChildWithTagNameIterator ("Deck"))
 		for (auto* stem : deck->getChildWithTagNameIterator ("Stem"))
 		{
-			const juce::StringArray stored { "", "3", "garbage", "-1", "0", "8", "0.5", "" };
+			const juce::StringArray stored { "", "2", "garbage", "-1", "0", "1/3", "1/8t", "" };
 			const auto text = stored[n++ % stored.size()];
 			if (text.isEmpty())
 				stem->removeAttribute ("speed");
@@ -339,7 +340,8 @@ TEST (Session, AnOlderFileWithoutTheSpeedLoadsX1AndGarbageReadsX1)
 	const auto back = Session::fromXml (*xml);
 	for (size_t d = 0; d < 2; ++d)
 		for (size_t s = 0; s < 4; ++s)
-			EXPECT_DOUBLE_EQ (back.decks[d].stems[s].speed, d == 1 && s == 2 ? 0.5 : 1.0) << d << "/" << s;
+			EXPECT_EQ (back.decks[d].stems[s].speed, d == 1 && s == 2 ? a3t::NoteValue::eighthTriplet : a3t::defaultLapRate)
+				<< d << "/" << s;
 }
 
 TEST (OneDeckSession, RoundTrips)

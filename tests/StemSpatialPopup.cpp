@@ -298,18 +298,17 @@ TEST (OneShotKeys, OrbitsNameIsItsLetterAndItsDirection)
 	}
 }
 
-TEST (OneShotKeys, SpeedNamesAreTheSteps)
+TEST (OneShotKeys, SpeedNamesAreTheNoteValues)
 {
-	EXPECT_EQ (OneShotKeys::speedName (0.25), juce::String::fromUTF8 ("x\xc2\xbc"));
-	EXPECT_EQ (OneShotKeys::speedName (0.5), juce::String::fromUTF8 ("x\xc2\xbd"));
-	EXPECT_EQ (OneShotKeys::speedName (1.0), juce::String ("x1"));
-	EXPECT_EQ (OneShotKeys::speedName (2.0), juce::String ("x2"));
-	EXPECT_EQ (OneShotKeys::speedName (4.0), juce::String ("x4"));
-	EXPECT_EQ (OneShotKeys::speedName (3.0), juce::String ("x1")) << "anything else plays as x1";
+	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::quarter), juce::String ("1/4"));
+	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::eighthTriplet), juce::String ("1/8T"));
+	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::halfDotted), juce::String ("1/2."));
+	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::oneBar), juce::String ("1 bar"));
+	EXPECT_EQ (OneShotKeys::speedName (a3t::NoteValue::twoBars), juce::String ("2 bars"));
 }
 
-// The stem's tempo step under its pads: x1 dimmed, any other step plain.
-TEST (OneShotKeys, TheTempoShowsTheStemsStepDimmedAtX1)
+// The stem's note value under its pads: a lap a bar (the default) dimmed, any other plain.
+TEST (OneShotKeys, TheTempoShowsTheStemsNoteValueDimmedAtTheDefault)
 {
 	juce::ScopedJuceInitialiser_GUI init;
 	DeckMotion motion;
@@ -317,12 +316,12 @@ TEST (OneShotKeys, TheTempoShowsTheStemsStepDimmedAtX1)
 	OneShotKeys keys (motion, 2, nullptr);
 	keys.addTo (parent);
 	keys.refresh();
-	EXPECT_EQ (keys.tempo().getText(), juce::String ("x1"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("1 bar"));
 	const auto dim = keys.tempo().findColour (juce::Label::textColourId).getFloatAlpha();
 
-	motion.setSpeed (2, 0.5);
+	motion.setSpeed (2, a3t::NoteValue::twoBars);
 	keys.refresh();
-	EXPECT_EQ (keys.tempo().getText(), juce::String::fromUTF8 ("x\xc2\xbd"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("2 bars"));
 	EXPECT_GT (keys.tempo().findColour (juce::Label::textColourId).getFloatAlpha(), dim);
 	EXPECT_EQ (keys.tempo().getParentComponent(), &parent);
 }
@@ -393,16 +392,16 @@ TEST (StemSpatialPopup, AnUpOrDownSwipeStepsTheTempoAtOnce)
 	auto& scat = popup.pad (motionlite::Shape::scat);
 
 	downAndMove (scat, 0.0f, -far);
-	EXPECT_DOUBLE_EQ (motion.speed (1), 2.0) << "up: faster, at the move";
-	EXPECT_EQ (popup.tempoText(), juce::String ("x2"));
+	EXPECT_EQ (motion.speed (1), a3t::NoteValue::half) << "up: faster (half the bar), at the move";
+	EXPECT_EQ (popup.tempoText(), juce::String ("1/2"));
 	release (scat, 0.0f, -far);
-	swipe (scat, 0.0f, -far);
-	swipe (scat, 0.0f, -far);
-	EXPECT_DOUBLE_EQ (motion.speed (1), 4.0) << "clamped at x4";
 	for (int i = 0; i < 5; ++i)
+		swipe (scat, 0.0f, -far);
+	EXPECT_EQ (motion.speed (1), a3t::NoteValue::thirtySecond) << "clamped at 1/32";
+	for (int i = 0; i < 10; ++i)
 		swipe (popup.orbitPad(), 0.0f, far);
-	EXPECT_DOUBLE_EQ (motion.speed (1), 0.25) << "down: slower, clamped at x1/4";
-	EXPECT_EQ (popup.tempoText(), juce::String::fromUTF8 ("x\xc2\xbc"));
+	EXPECT_EQ (motion.speed (1), a3t::NoteValue::eightBars) << "down: slower, clamped at 8 bars";
+	EXPECT_EQ (popup.tempoText(), juce::String ("8 bars"));
 	EXPECT_FALSE (motion.reversed (1)) << "the tempo leaves the direction alone";
 
 	motion.advance ({ 5.0, 120.0, 1.0, true }, 0.0, controls, played);
@@ -628,13 +627,13 @@ namespace
 		}
 	};
 
-	stemevents::Shot scatHalfBarReversedX2()
+	stemevents::Shot scatHalfBarReversedEighths()
 	{
 		stemevents::Shot s;
 		s.shape = motionlite::Shape::scat;
 		s.lengthBars = 0.5;
 		s.reversed = true;
-		s.speed = 2.0;
+		s.speed = a3t::NoteValue::eighth;
 		return s;
 	}
 }
@@ -648,12 +647,12 @@ TEST (OneShotKeys, ShowTheEventAtThePlayheadNotTheStemsDefaults)
 	keys.addTo (parent);
 	const auto stemColour = juce::Colours::orange;
 	keys.setStemColour (stemColour);
-	FakeEvent event { scatHalfBarReversedX2() };
+	FakeEvent event { scatHalfBarReversedEighths() };
 	keys.event = event.link();
 	keys.refresh();
 
 	EXPECT_EQ (keys.length().getText(), juce::String::fromUTF8 ("\xc2\xbd BAR"));
-	EXPECT_EQ (keys.tempo().getText(), juce::String ("x2"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("1/8"));
 	EXPECT_EQ (keys.orbitPad().getButtonText(), juce::String ("< O")) << "the event's direction";
 	EXPECT_EQ (keys.pad (motionlite::Shape::scat).findColour (juce::TextButton::buttonColourId), stemColour)
 		<< "the event's shape is lit";
@@ -662,7 +661,7 @@ TEST (OneShotKeys, ShowTheEventAtThePlayheadNotTheStemsDefaults)
 	event.shot.reset();   // the playhead moved off it: the stem's own again
 	keys.refresh();
 	EXPECT_EQ (keys.length().getText(), juce::String ("4 BARS"));
-	EXPECT_EQ (keys.tempo().getText(), juce::String ("x1"));
+	EXPECT_EQ (keys.tempo().getText(), juce::String ("1 bar"));
 	EXPECT_EQ (keys.orbitPad().getButtonText(), juce::String ("O >"));
 	EXPECT_NE (keys.pad (motionlite::Shape::scat).findColour (juce::TextButton::buttonColourId), stemColour);
 }
@@ -690,15 +689,15 @@ TEST (StemSpatialPopup, EveryKeyEditsTheShownEventAndLeavesTheStemAlone)
 	EXPECT_TRUE (event.shot->reversed);
 	EXPECT_EQ (popup.orbitPad().getButtonText(), juce::String ("< O"));
 	swipe (popup.orbitPad(), 0.0f, -far);
-	EXPECT_EQ (event.shot->speed, 2.0);
-	EXPECT_EQ (popup.tempoText(), juce::String ("x2"));
+	EXPECT_EQ (event.shot->speed, a3t::NoteValue::half) << "up: faster";
+	EXPECT_EQ (popup.tempoText(), juce::String ("1/2"));
 
 	popup.pad (motionlite::Shape::rise).onClick();
 	EXPECT_EQ (event.shot->shape, motionlite::Shape::rise) << "a pad picks the event's shape";
 
 	EXPECT_EQ (motion.lengthBars (1), 4.0) << "the stem's defaults stay";
 	EXPECT_FALSE (motion.reversed (1));
-	EXPECT_EQ (motion.speed (1), 1.0);
+	EXPECT_EQ (motion.speed (1), a3t::defaultLapRate);
 	motion.advance ({ 3.9, 120.0, 1.0, true }, 0.0, controls, played);
 	motion.advance ({ 4.1, 120.0, 1.0, true }, 0.0, controls, played);
 	EXPECT_EQ (motion.stemState (1), motionlite::PadState::idle) << "editing plays nothing";

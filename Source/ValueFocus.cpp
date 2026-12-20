@@ -48,8 +48,8 @@ namespace valuefocus
 	namespace
 	{
 		// A step at a time, so a burst stops at the limit instead of overshooting.
-		template <typename Step>
-		double stepped (double value, int steps, Step up, Step down)
+		template <typename T, typename Step>
+		T stepped (T value, int steps, Step up, Step down)
 		{
 			for (auto left = std::abs (steps); left > 0; --left)
 				value = steps > 0 ? up (value) : down (value);
@@ -62,9 +62,9 @@ namespace valuefocus
 		return stepped (motionlite::validLength (bars), steps, motionlite::longerLength, motionlite::shorterLength);
 	}
 
-	double turnedSpeed (double speed, int steps)
+	a3t::NoteValue turnedSpeed (a3t::NoteValue speed, int steps)
 	{
-		return stepped (motionlite::validSpeed (speed), steps, motionlite::fasterSpeed, motionlite::slowerSpeed);
+		return stepped (speed, steps, a3t::fasterNoteValue, a3t::slowerNoteValue);
 	}
 
 	double turnedWidth (double degrees, int steps, bool fine)

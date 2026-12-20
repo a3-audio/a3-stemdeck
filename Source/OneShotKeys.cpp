@@ -11,7 +11,7 @@ namespace
 {
 	// A pad's face: armed blinks on the deck's beat between these two, running is the stem's colour.
 	constexpr float armedLit = 0.55f, armedDim = 0.2f, armedNoBeat = 0.35f;
-	// The tempo step at x1 (the default) is there but quiet.
+	// The note value at its default (a lap a bar) is there but quiet.
 	constexpr float defaultTempoAlpha = 0.4f;
 	constexpr int shapeCount = 4;
 
@@ -139,9 +139,9 @@ juce::String OneShotKeys::lengthName (double bars)
 	return barsNumber (bars) + (bars > 1.0 ? " BARS" : " BAR");
 }
 
-juce::String OneShotKeys::speedName (double speed)
+juce::String OneShotKeys::speedName (a3t::NoteValue speed)
 {
-	return "x" + barsNumber (motionlite::validSpeed (speed));   // the length's quarter and half
+	return a3t::noteValueText (speed);
 }
 
 void OneShotKeys::press (motionlite::Shape shape)
@@ -192,8 +192,8 @@ void OneShotKeys::swiped (OrbitSwipe::Result result)
 	{
 		case Result::left:  setDirection (true); break;
 		case Result::right: setDirection (false); break;
-		case Result::up:    setSpeed (motionlite::fasterSpeed (motion.speed (stem))); break;
-		case Result::down:  setSpeed (motionlite::slowerSpeed (motion.speed (stem))); break;
+		case Result::up:    setSpeed (a3t::fasterNoteValue (motion.speed (stem))); break;
+		case Result::down:  setSpeed (a3t::slowerNoteValue (motion.speed (stem))); break;
 		case Result::none:  break;
 	}
 }
@@ -206,9 +206,9 @@ void OneShotKeys::setDirection (bool reversed)
 	lookOfPad (motionlite::Shape::orbit);
 }
 
-void OneShotKeys::setSpeed (double speed)
+void OneShotKeys::setSpeed (a3t::NoteValue speed)
 {
-	if (std::abs (motion.speed (stem) - speed) < 1e-9)
+	if (motion.speed (stem) == speed)
 		return;
 	motion.setSpeed (stem, speed);
 	showTempo();
@@ -258,7 +258,7 @@ void OneShotKeys::showTempo()
 	const auto speed = shot ? shot->speed : motion.speed (stem);
 	const auto ink = tempoLabel.getLookAndFeel().findColour (juce::Label::textColourId);
 	tempoLabel.setText (speedName (speed), juce::dontSendNotification);
-	const bool atDefault = std::abs (speed - motionlite::defaultSpeed) < 1e-9;
+	const bool atDefault = speed == (shot ? motionlite::defaultSpeed (shot->shape) : a3t::defaultLapRate);
 	tempoLabel.setColour (juce::Label::textColourId, atDefault ? ink.withMultipliedAlpha (defaultTempoAlpha) : ink);
 }
 

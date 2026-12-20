@@ -73,8 +73,9 @@ TEST (ValueFocus, TurnChangesTheFocusedValueByOneStep)
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (2.0, 1), motionlite::longerLength (2.0));
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (2.0, -1), motionlite::shorterLength (2.0));
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (0.25, 3), 2.0);
-	EXPECT_DOUBLE_EQ (valuefocus::turnedSpeed (1.0, 1), motionlite::fasterSpeed (1.0));
-	EXPECT_DOUBLE_EQ (valuefocus::turnedSpeed (1.0, -1), motionlite::slowerSpeed (1.0));
+	EXPECT_EQ (valuefocus::turnedSpeed (a3t::NoteValue::quarter, 1), a3t::NoteValue::eighth) << "up: faster";
+	EXPECT_EQ (valuefocus::turnedSpeed (a3t::NoteValue::quarter, -1), a3t::NoteValue::half);
+	EXPECT_EQ (valuefocus::turnedSpeed (a3t::NoteValue::eighthTriplet, 1), a3t::NoteValue::sixteenthTriplet) << "the feel kept";
 	EXPECT_DOUBLE_EQ (valuefocus::turnedWidth (90.0, 1, false), 90.0 + valuefocus::widthStepDegrees);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedWidth (90.0, -2, false), 90.0 - 2 * valuefocus::widthStepDegrees);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (2.0, 0), 2.0);
@@ -94,8 +95,8 @@ TEST (ValueFocus, TurnClampsAtTheFormatLimits)
 {
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (8.0, 1), 8.0);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedLength (0.5, -5), 0.25);
-	EXPECT_DOUBLE_EQ (valuefocus::turnedSpeed (4.0, 2), 4.0);
-	EXPECT_DOUBLE_EQ (valuefocus::turnedSpeed (0.5, -4), 0.25);
+	EXPECT_EQ (valuefocus::turnedSpeed (a3t::NoteValue::sixteenth, 2), a3t::NoteValue::thirtySecond);
+	EXPECT_EQ (valuefocus::turnedSpeed (a3t::NoteValue::twoBars, -4), a3t::NoteValue::eightBars);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedWidth (358.0, 1, false), a3t::maxWidthDegrees);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedWidth (2.0, -1, false), a3t::minWidthDegrees);
 	EXPECT_DOUBLE_EQ (valuefocus::turnedWidth (a3t::maxWidthDegrees, 1, true), a3t::maxWidthDegrees);

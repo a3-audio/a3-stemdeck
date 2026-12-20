@@ -75,7 +75,7 @@ a3t::Event resetpos (int stem, double beat)
 	return e;
 }
 
-a3t::Event shotOf (int stem, double beat, double bars, double speed = 1.0)
+a3t::Event shotOf (int stem, double beat, double bars, a3t::NoteValue speed = a3t::defaultLapRate)
 {
 	auto e = shot (stem, beat);
 	e.bars = bars;
@@ -423,7 +423,7 @@ TEST_F (EventSheetTest, ClosingLeavesAudioUntouched)
 		for (int stem = 0; stem < StemDeckPlayer::numStems; ++stem)
 		{
 			s.values.push_back (motion.lengthBars (stem));
-			s.values.push_back (motion.speed (stem));
+			s.values.push_back ((double) a3t::indexOf (motion.speed (stem)));
 			s.values.push_back (motion.reversed (stem) ? 1.0 : 0.0);
 			s.values.push_back ((double) motion.stemState (stem));
 			s.values.push_back (host().player().getStemGain (stem));
@@ -744,7 +744,7 @@ TEST_F (ValueEncoderTest, TurnChangesTheFocusedValueByOneStep)
 	EXPECT_TRUE (push());
 	EXPECT_EQ (strip.focusedValue(), valuefocus::Value::speed);
 	EXPECT_TRUE (turn (1));
-	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).speed, 2.0);
+	EXPECT_EQ (eventAt (a3t::EventType::shot, 4.0).speed, a3t::NoteValue::half) << "up: faster";
 	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 1.0) << "the length stays";
 	EXPECT_EQ (eventAt (a3t::EventType::shot, 4.0).origin, a3t::Origin::hand);
 	EXPECT_TRUE (strip.selected() >= 0) << "the turned shot stays selected";
@@ -765,11 +765,11 @@ TEST_F (ValueEncoderTest, ShiftTurnIsFine)
 
 TEST_F (ValueEncoderTest, TurnClampsAtTheFormatLimits)
 {
-	loadA3mkv ({ shotOf (0, 2.0, 8.0, 4.0), setwidth (0, 6.0, a3t::maxWidthDegrees) });
+	loadA3mkv ({ shotOf (0, 2.0, 8.0, a3t::NoteValue::thirtySecond), setwidth (0, 6.0, a3t::maxWidthDegrees) });
 	ASSERT_TRUE (step (1));
 	EXPECT_FALSE (turn (1)) << "8 bars is the longest";
 	ASSERT_TRUE (push());
-	EXPECT_FALSE (turn (3)) << "x4 the fastest";
+	EXPECT_FALSE (turn (3)) << "1/32 the fastest";
 	ASSERT_TRUE (step (1));
 	EXPECT_FALSE (turn (1)) << "360 degrees the widest";
 	EXPECT_FALSE (host().canUndoEvents()) << "nothing changed, nothing to undo";
@@ -822,7 +822,7 @@ TEST_F (ValueEncoderTest, APauseStartsANewUndoStep)
 	ASSERT_TRUE (push());
 	EXPECT_TRUE (turn (1));
 	ASSERT_TRUE (host().undoEvents());
-	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).speed, 1.0);
+	EXPECT_EQ (eventAt (a3t::EventType::shot, 4.0).speed, a3t::defaultLapRate);
 	EXPECT_DOUBLE_EQ (eventAt (a3t::EventType::shot, 4.0).bars, 0.5) << "the length's turn is a step before it";
 }
 
@@ -891,7 +891,7 @@ TEST_F (ValueEncoderTest, FocusResetsWhenTheSelectedEventChanges)
 
 TEST_F (ValueEncoderTest, DisplayNamesTheFocusedValue)
 {
-	loadA3mkv ({ shotOf (0, 4.0, 2.0, 0.5), setwidth (0, 6.0, 90.0), setpos (0, 8.0) });
+	loadA3mkv ({ shotOf (0, 4.0, 2.0, a3t::NoteValue::eighthTriplet), setwidth (0, 6.0, 90.0), setpos (0, 8.0) });
 	EXPECT_TRUE (strip.readout().empty()) << "nothing selected, nothing to read";
 	window.addAndMakeVisible (strip);
 	strip.setBounds (0, 0, 756, 94);   // the two-deck screen's two rows
@@ -904,7 +904,7 @@ TEST_F (ValueEncoderTest, DisplayNamesTheFocusedValue)
 	EXPECT_EQ (items[0].value, OneShotKeys::lengthName (2.0)) << "as the clip settings write it";
 	EXPECT_TRUE (items[0].focused);
 	EXPECT_EQ (items[1].name, "SPEED");
-	EXPECT_EQ (items[1].value, OneShotKeys::speedName (0.5));
+	EXPECT_EQ (items[1].value, OneShotKeys::speedName (a3t::NoteValue::eighthTriplet));
 	EXPECT_FALSE (items[1].focused);
 	const auto lengthFocused = strip.createComponentSnapshot (strip.getLocalBounds());
 	EXPECT_GT (pixelsChanged (noReadout, lengthFocused, strip.getLocalBounds()), 0) << "the strip draws it";

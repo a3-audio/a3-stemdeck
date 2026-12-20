@@ -382,7 +382,7 @@ TEST_F (EventStripTest, NotesShowOneAtATimeInTheirOrder)
 	};
 
 	// A newer file: the slot taken and the full list come before it.
-	ASSERT_TRUE (eventsFile.replaceWithText ("{\"version\":2,\"events\":[]}"));
+	ASSERT_TRUE (eventsFile.replaceWithText ("{\"version\":3,\"events\":[]}"));
 	reload();
 	EXPECT_EQ (strip.note(), juce::String ("NEWER FILE"));
 	strip.recKey().onClick();
@@ -729,7 +729,7 @@ TEST_F (EventStripTest, ASidecarAtFaultIsNamedAsTheSidecar)
 	EXPECT_EQ (shown ("{\"version\":99,\"events\":[]}"), juce::String ("NEWER SIDECAR"));
 
 	sidecar.deleteFile();
-	patchBytes (file, "\"version\": 1", "\"version\": x");
+	patchBytes (file, "\"version\": 2", "\"version\": x");
 	ASSERT_EQ (host().load (sets[0]), juce::String());
 	strip.refresh();
 	EXPECT_EQ (strip.note(), juce::String ("FILE DAMAGED")) << "the file itself keeps the file's words";
@@ -982,7 +982,7 @@ TEST_F (EventStripTest, AStripEditIsWrittenBesideTheSetOnTheDecksTimer)
 TEST_F (EventStripTest, ANewerOrDamagedFileIsNeverWrittenAfterAStripEdit)
 {
 	const auto file = stemevents::fileFor (set.files[0]);
-	for (const auto& [text, expectedNote] : { std::pair<juce::String, juce::String> { "{\"version\":2,\"events\":[]}", "NEWER FILE" },
+	for (const auto& [text, expectedNote] : { std::pair<juce::String, juce::String> { "{\"version\":3,\"events\":[]}", "NEWER FILE" },
 											  std::pair<juce::String, juce::String> { "not json", "FILE DAMAGED" } })
 	{
 		ASSERT_TRUE (file.replaceWithText (text));
@@ -1393,7 +1393,7 @@ TEST_F (EventStripTest, KeyboardValueKeysTurnTheSelectedShot)
 	ASSERT_EQ (view.eventStrip().readout().size(), 2u);
 	EXPECT_TRUE (view.eventStrip().readout()[1].focused) << "the strip names SPEED";
 	EXPECT_TRUE (press ('+'));
-	EXPECT_DOUBLE_EQ (events()[0].speed, 2.0);
+	EXPECT_EQ (events()[0].speed, a3t::NoteValue::half) << "+ is faster: half the default bar";
 	EXPECT_DOUBLE_EQ (events()[0].lengthBars, 1.0) << "the length stays";
 	EXPECT_TRUE (press ('v'));
 	EXPECT_EQ (view.eventStrip().focusedValue(), valuefocus::Value::length) << "around: two values";

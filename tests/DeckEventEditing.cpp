@@ -34,7 +34,6 @@ using stemevents::eventForPress;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
 constexpr std::array<double, 6> validLengths { 0.25, 0.5, 1.0, 2.0, 4.0, 8.0 };
-constexpr std::array<double, 5> validSpeeds { 0.25, 0.5, 1.0, 2.0, 4.0 };
 constexpr std::array<Shape, 4> shapes { Shape::orbit, Shape::ping, Shape::rise, Shape::scat };
 
 Event at (int stem, double beat, Origin origin = Origin::hand)
@@ -113,7 +112,7 @@ TEST (DeckEventEditing, EveryShapeLengthAndSpeedIsKeptAsThePressPlaysIt)
 {
 	for (const auto shape : shapes)
 		for (const auto length : validLengths)
-			for (const auto speed : validSpeeds)
+			for (const auto speed : a3t::allNoteValues())
 			{
 				const auto live = eventForPress (2, shape, false, 5.0, length, true, 99, true, speed);
 				const auto paused = eventAtPlayhead (2, shape, 5.0, length, true, 99, true, speed);
@@ -122,7 +121,7 @@ TEST (DeckEventEditing, EveryShapeLengthAndSpeedIsKeptAsThePressPlaysIt)
 					ASSERT_TRUE (e.has_value());
 					EXPECT_EQ (e->shape, shape);
 					EXPECT_DOUBLE_EQ (e->lengthBars, length);
-					EXPECT_DOUBLE_EQ (e->speed, speed);
+					EXPECT_EQ (e->speed, speed);
 					EXPECT_TRUE (e->reversed);
 					EXPECT_EQ (e->seed, 99u);
 					EXPECT_EQ (e->stem, 2);
@@ -132,8 +131,10 @@ TEST (DeckEventEditing, EveryShapeLengthAndSpeedIsKeptAsThePressPlaysIt)
 			}
 	for (const double badLength : { 0.0, -1.0, 16.0, 0.125 })
 		EXPECT_DOUBLE_EQ (eventForPress (0, Shape::orbit, true, 1.0, badLength, false, 0, false)->lengthBars, 4.0) << badLength;
-	for (const double badSpeed : { 0.0, -1.0, 8.0, 0.125 })
-		EXPECT_DOUBLE_EQ (eventAtPlayhead (0, Shape::orbit, 1.0, 4.0, false, 0, false, badSpeed)->speed, 1.0) << badSpeed;
+	// No speed given: the shape's own, a lap a bar, a hop a beat.
+	EXPECT_EQ (eventAtPlayhead (0, Shape::orbit, 1.0, 4.0, false, 0, false)->speed, a3t::NoteValue::oneBar);
+	EXPECT_EQ (eventAtPlayhead (0, Shape::scat, 1.0, 4.0, false, 0, false)->speed, a3t::NoteValue::quarter);
+	EXPECT_EQ (eventForPress (0, Shape::ping, true, 1.0, 4.0, false, 0, false)->speed, a3t::NoteValue::quarter);
 }
 
 //==============================================================================
@@ -166,7 +167,7 @@ TEST (DeckEventEditing, AddTakesTheEventAsGivenWithoutCheckingItsShot)
 	EventList list;
 	Event e = at (3, 2.0, Origin::prepared);
 	e.lengthBars = 3.0;   // no such length
-	e.speed = 3.0;        // no such tempo step
+	e.speed = a3t::NoteValue::halfDotted;
 	e.active = false;
 	e.seed = 1234;
 	e.reversed = true;
@@ -174,7 +175,7 @@ TEST (DeckEventEditing, AddTakesTheEventAsGivenWithoutCheckingItsShot)
 	ASSERT_EQ (list.add (e), EventList::Add::added);
 	const auto& kept = list.events()[0];
 	EXPECT_DOUBLE_EQ (kept.lengthBars, 3.0);
-	EXPECT_DOUBLE_EQ (kept.speed, 3.0);
+	EXPECT_EQ (kept.speed, a3t::NoteValue::halfDotted);
 	EXPECT_FALSE (kept.active);
 	EXPECT_EQ (kept.origin, Origin::prepared) << "an add keeps the origin it is given";
 	EXPECT_EQ (kept.seed, 1234u);
@@ -258,14 +259,14 @@ TEST (DeckEventEditing, SetActiveMakesAHandOneEvenWithoutAChange)
 
 TEST (DeckEventEditing, SetShotTakesAChangeOfAnyOneField)
 {
-	const Shot base;   // ORBIT, 4 bars, forward, x1
+	const Shot base;   // ORBIT, 4 bars, forward, a lap a bar
 	std::vector<Shot> changes;
 	for (int n = 0; n < 4; ++n)
 		changes.push_back (base);
 	changes[0].shape = Shape::ping;
 	changes[1].lengthBars = 0.25;
 	changes[2].reversed = true;
-	changes[3].speed = 4.0;
+	changes[3].speed = a3t::NoteValue::sixteenthTriplet;
 	for (const auto& shot : changes)
 	{
 		EventList list;
@@ -291,12 +292,6 @@ TEST (DeckEventEditing, SetShotMendsAnEventWithAnInvalidLength)
 	for (const double bad : { 0.0, 16.0, 0.125 })
 	{
 		shot.lengthBars = bad;
-		EXPECT_FALSE (list.setShot (0, shot)) << bad;
-	}
-	shot.lengthBars = 4.0;
-	for (const double bad : { 0.0, 8.0, 0.125 })
-	{
-		shot.speed = bad;
 		EXPECT_FALSE (list.setShot (0, shot)) << bad;
 	}
 }
@@ -380,17 +375,19 @@ TEST (DeckEventEditing, TheLengthKeysWalkTheWholeLadderAndStopAtItsEnds)
 
 TEST (DeckEventEditing, TheTempoKeysWalkTheWholeLadderAndStopAtItsEnds)
 {
+	using a3t::NoteValue;
 	Shot shot;
-	shot.speed = 4.0;
-	for (const double expected : { 2.0, 1.0, 0.5, 0.25, 0.25 })
-	{
-		shot = stemevents::afterKey (shot, ShotKey::slower);
-		EXPECT_DOUBLE_EQ (shot.speed, expected);
-	}
-	for (const double expected : { 0.5, 1.0, 2.0, 4.0, 4.0 })
+	shot.speed = NoteValue::quarter;
+	for (const auto expected : { NoteValue::eighth, NoteValue::sixteenth, NoteValue::thirtySecond, NoteValue::thirtySecond })
 	{
 		shot = stemevents::afterKey (shot, ShotKey::faster);
-		EXPECT_DOUBLE_EQ (shot.speed, expected);
+		EXPECT_EQ (shot.speed, expected);
+	}
+	for (const auto expected : { NoteValue::sixteenth, NoteValue::eighth, NoteValue::quarter, NoteValue::half, NoteValue::oneBar,
+								 NoteValue::twoBars, NoteValue::fourBars, NoteValue::eightBars, NoteValue::eightBars })
+	{
+		shot = stemevents::afterKey (shot, ShotKey::slower);
+		EXPECT_EQ (shot.speed, expected);
 	}
 }
 
@@ -409,7 +406,7 @@ TEST (DeckEventEditing, EachKeyChangesOnlyItsOwnField)
 	start.shape = Shape::scat;
 	start.lengthBars = 1.0;
 	start.reversed = false;
-	start.speed = 1.0;
+	start.speed = a3t::NoteValue::quarter;
 	for (const auto key : { ShotKey::shorter, ShotKey::longer, ShotKey::reverse, ShotKey::forward, ShotKey::faster, ShotKey::slower })
 	{
 		const auto after = stemevents::afterKey (start, key);
@@ -422,21 +419,21 @@ TEST (DeckEventEditing, EachKeyChangesOnlyItsOwnField)
 		if (! direction)
 			EXPECT_FALSE (after.reversed);
 		if (! tempo)
-			EXPECT_DOUBLE_EQ (after.speed, 1.0);
+			EXPECT_EQ (after.speed, a3t::NoteValue::quarter);
 	}
 }
 
 // What the keys do to a value outside their sets, as a file may bring it: the
-// length is halved or doubled as it is; the tempo step reads as x1 first.
+// length is halved or doubled as it is. A triplet or dotted speed keeps its feel.
 TEST (DeckEventEditing, KeysOnAnInvalidValue)
 {
 	Shot shot;
 	shot.lengthBars = 3.0;
 	EXPECT_DOUBLE_EQ (stemevents::afterKey (shot, ShotKey::shorter).lengthBars, 1.5);
 	EXPECT_DOUBLE_EQ (stemevents::afterKey (shot, ShotKey::longer).lengthBars, 6.0);
-	shot.speed = 3.0;
-	EXPECT_DOUBLE_EQ (stemevents::afterKey (shot, ShotKey::faster).speed, 2.0);
-	EXPECT_DOUBLE_EQ (stemevents::afterKey (shot, ShotKey::slower).speed, 0.5);
+	shot.speed = a3t::NoteValue::quarterDotted;
+	EXPECT_EQ (stemevents::afterKey (shot, ShotKey::faster).speed, a3t::NoteValue::eighthDotted);
+	EXPECT_EQ (stemevents::afterKey (shot, ShotKey::slower).speed, a3t::NoteValue::halfDotted);
 }
 
 //==============================================================================

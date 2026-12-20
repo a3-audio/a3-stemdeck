@@ -3,6 +3,7 @@
 #pragma once
 
 #include <a3t/Events.h>
+#include <a3t/NoteValue.h>
 
 #include <optional>
 #include <vector>
@@ -36,7 +37,7 @@ namespace valuefocus
 
 	// A value `steps` steps on, clamped at its limits.
 	double turnedLength (double bars, int steps);
-	double turnedSpeed (double speed, int steps);
+	a3t::NoteValue turnedSpeed (a3t::NoteValue speed, int steps);   // up: faster (half the value)
 	double turnedWidth (double degrees, int steps, bool fine);
 
 	// The selected event, as the focus tells one from another: its kind and slot.

@@ -611,16 +611,16 @@ TEST_F (OneDeck, ASwipeOnAStemsPadTurnsItOrStepsItsTempoOnBothScreens)
 		const auto size = std::to_string (width) + "x" + std::to_string (height);
 		auto& keys = view.column (3).oneShots();
 		motion.setReversed (3, false);
-		motion.setSpeed (3, 1.0);
+		motion.setSpeed (3, a3t::defaultLapRate);
 
 		swipe (keys.pad (motionlite::Shape::rise), -0.25f, 0.0f);
 		EXPECT_TRUE (motion.reversed (3)) << size;
 		EXPECT_EQ (keys.orbitPad().getButtonText(), juce::String ("< O")) << size;
 		swipe (keys.pad (motionlite::Shape::orbit), 0.0f, -0.25f);
-		EXPECT_DOUBLE_EQ (motion.speed (3), 2.0) << size;
-		EXPECT_EQ (keys.tempo().getText(), juce::String ("x2")) << size;
+		EXPECT_EQ (motion.speed (3), a3t::NoteValue::half) << size;
+		EXPECT_EQ (keys.tempo().getText(), juce::String ("1/2")) << size;
 		swipe (keys.pad (motionlite::Shape::ping), 0.1f, 0.1f);
-		EXPECT_DOUBLE_EQ (motion.speed (3), 2.0) << "a tenth of the pad is a tap, " << size;
+		EXPECT_EQ (motion.speed (3), a3t::NoteValue::half) << "a tenth of the pad is a tap, " << size;
 		EXPECT_TRUE (motion.reversed (3)) << size;
 		renderBlock();
 		EXPECT_EQ (motion.padState (3, motionlite::Shape::orbit), motionlite::PadState::idle) << size;
@@ -628,8 +628,8 @@ TEST_F (OneDeck, ASwipeOnAStemsPadTurnsItOrStepsItsTempoOnBothScreens)
 	}
 }
 
-// The tempo step (2026-11-10) under the pads is drawn whole on both screens,
-// every step, as the lengths are.
+// The note value (2026-12-20; a tempo step since 2026-11-10) under the pads is
+// drawn whole on both screens, every value, as the lengths are.
 TEST_F (OneDeck, EveryTempoFitsItsPlaceOnBothScreens)
 {
 	DJLookAndFeel look;
@@ -647,7 +647,7 @@ TEST_F (OneDeck, EveryTempoFitsItsPlaceOnBothScreens)
 			const auto room = label.getBorderSize().subtractedFrom (label.getLocalBounds());
 			EXPECT_GE ((float) room.getHeight(), font.getHeight() * 0.9f) << size;
 			EXPECT_GT (font.getHeight(), 0.0f) << size;
-			for (const double speed : { 0.25, 0.5, 1.0, 2.0, 4.0 })
+			for (const auto speed : a3t::allNoteValues())
 			{
 				const auto text = OneShotKeys::speedName (speed);
 				juce::GlyphArrangement glyphs;
@@ -680,7 +680,7 @@ TEST_F (OneDeck, StemColumnShowsNoNumberAndNoStateLine)
 		out.sort (false);
 		return out;
 	};
-	const auto expected = [] (const char* aux) { auto out = juce::StringArray ({ "GAIN", aux, "WIDTH", "4 BARS", "x1" }); out.sort (false); return out; };
+	const auto expected = [] (const char* aux) { auto out = juce::StringArray ({ "GAIN", aux, "WIDTH", "4 BARS", "1 bar" }); out.sort (false); return out; };
 
 	EXPECT_EQ (words(), expected ("AUX 0")) << "at rest";
 	column.oneShots().pad (motionlite::Shape::ping).onClick();

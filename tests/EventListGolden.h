@@ -44,7 +44,9 @@ private:
 constexpr std::array<motionlite::Shape, 4> drawnShapes { motionlite::Shape::orbit, motionlite::Shape::ping,
 														 motionlite::Shape::rise, motionlite::Shape::scat };
 constexpr std::array<double, 7> drawnLengths { 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 3.0 };   // 3: invalid
-constexpr std::array<double, 6> drawnSpeeds { 0.25, 0.5, 1.0, 2.0, 4.0, 3.0 };         // 3: invalid
+constexpr std::array<a3t::NoteValue, 6> drawnSpeeds { a3t::NoteValue::sixteenth, a3t::NoteValue::eighth,
+													 a3t::NoteValue::quarter, a3t::NoteValue::oneBar,
+													 a3t::NoteValue::fourBars, a3t::NoteValue::eighthTriplet };
 constexpr std::array<double, 6> drawnNudges { -4.0, -1.0, 1.0, 4.0, 0.0, 0.5 };
 
 // Near the 512 limit, so "full" and "occupied" both come up.
@@ -108,7 +110,7 @@ inline int drawIndex (Draw& draw, int size)
 inline std::string describe (const Event& e)
 {
 	return "s=" + std::to_string (e.stem) + " b=" + number (e.beat) + " shape=" + std::to_string ((int) e.shape)
-		+ " len=" + number (e.lengthBars) + " rev=" + std::to_string ((int) e.reversed) + " spd=" + number (e.speed)
+		+ " len=" + number (e.lengthBars) + " rev=" + std::to_string ((int) e.reversed) + " spd=" + a3t::noteValueToken (e.speed)
 		+ " seed=" + std::to_string (e.seed) + " act=" + std::to_string ((int) e.active)
 		+ " org=" + (e.origin == Origin::hand ? "hand" : "prepared");
 }
@@ -116,7 +118,7 @@ inline std::string describe (const Event& e)
 inline std::string describe (const Shot& s)
 {
 	return "shape=" + std::to_string ((int) s.shape) + " len=" + number (s.lengthBars) + " rev=" + std::to_string ((int) s.reversed)
-		+ " spd=" + number (s.speed);
+		+ " spd=" + a3t::noteValueToken (s.speed);
 }
 
 inline const char* addResult (EventList::Add result)

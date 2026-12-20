@@ -72,7 +72,7 @@ public:
 	// stem's event at the playhead while the deck stands (EventStrip::shownShot).
 	// While `shown` has one, the length keys and the swipes change it, a pad
 	// picks its shape (a placing press still places), the faces show it: its
-	// shape's pad lit in the stem's colour, its length, tempo step and direction.
+	// shape's pad lit in the stem's colour, its length, note value and direction.
 	// `edit` is false when the list refused. Without one, the stem's settings.
 	struct EventLink
 	{
@@ -93,7 +93,7 @@ public:
 							  bool placesOnly, const EventLink& event,
 							  const std::function<void (motionlite::Shape, bool, std::uint64_t)>& onPressed);
 	// What a swipe on any shape pad does: sideways the stem's direction (left
-	// reversed), up a tempo step faster, down one slower. Shown at once.
+	// reversed), up a note value faster (half as long), down one slower. Shown at once.
 	void swiped (OrbitSwipe::Result);
 
 	SwipePad& pad (motionlite::Shape shape) { return pads[(size_t) shape]; }
@@ -101,13 +101,13 @@ public:
 	juce::TextButton& lengthDown() { return shorter; }
 	juce::TextButton& lengthUp() { return longer; }
 	juce::Label& length() { return lengthLabel; }
-	// The stem's tempo step, "x1" dimmed at the default.
+	// The stem's note value, dimmed at the default.
 	juce::Label& tempo() { return tempoLabel; }
 
 	// ORBIT's face is its letter and its direction: "< O" forward, "O >" reversed.
 	static juce::String shapeName (motionlite::Shape, bool reversed = false);
 	static juce::String lengthName (double bars);   // "¼ BAR", "½ BAR", "1 BAR", "4 BARS"
-	static juce::String speedName (double speed);   // "x¼", "x½", "x1", "x2", "x4"
+	static juce::String speedName (a3t::NoteValue speed);   // "1/4", "1/8T", "1/2.", "1 bar", "2 bars"
 
 private:
 	void lookOfPad (motionlite::Shape);
@@ -118,7 +118,7 @@ private:
 	bool editEvent (stemevents::ShotKey);
 	void editEvent (const stemevents::Shot&);
 	void setDirection (bool reversed);
-	void setSpeed (double speed);
+	void setSpeed (a3t::NoteValue speed);
 
 	DeckMotion& motion;
 	const int stem;

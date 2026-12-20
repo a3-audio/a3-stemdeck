@@ -73,7 +73,8 @@ TEST (DeckGoldenOnDocument, TheSharedRecorderAnswersAsTheDecks)
 	const std::array<double, 12> beats { -9.5, -2.5, -0.4, 0.0, 2.5, 7.999999999, 8.0, 8.0 + 1e-9, 9.3, 9.6, 123.456,
 										 stemevents::noBeat };
 	const std::array<double, 4> lengths { 0.25, 2.0, 3.0, 8.0 };
-	const std::array<double, 3> speeds { 0.5, 1.0, 3.0 };
+	const std::array<std::optional<a3t::NoteValue>, 3> speeds { a3t::NoteValue::eighthTriplet, a3t::NoteValue::oneBar,
+																 std::nullopt };
 	int compared = 0;
 	for (const auto beat : beats)
 		for (const auto length : lengths)

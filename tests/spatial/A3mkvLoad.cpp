@@ -367,7 +367,7 @@ TEST_F (A3mkvLoad, TheDeckKeepsItsPathMarkersPerLoad)
 TEST_F (A3mkvLoad, ADamagedSetPlaysTheSettings)
 {
 	const auto file = makeA3mkv (temp, "Broken.a3mkv", pathAndWidth(), 5.0);
-	patchBytes (file, "\"version\": 1", "\"version\": x");
+	patchBytes (file, "\"version\": 2", "\"version\": x");
 	const auto set = setOf (file);
 	PlayedDeck deck (formats, pool, cache);
 	ASSERT_EQ (deck.host.load (set), juce::String());
