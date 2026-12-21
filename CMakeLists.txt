@@ -220,7 +220,7 @@ target_sources(StemDeck PRIVATE
     Source/Session.cpp
     Source/AutoDj.cpp
     Source/StemHandover.cpp
-    Source/StemLevels.cpp
+    Source/StemEnvelopes.cpp
     Source/Recorder.cpp
     Source/RecordTarget.cpp
     Source/DataPaths.cpp

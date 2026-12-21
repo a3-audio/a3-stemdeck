@@ -248,7 +248,7 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/StemCreatorLock.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemJob.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProcessGroup.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemLevels.cpp
+    ${CMAKE_SOURCE_DIR}/Source/StemEnvelopes.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckFollow.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckSync.cpp

@@ -1,4 +1,4 @@
-#include "StemLevels.h"
+#include "StemEnvelopes.h"
 #include "StemReader.h"
 #include "DecodeGrowing.h"
 
@@ -35,7 +35,7 @@ namespace
 	}
 }
 
-std::shared_ptr<const StemHandover::Envelopes> StemLevels::read (const StemSet& set, juce::AudioFormatManager& formatManager,
+std::shared_ptr<const StemHandover::Envelopes> StemEnvelopes::read (const StemSet& set, juce::AudioFormatManager& formatManager,
 																 const std::function<bool()>& shouldAbort)
 {
 	static_assert (StemSet::numStems == StemHandover::numStems);

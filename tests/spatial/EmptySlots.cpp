@@ -6,7 +6,7 @@
 #include "Outputs.h"
 #include "SectionAnalysis.h"
 #include "StemDeckPlayer.h"
-#include "StemLevels.h"
+#include "StemEnvelopes.h"
 #include "StemSet.h"
 #include "TempoAnalysis.h"
 #include "TwoDeckFixture.h"
@@ -301,7 +301,7 @@ TEST_F (EmptySlots, AnalysisAndLevelsReadASetShortOfFour)
 	EXPECT_GT (features->frames[1].rms[0], 0.0f);
 	EXPECT_EQ (features->frames[1].rms[1], 0.0f);
 
-	const auto levels = StemLevels::read (two, formats, never);
+	const auto levels = StemEnvelopes::read (two, formats, never);
 	ASSERT_NE (levels, nullptr);
 	ASSERT_FALSE ((*levels)[1].rms.empty());
 	EXPECT_EQ ((*levels)[0].rms.size(), (*levels)[1].rms.size());

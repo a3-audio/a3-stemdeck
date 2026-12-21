@@ -15,7 +15,7 @@
 #include "Buses.h"
 #include "Session.h"
 #include "AutoDj.h"
-#include "StemLevels.h"
+#include "StemEnvelopes.h"
 #include "Recorder.h"
 #include "Scs3dDevice.h"
 #include "PanelDevice.h"
@@ -234,7 +234,7 @@ private:
 	const StemSet* autoDjPick (AutoDj::Pick pick, int loadDeck);
 	// The mix length, kept in the settings (autoDjOverlapBars, autoDjMixSeconds).
 	void setAutoDjFade (AutoDj::MixLength length);
-	// The stems' envelopes the handover is placed by (StemLevels.h): read in
+	// The stems' envelopes the handover is placed by (StemEnvelopes.h): read in
 	// the background for a deck's set while Auto DJ is on, once per load --
 	// not kept across loads or sessions: the analysis cache is one XML file
 	// rewritten whole, too big a home for thousands of values per set.

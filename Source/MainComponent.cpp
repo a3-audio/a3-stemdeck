@@ -695,7 +695,7 @@ void MainComponent::readLevels (int deckIndex)
 	analysisPool.addJob ([this, safeThis, set = *hosts[d].loadedSet(), deckIndex, generation]
 	{
 		auto* job = juce::ThreadPoolJob::getCurrentThreadPoolJob();
-		auto levels = StemLevels::read (set, formatManager, [job] { return job != nullptr && job->shouldExit(); });
+		auto levels = StemEnvelopes::read (set, formatManager, [job] { return job != nullptr && job->shouldExit(); });
 		const auto span = levels != nullptr ? StemHandover::audibleSpan (*levels) : std::nullopt;
 		juce::MessageManager::callAsync ([safeThis, deckIndex, generation, levels, span]
 		{
