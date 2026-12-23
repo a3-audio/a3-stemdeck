@@ -4,7 +4,7 @@
 
 #include "DeckPanel.h"
 
-// The CUE lamp on a real panel and player: a3-deck's CueLight says
+// The lamps of CUE and PLAY on a real panel and player: a3-deck's CueLight says
 // steady, blinking or dark, its BeatBlink on which beat.
 namespace
 {
@@ -28,6 +28,12 @@ protected:
 	{
 		panel.showLamps (seconds);
 		return panel.cueKey().getToggleState();
+	}
+
+	bool playLit (double seconds)
+	{
+		panel.showLamps (seconds);
+		return panel.playKey().getToggleState();
 	}
 
 	juce::ScopedJuceInitialiser_GUI juceInitialiser;
@@ -93,4 +99,42 @@ TEST_F (DeckLamps, CueIsSteadyOnTheCueAndWhileHeldAndDarkWhilePlaying)
 	player.play();
 	EXPECT_FALSE (cueLit (10.1));
 	EXPECT_FALSE (cueLit (10.6));
+}
+
+TEST_F (DeckLamps, PlayIsSteadyWhilePlayingAndBlinksOnTheBeatInPause)
+{
+	EXPECT_TRUE (playLit (10.1));
+	EXPECT_FALSE (playLit (10.6)) << "paused: one beat on, one off";
+
+	player.play();
+	EXPECT_TRUE (playLit (10.1));
+	EXPECT_TRUE (playLit (10.6));
+	panel.refresh();
+	EXPECT_TRUE (panel.playKey().getToggleState());
+}
+
+// PLAY has not started the deck: a second finger on it still does (CuePlay.h).
+TEST_F (DeckLamps, PlayBlinksThroughCuesPreviewAndIsSteadyOnceItPlaysOn)
+{
+	player.setPosition (0.0);
+	panel.cuePressed();
+	ASSERT_TRUE (player.isPlaying());
+	EXPECT_FALSE (playLit (10.6));
+
+	panel.playPressed();
+	EXPECT_TRUE (playLit (10.6)) << "it plays on";
+	panel.cueReleased();
+	EXPECT_TRUE (playLit (10.6));
+}
+
+TEST_F (DeckLamps, NothingIsLitWithoutATrack)
+{
+	StemDeckPlayer empty { formats };
+	DeckPanel bare { empty, thumbnails, 1 };
+	for (const auto seconds : { 10.1, 10.6 })
+	{
+		bare.showLamps (seconds);
+		EXPECT_FALSE (bare.cueKey().getToggleState());
+		EXPECT_FALSE (bare.playKey().getToggleState());
+	}
 }

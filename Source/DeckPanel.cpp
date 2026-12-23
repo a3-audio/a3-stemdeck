@@ -360,6 +360,10 @@ void DeckPanel::showLamps (double seconds)
 	const auto lit = isLit (cuelight::cueLight (player.isLoaded(), player.isPlaying(), cuePlay.isCueHeld(),
 												player.getPosition(), player.getCuePoint()));
 	cueButton.setToggleState (lit, juce::dontSendNotification);
+
+	// CUE's preview is not yet PLAY's playing: PLAY blinks until it is pressed.
+	const auto plays = player.isPlaying() && ! cuePlay.isPreviewing();
+	playButton.setToggleState (isLit (cuelight::playLight (player.isLoaded(), plays)), juce::dontSendNotification);
 }
 
 void DeckPanel::refresh()
@@ -381,7 +385,6 @@ void DeckPanel::refresh()
 		bpmInfoLabel.setText (analysing ? "analysiere..." : juce::String(), juce::dontSendNotification);
 	}
 
-	playButton.setToggleState (player.isPlaying(), juce::dontSendNotification);
 	updateLamps();
 	loopOffButton.setToggleState (player.hasLoop(), juce::dontSendNotification);
 	loopOffButton.setEnabled (player.hasLoop());

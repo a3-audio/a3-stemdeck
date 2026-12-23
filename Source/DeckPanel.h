@@ -33,7 +33,7 @@ public:
 	void setSet (const StemSet& set);
 	void setAnalysing (bool isAnalysing) { analysing = isAnalysing; }
 	void refresh(); // called by the main timer
-	// CUE lit for this moment of a steady clock, in seconds; refresh() does it at its own.
+	// CUE and PLAY lit for this moment of a steady clock, in seconds; refresh() does it at its own.
 	void showLamps (double seconds);
 	// The deck whose beat a blinking key follows while that deck plays; none on the one-deck screen.
 	void setOtherDeck (const StemDeckPlayer* deck) { otherDeck = deck; }
