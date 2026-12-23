@@ -97,8 +97,8 @@ StemDeck's build does not need it.
 ## Source layout
 
 `Source/` is the app: screens, panels, the audio device, settings, the session file, OSC and Pro
-DJ Link. The deck engine, the library `a3-deck` (player, key lock, spatial ports, the deck host)
-that A³ Tunes links too, is the repository [a3-deck](https://github.com/a3-audio/a3-deck), the
+DJ Link. The deck engine, the library `a3-deck` (player, key lock, spatial ports, the deck host, the
+CUE and PLAY keys' rules and lights) that A³ Tunes links too, is the repository [a3-deck](https://github.com/a3-audio/a3-deck), the
 submodule `third_party/a3-deck`. Shared code from other repositories sits in `third_party/`
 (a3-analysis, a3-deck, a3-library, a3-mkv-format).
 

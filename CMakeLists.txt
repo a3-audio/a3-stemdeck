@@ -175,8 +175,6 @@ target_sources(StemDeck PRIVATE
     Source/DeckPanel.cpp
     Source/JogWheel.cpp
     Source/Preview.cpp
-    Source/CueLight.cpp
-    Source/CuePlay.cpp
     Source/DeckLoop.cpp
     Source/MixerPanel.cpp
     Source/StemLibrary.cpp

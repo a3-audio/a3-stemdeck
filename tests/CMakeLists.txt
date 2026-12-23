@@ -6,9 +6,9 @@ add_executable(stemdeck-tests
     PlayMode.cpp
     ${CMAKE_SOURCE_DIR}/Source/PlayMode.cpp
     CueLight.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CueLight.cpp
+    ${STEMDECK_A3_DECK_DIR}/CueLight.cpp
     CuePlay.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CuePlay.cpp
+    ${STEMDECK_A3_DECK_DIR}/CuePlay.cpp
     DeckLoop.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLoop.cpp
     OverviewGesture.cpp
@@ -290,8 +290,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/KeyboardBinding.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/JogWheel.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CueLight.cpp
-    ${CMAKE_SOURCE_DIR}/Source/CuePlay.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckLoop.cpp
     ${CMAKE_SOURCE_DIR}/Source/SyncLabels.cpp
     ${CMAKE_SOURCE_DIR}/Source/SurfaceLayout.cpp
