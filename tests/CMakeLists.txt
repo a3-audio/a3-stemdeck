@@ -222,6 +222,7 @@ add_executable(stemdeck-spatial-tests
     spatial/StemCreatorLock.cpp
     spatial/Recorder.cpp
     spatial/RecorderControls.cpp
+    spatial/DeckLamps.cpp
     spatial/EmptySlots.cpp
     spatial/WaveformTaps.cpp
     spatial/EventStrip.cpp

@@ -1,4 +1,5 @@
 #include "DeckPanel.h"
+#include "BeatBlink.h"
 #include "CueLight.h"
 #include "Theme.h"
 #include "SyncLabels.h"
@@ -8,6 +9,19 @@
 namespace
 {
 	constexpr double tempoRanges[] = { 0.08, 0.16, 0.50 };
+
+	// A deck as BeatBlink.h reads it.
+	beatblink::Deck blinkOf (const StemDeckPlayer& player)
+	{
+		const auto grid = player.getBeatGrid();
+		beatblink::Deck deck;
+		deck.playing = player.isPlaying();
+		deck.bpm = grid.isValid() ? grid.bpm : 0.0;
+		deck.firstBeat = grid.firstBeat;
+		deck.position = player.getPosition();
+		deck.rate = player.getSpeed();
+		return deck;
+	}
 }
 
 DeckPanel::DeckPanel (StemDeckPlayer& p, StemThumbnails& thumbnails, int index)
@@ -38,7 +52,7 @@ DeckPanel::DeckPanel (StemDeckPlayer& p, StemThumbnails& thumbnails, int index)
 	cueButton.onHold = [this] { cuePressed(); };
 	cueButton.onLetGo = [this] { cueReleased(); };
 	cueButton.setColour (juce::TextButton::textColourOffId, Theme::cue);
-	// Lit like a CDJ's CUE (CueLight.h); updateCueLight() sets the toggle state.
+	// Lit like a CDJ's CUE (CueLight.h); showLamps() sets the toggle state.
 	cueButton.setColour (juce::TextButton::buttonOnColourId, Theme::cue);
 	cueButton.setColour (juce::TextButton::textColourOnId, juce::Colours::black);
 	playButton.onClick = [this] { playPressed(); };
@@ -288,13 +302,13 @@ void DeckPanel::playPressed()
 void DeckPanel::cuePressed()
 {
 	cuePlay.cueDown (transport);
-	updateCueLight();
+	updateLamps();
 }
 
 void DeckPanel::cueReleased()
 {
 	cuePlay.cueUp (transport);
-	updateCueLight();
+	updateLamps();
 }
 
 void DeckPanel::loopIn()
@@ -329,14 +343,22 @@ void DeckPanel::updateLoopLights()
 	loopOutButton.setToggleState (looping, juce::dontSendNotification);
 }
 
-void DeckPanel::updateCueLight()
+void DeckPanel::updateLamps()
 {
-	const auto light = cuelight::cueLight (player.isLoaded(), player.isPlaying(), cuePlay.isCueHeld(),
-										   player.getPosition(), player.getCuePoint());
-	const bool lit = light == cuelight::CueLight::steady
-					 || (light == cuelight::CueLight::blink
-						 && cuelight::blinkPhaseOn (juce::Time::getMillisecondCounterHiRes() / 1000.0));
+	showLamps (juce::Time::getMillisecondCounterHiRes() / 1000.0);
+}
 
+void DeckPanel::showLamps (double seconds)
+{
+	const auto other = otherDeck != nullptr ? blinkOf (*otherDeck) : beatblink::Deck();
+	const auto beatOn = beatblink::isOn (beatblink::beatFor (blinkOf (player), other, seconds));
+	const auto isLit = [beatOn] (cuelight::CueLight light)
+	{
+		return light == cuelight::CueLight::steady || (light == cuelight::CueLight::blink && beatOn);
+	};
+
+	const auto lit = isLit (cuelight::cueLight (player.isLoaded(), player.isPlaying(), cuePlay.isCueHeld(),
+												player.getPosition(), player.getCuePoint()));
 	cueButton.setToggleState (lit, juce::dontSendNotification);
 }
 
@@ -360,7 +382,7 @@ void DeckPanel::refresh()
 	}
 
 	playButton.setToggleState (player.isPlaying(), juce::dontSendNotification);
-	updateCueLight();
+	updateLamps();
 	loopOffButton.setToggleState (player.hasLoop(), juce::dontSendNotification);
 	loopOffButton.setEnabled (player.hasLoop());
 	updateLoopLights();

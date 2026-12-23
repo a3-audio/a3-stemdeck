@@ -33,6 +33,10 @@ public:
 	void setSet (const StemSet& set);
 	void setAnalysing (bool isAnalysing) { analysing = isAnalysing; }
 	void refresh(); // called by the main timer
+	// CUE lit for this moment of a steady clock, in seconds; refresh() does it at its own.
+	void showLamps (double seconds);
+	// The deck whose beat a blinking key follows while that deck plays; none on the one-deck screen.
+	void setOtherDeck (const StemDeckPlayer* deck) { otherDeck = deck; }
 
 	// The keys, from the screen, the panels and the keyboard alike.
 	void playPressed();
@@ -125,11 +129,12 @@ private:
 	void setTempoRange (double range);
 
 	StemDeckPlayer& player;
+	const StemDeckPlayer* otherDeck = nullptr;
 	PlayerTransport transport { player };
 	CuePlay cuePlay;
 	DeckLoop deckLoop;
 	const int deckIndex;
-	void updateCueLight();
+	void updateLamps();
 	void updateLoopLights();
 	bool analysing = false;
 	bool settingTempoFromSync = false;

@@ -62,6 +62,7 @@ MainComponent::MainComponent()
 		addAndMakeVisible (waves[(size_t) d]);
 		addAndMakeVisible (decks[(size_t) d]);
 		decks[(size_t) d]->addBandPartsTo (*this);
+		decks[(size_t) d]->setOtherDeck (players[(size_t) (1 - d)]);
 		waves[(size_t) d]->onSetDropped = [this, d] (const juce::String& id) { loadDroppedSet (id, d); };
 		decks[(size_t) d]->onSetDropped = [this, d] (const juce::String& id) { loadDroppedSet (id, d); };
 		decks[(size_t) d]->onSyncToggled = [this, d] (bool enabled) { setSync (d, enabled); };

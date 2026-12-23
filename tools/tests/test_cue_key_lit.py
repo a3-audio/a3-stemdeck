@@ -1,8 +1,8 @@
-"""The on-screen CUE key lights like a CDJ's CUE (CueLight.h, unit-tested),
+"""The on-screen CUE key lights like a CDJ's CUE (a3-deck's CueLight.h, unit-tested),
 whoever pressed CUE (keyboard, SCS.3d, panel all call DeckPanel::cuePressed()).
 
-DeckPanel is JUCE and not in the test runner, so the wiring is read from the
-source."""
+What it shows is tested on a real panel (tests/spatial/DeckLamps.cpp); the
+wiring round it is read from the source."""
 
 import re
 import unittest
@@ -22,18 +22,17 @@ class CueKeyFollowsTheLight(unittest.TestCase):
     # Held or not is CuePlay's (unit-tested in tests/CuePlay.cpp); the light follows it.
     def test_press_holds_and_updates_the_light(self):
         pressed = body("cuePressed")
-        self.assertLess(pressed.index("cuePlay.cueDown"), pressed.index("updateCueLight"))
+        self.assertLess(pressed.index("cuePlay.cueDown"), pressed.index("updateLamps"))
 
     def test_release_lets_go_and_updates_the_light(self):
         released = body("cueReleased")
-        self.assertLess(released.index("cuePlay.cueUp"), released.index("updateCueLight"))
+        self.assertLess(released.index("cuePlay.cueUp"), released.index("updateLamps"))
 
     def test_the_light_is_set_without_notification(self):
-        light = body("updateCueLight")
-        self.assertRegex(light, r"cueButton\.setToggleState \(lit, juce::dontSendNotification\)")
+        self.assertRegex(TEXT, r"cueButton\.setToggleState \(lit, juce::dontSendNotification\)")
 
     def test_the_ui_refresh_drives_it(self):
-        self.assertIn("updateCueLight();", body("refresh"))
+        self.assertIn("updateLamps();", body("refresh"))
 
     def test_lit_colours_are_readable(self):
         self.assertIn("cueButton.setColour (juce::TextButton::buttonOnColourId, Theme::cue)", TEXT)
@@ -45,6 +44,12 @@ class CueKeyFollowsTheLight(unittest.TestCase):
         self.assertEqual(wiring.count("cuePressed()"), 1)
         self.assertEqual(wiring.count("cueReleased()"), 1)
         self.assertIn("cueButton.onLetGo", wiring)
+
+    def test_the_two_decks_know_each_other(self):
+        """CUE blinks on the other deck's beat while that one plays (BeatBlink.h)."""
+        main = (SOURCE / "MainComponent.cpp").read_text()
+        self.assertIn("decks[(size_t) d]->setOtherDeck (players[(size_t) (1 - d)]);", main)
+
 
 if __name__ == "__main__":
     unittest.main()
