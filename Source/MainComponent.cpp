@@ -757,94 +757,100 @@ void MainComponent::runAutoDj()
 	if (! autoDj.isEnabled())
 		return;
 
-	std::array<AutoDj::DeckView, numDecks> views;
 	for (int d = 0; d < numDecks; ++d)
-	{
 		readLevels (d);
-		const auto& player = *players[(size_t) d];
-		auto& view = views[(size_t) d];
-		const auto grid = player.getBeatGrid();
-		view.loaded = player.isLoaded();
-		view.playing = player.isPlaying();
-		view.position = player.getPosition();
-		view.length = player.getLength();
-		view.gridBpm = grid.isValid() ? grid.bpm : 0.0;
-		view.firstBeat = grid.firstBeat;
-		view.rate = player.getEffectiveRate();
-		view.looping = player.hasLoop();
-		view.levels = deckLevels[(size_t) d].get();
-		if (const auto& span = deckSpans[(size_t) d])
-		{
-			view.audibleStart = span->start;
-			view.audibleEnd = span->end;
-		}
-		for (int s = 0; s < AutoDj::numStems; ++s)
-		{
-			const auto mask = player.getStemBuses (s);
-			view.bus[(size_t) s] = mask == buses::offMask ? AutoDj::offBus
-								 : (mask & (1u << buses::aux)) != 0 ? AutoDj::auxBus
-								 : (int) juce::findHighestSetBit (mask);
-		}
-		view.levelsPending = levelsGeneration[(size_t) d] == hosts[(size_t) d].loadGeneration()
-						  && levelsRead[(size_t) d] != hosts[(size_t) d].loadGeneration();
+	autoDj.tick();
+	if (! autoDj.isEnabled())
+	{
+		setAutoDj (false);   // nothing to play: the search shows no sets
+		return;
 	}
-
-	const auto c = autoDj.update (views);
 	autoDjButton.setButtonText (autoDj.phase() == AutoDj::Phase::mixing
 									? "MIX " + juce::String (juce::roundToInt (autoDj.mixProgress() * 100.0)) + " %"
 									: juce::String ("AUTO DJ"));
+}
 
-	if (c.load >= 0)
+AutoDj::DeckView MainComponent::AutoDjDecks::view (int deck) const
+{
+	const auto d = (size_t) deck;
+	const auto& player = *owner.players[d];
+	const auto grid = player.getBeatGrid();
+	AutoDj::DeckView view;
+	view.loaded = player.isLoaded();
+	view.playing = player.isPlaying();
+	view.position = player.getPosition();
+	view.length = player.getLength();
+	view.gridBpm = grid.isValid() ? grid.bpm : 0.0;
+	view.firstBeat = grid.firstBeat;
+	view.rate = player.getEffectiveRate();
+	view.looping = player.hasLoop();
+	view.levels = owner.deckLevels[d].get();
+	if (const auto& span = owner.deckSpans[d])
 	{
-		if (const auto* set = autoDjPick (c.loadPick, c.load))
-		{
-			if (autoDjPlayed.count (set->files[0].getFullPathName()) > 0)
-				autoDjPlayed.clear();   // every one was played: round again
-			autoDjPlayed.insert (set->files[0].getFullPathName());
-			loadSet (*set, c.load);
-		}
-		else
-		{
-			setAutoDj (false);   // nothing to play: the search shows no sets
-			return;
-		}
+		view.audibleStart = span->start;
+		view.audibleEnd = span->end;
 	}
+	for (int s = 0; s < AutoDj::numStems; ++s)
+	{
+		const auto mask = player.getStemBuses (s);
+		view.bus[(size_t) s] = mask == buses::offMask ? AutoDj::offBus
+							 : (mask & (1u << buses::aux)) != 0 ? AutoDj::auxBus
+							 : (int) juce::findHighestSetBit (mask);
+	}
+	const auto generation = owner.hosts[d].loadGeneration();
+	view.levelsPending = owner.levelsGeneration[d] == generation && owner.levelsRead[d] != generation;
+	return view;
+}
 
+DeckSet::Load MainComponent::AutoDjDecks::load (int deck, AutoDj::Pick pick)
+{
+	const auto* set = owner.autoDjPick (pick, deck);
+	if (set == nullptr)
+		return Load::nothingToPlay;
+
+	auto& played = owner.autoDjPlayed;
+	const auto path = set->files[0].getFullPathName();
+	if (played.count (path) > 0)
+		played.clear();   // every one was played: round again
+	played.insert (path);
+	owner.loadSet (*set, deck);
+	// Done also when the deck refused the set: loadSet has said so in a dialog,
+	// and asking again would open the next one a second later.
+	++loadsDone[(size_t) deck];
+	return Load::started;
+}
+
+// To Core as a click's are: the desk sees every stem that moved.
+void MainComponent::AutoDjDecks::switchStems (const std::vector<StemSwitch>& switches)
+{
 	std::vector<buses::Route> routes;
-	for (int d = 0; d < numDecks; ++d)
-	{
-		if (const auto db = c.faderDb[(size_t) d])
-			mixer.strip (d).setFaderDb (*db);
-		for (int s = 0; s < AutoDj::numStems; ++s)
-			if (const auto bus = c.bus[(size_t) d][(size_t) s])
-				routes.push_back ({ buses::stemIndex (d, s), *bus == AutoDj::offBus ? buses::off : *bus });
-	}
-	// All of a tick's switches at once, before the start, and to Core as a
-	// click's are: the desk sees every stem it moved.
-	if (! routes.empty())
-		mixer.route (routes);
+	for (const auto& s : switches)
+		routes.push_back ({ buses::stemIndex (s.deck, s.stem), s.through ? s.stem : buses::off });
+	owner.mixer.route (routes);
+}
 
-	if (c.syncOn >= 0)
-	{
-		decks[(size_t) c.syncOn]->setSyncEnabled (true);
-		setSync (c.syncOn, true);
-	}
+void MainComponent::AutoDjDecks::levelToUnity (int deck)
+{
+	owner.mixer.strip (deck).setFaderDb (0.0);
+}
 
-	if (c.start >= 0)
-	{
-		auto& player = *players[(size_t) c.start];
-		player.setPosition (c.startAt);
-		player.play();
-	}
+// With two decks the leader is the other one, or the Pioneer master (setSync).
+void MainComponent::AutoDjDecks::follow (int deck, std::optional<int> leader)
+{
+	owner.decks[(size_t) deck]->setSyncEnabled (leader.has_value());
+	owner.setSync (deck, leader.has_value());
+}
 
-	if (c.stop >= 0)
-		players[(size_t) c.stop]->pause();
+void MainComponent::AutoDjDecks::start (int deck, double seconds)
+{
+	auto& player = *owner.players[(size_t) deck];
+	player.setPosition (seconds);
+	player.play();
+}
 
-	if (c.syncOff >= 0)
-	{
-		decks[(size_t) c.syncOff]->setSyncEnabled (false);
-		setSync (c.syncOff, false);
-	}
+void MainComponent::AutoDjDecks::stop (int deck)
+{
+	owner.players[(size_t) deck]->pause();
 }
 
 void MainComponent::saveSession()

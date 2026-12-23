@@ -14,7 +14,7 @@
 #include "TruthKeeperLink.h"
 #include "Buses.h"
 #include "Session.h"
-#include "AutoDj.h"
+#include "AutoDjRunner.h"
 #include "StemEnvelopes.h"
 #include "Recorder.h"
 #include "Scs3dDevice.h"
@@ -224,9 +224,32 @@ private:
 	// SHIFT GRID's leader, and the bend it ends, are here.
 	void editGrid (int deckIndex, DeckPanel::GridAction action, double seconds);
 
-	// Auto-DJ (AutoDj.h): run every tick while on; picks at random from what
+	// Auto-DJ (AutoDjRunner.h): run every tick while on; picks at random from what
 	// the library's search shows, each set once until all were played.
-	AutoDj autoDj;
+	// The two decks as it plays them: a stem let through is on its own bus.
+	class AutoDjDecks : public DeckSet
+	{
+	public:
+		explicit AutoDjDecks (MainComponent& component) : owner (component) {}
+
+		std::vector<int> decks() const override { return { 0, 1 }; }
+		bool mayTake (int) const override { return true; }
+		AutoDj::DeckView view (int deck) const override;
+		Load load (int deck, AutoDj::Pick) override;
+		int loadGeneration (int deck) const override { return loadsDone[(size_t) deck]; }
+		bool loading (int) const override { return false; }   // done when load() returns
+		void switchStems (const std::vector<StemSwitch>&) override;
+		void levelToUnity (int deck) override;
+		void follow (int deck, std::optional<int> leader) override;
+		void start (int deck, double seconds) override;
+		void stop (int deck) override;
+
+	private:
+		MainComponent& owner;
+		std::array<int, 2> loadsDone {};
+	};
+	AutoDjDecks autoDjDecks { *this };
+	AutoDjRunner autoDj { autoDjDecks };
 	juce::TextButton autoDjButton { "AUTO DJ" };
 	std::set<juce::String> autoDjPlayed;
 	void setAutoDj (bool on);

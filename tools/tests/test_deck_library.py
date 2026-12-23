@@ -20,7 +20,8 @@ ENGINE = """DeckHost.cpp DeckHost.h DeckSpatialPorts.cpp DeckSpatialPorts.h Deco
 DecodeLimits.h EventRecorder.cpp EventRecorder.h FollowLeader.cpp FollowLeader.h KeyLock.cpp
 KeyLock.h KeyLockStretcher.cpp KeyLockStretcher.h Outputs.h StemDeckPlayer.cpp
 StemDeckPlayer.h DeckSession.h DeckLevels.h DeckLevels.cpp MasterChoice.cpp MasterChoice.h
-AutoDj.cpp AutoDj.h StemHandover.cpp StemHandover.h""".split()
+AutoDj.cpp AutoDj.h StemHandover.cpp StemHandover.h DeckSet.h DeckPair.cpp DeckPair.h
+AutoDjRunner.cpp AutoDjRunner.h""".split()
 
 # The app's, though the engine's closure reached them at first: the session file
 # (the engine keeps only DeckSession.h), the OSC words to Core (the engine keeps
