@@ -218,8 +218,6 @@ target_sources(StemDeck PRIVATE
     Source/ProcessGroup.cpp
     Source/MeterBallistics.cpp
     Source/Session.cpp
-    Source/AutoDj.cpp
-    Source/StemHandover.cpp
     Source/StemEnvelopes.cpp
     Source/Recorder.cpp
     Source/RecordTarget.cpp

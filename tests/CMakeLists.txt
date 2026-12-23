@@ -14,7 +14,6 @@ add_executable(stemdeck-tests
     OverviewGesture.cpp
     Outputs.cpp
     StereoMaster.cpp
-    AutoDj.cpp
     OrbitSwipe.cpp
     ${CMAKE_SOURCE_DIR}/Source/OrbitSwipe.cpp
     EventRecorder.cpp
@@ -24,14 +23,13 @@ add_executable(stemdeck-tests
     TitleLayout.cpp
     ${CMAKE_SOURCE_DIR}/Source/TitleLayout.cpp
     ThumbnailLoad.cpp
-    StemHandover.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
+    ${STEMDECK_A3_DECK_DIR}/StemHandover.cpp
     RecordingName.cpp
     RecordTarget.cpp
     ${CMAKE_SOURCE_DIR}/Source/RecordTarget.cpp
     Scs3d.cpp
     ${CMAKE_SOURCE_DIR}/Source/Scs3d.cpp
-    ${CMAKE_SOURCE_DIR}/Source/AutoDj.cpp
+    ${STEMDECK_A3_DECK_DIR}/AutoDj.cpp
     ProLinkPackets.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProLinkPackets.cpp
     ProLinkAnnouncer.cpp
@@ -249,7 +247,6 @@ add_executable(stemdeck-spatial-tests
     ${CMAKE_SOURCE_DIR}/Source/StemJob.cpp
     ${CMAKE_SOURCE_DIR}/Source/ProcessGroup.cpp
     ${CMAKE_SOURCE_DIR}/Source/StemEnvelopes.cpp
-    ${CMAKE_SOURCE_DIR}/Source/StemHandover.cpp
     ${CMAKE_SOURCE_DIR}/Source/DeckFollow.cpp
     ${CMAKE_SOURCE_DIR}/Source/OneDeckSync.cpp
     ${CMAKE_SOURCE_DIR}/Source/MasterDeck.cpp
